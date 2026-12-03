@@ -21,6 +21,7 @@ About = [___]:6
 
 :::form
 Base URL = ___:url
+User-Agent contact = ___
 Time zone = ___
 Language = ___
 Theme colour = ___
