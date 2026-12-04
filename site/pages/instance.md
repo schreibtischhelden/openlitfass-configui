@@ -34,6 +34,7 @@ Imprint URL = ___
 Privacy URL = ___
 Submit URL = ___
 Issues URL = ___:url
+Show version = [] show “openLitfass” and the version in the footer
 :::
 
 ## Fetching sources
