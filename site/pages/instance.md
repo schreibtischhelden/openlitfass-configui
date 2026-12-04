@@ -36,6 +36,16 @@ Submit URL = ___
 Issues URL = ___:url
 :::
 
+## Fetching sources
+
+:::form
+HTTP cache = [x] keep responses and fetch only changes
+:::
+
+Turn the HTTP cache off only if a source misbehaves with conditional
+requests. Details:
+[HTTP cache](https://docs.openlitfass.org/?page=sources#http-cache).
+
 ## Result
 
 <div data-cfg-output></div>

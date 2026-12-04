@@ -134,7 +134,8 @@
 	/* A field descriptor maps one form field to a JSON key:
 	     { name, key, type, hint, placeholder, attrs, datalist }
 	   type: text (default), int, number, list (comma-separated), icon,
-	   bool (single checkbox), choices (checkbox group -> array),
+	   bool (single checkbox), boolon (single checkbox for a key that defaults
+	   to true: written only as false), choices (checkbox group -> array),
 	   flags (checkbox group -> one Boolean per option), meta (not in JSON). */
 
 	function readObject(root, descs) {
@@ -151,6 +152,7 @@
 				case 'intlist': value = splitList(raw).map((n) => parseInt(n, 10)).filter((n) => !isNaN(n)); break;
 				case 'icon': value = parseIcon(raw).paths; break;
 				case 'bool': value = raw.length ? true : undefined; break;
+				case 'boolon': value = raw.length ? undefined : false; break;
 				case 'choices': value = raw.slice(); break;
 				case 'flags':
 					Object.keys(d.flags).forEach((label) => { if (raw.indexOf(label) >= 0) setPath(obj, d.flags[label], true); });
@@ -176,6 +178,7 @@
 				case 'intlist': setValue(root, d.name, Array.isArray(value) ? value.join(', ') : value); break;
 				case 'icon': setValue(root, d.name, Array.isArray(value) ? value.join('\n') : value); break;
 				case 'bool': setValue(root, d.name, value === true ? fields(root, d.name).map((c) => c.value) : []); break;
+				case 'boolon': setValue(root, d.name, value === false ? [] : fields(root, d.name).map((c) => c.value)); break;
 				case 'choices': setValue(root, d.name, Array.isArray(value) ? value : []); break;
 				default: setValue(root, d.name, value);
 			}
@@ -823,6 +826,7 @@
 		{ name: 'privacy_url', key: 'privacyUrl', placeholder: 'datenschutz.html', hint: 'Privacy policy: absolute URL or a page in site/.' },
 		{ name: 'submit_url', key: 'submitUrl', placeholder: 'mailto:termine@example.org', hint: 'Where people report a missing event: a form or a mailto: link.' },
 		{ name: 'issues_url', key: 'issuesUrl', placeholder: 'https://github.com/owner/instance/issues', hint: 'The instance’s own issue tracker for wrong events, sources or places.' },
+		{ name: 'http_cache', key: 'httpCache', type: 'boolon', hint: 'Keeps source responses in cache/http/ and asks the source only for changes (If-None-Match, If-Modified-Since). On by default and then left out of the file. Can be overridden on the server with OL_HTTP_CACHE.' },
 	];
 
 	SPECS.instance = {
