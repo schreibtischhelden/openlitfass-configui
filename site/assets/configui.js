@@ -813,6 +813,7 @@
 		{ name: 'title', key: 'title', placeholder: 'weissens.ee – Events in Weißensee', hint: 'The page <title>. Default: the name.' },
 		{ name: 'description', key: 'description', placeholder: 'Der Event-Kalender für Berlin-Weißensee.', hint: 'Meta description and link previews.' },
 		{ name: 'base_url', key: 'baseUrl', placeholder: 'https://weissens.ee', hint: 'Public address of the site; needed for the sitemap and canonical URLs.' },
+		{ name: 'user-agent_contact', key: 'userAgentContact', placeholder: 'mailto:betrieb@example.org', hint: 'A URL or mailto: address added to the User-Agent of every source request, so that site operators can see which instance is fetching and reach you. Filled in with the base URL; change it if you like. Left out of the file while it equals the base URL, because the core falls back to it.' },
 		{ name: 'time_zone', key: 'timezone', placeholder: 'Europe/Berlin', datalist: 'cfg-timezones', hint: 'IANA time zone of all event times. Default: Europe/Berlin.' },
 		{ name: 'language', key: 'language', placeholder: 'de', hint: 'Language of the page (<html lang>). Default: de.' },
 		{ name: 'theme_colour', key: 'themeColor', placeholder: '#17383D', hint: 'Browser theme colour, PWA colours and favicon background.' },
@@ -840,9 +841,25 @@
 				text.insertAdjacentElement('afterend', picker);
 				text.parentNode.insertBefore(el('div', { class: 'cfg-inline' }), text).append(text, picker);
 			}
+			// the contact follows the base URL until the user types into it
+			ctx.auto = autoFill(ctx.main, 'base_url', 'user-agent_contact', () => getValue(ctx.main, 'base_url'));
 		},
-		build: (ctx) => readObject(ctx.main, INSTANCE),
-		load: (ctx, obj) => writeObject(ctx.main, INSTANCE, obj),
+		build: (ctx) => {
+			const obj = readObject(ctx.main, INSTANCE);
+			// the core falls back to baseUrl, so the default is not written
+			if (obj.userAgentContact === obj.baseUrl) delete obj.userAgentContact;
+			return obj;
+		},
+		load: (ctx, obj) => {
+			writeObject(ctx.main, INSTANCE, obj);
+			if (!ctx.auto) return;
+			const contact = typeof obj.userAgentContact === 'string' ? obj.userAgentContact : '';
+			if (contact && contact !== obj.baseUrl) ctx.auto.keep();
+			else {
+				setValue(ctx.main, 'user-agent_contact', getValue(ctx.main, 'base_url'));
+				ctx.auto.reset();
+			}
+		},
 		validate: (obj) => {
 			const p = [];
 			if (!obj.name) p.push('Name is required.');
@@ -854,6 +871,7 @@
 			if (obj.themeColor && !RE.colour.test(obj.themeColor)) p.push('Theme colour should be a hex colour such as #17383D.');
 			if (obj.shortName && obj.shortName.length > 12) p.push('Short name is longer than 12 characters and may be cut off below the app icon.');
 			if (obj.issuesUrl && !RE.url.test(obj.issuesUrl)) p.push('Issues URL must be an absolute URL.');
+			if (obj.userAgentContact && !/^(https?:\/\/|mailto:)[^\s()]+$/i.test(obj.userAgentContact)) p.push('User-Agent contact must be a URL (https://…) or a mailto: address, without spaces or brackets.');
 			return p;
 		},
 	};
@@ -1291,6 +1309,7 @@
 		{ name: 'source_name', key: 'name', hint: 'Stable identifier in logs, metrics and events.json. Default: the file name; usually leave it empty.' },
 		{ name: 'priority', key: 'priority', type: 'int', placeholder: '0', hint: 'Which version wins when sources overlap: the venue’s own source higher (e.g. 10) than an aggregator (0 or negative).' },
 		{ name: 'source_disabled', key: 'disabled', type: 'bool', hint: 'Skip the source without deleting the file.' },
+		{ name: 'ignore_robots', key: 'ignoreRobots', type: 'bool', hint: 'Only with the publisher’s permission: fetch the source even if the site’s robots.txt disallows it. Off by default; openLitfass checks robots.txt before every request.' },
 	];
 	const SOURCE_FILTERS = [
 		{ name: 'days_ahead', key: 'daysAhead', type: 'int', attrs: { min: '1' }, placeholder: '60', hint: 'Keep only events up to N days ahead. wcs: request window (default 30); ical: recurrences are expanded this far (default 180).' },
@@ -1364,7 +1383,7 @@
 		{ name: 'field', key: 'field' },
 		{ name: 'pattern', key: 'regex', placeholder: '(?i)weißensee|1308[68]', hint: 'Go syntax; (?i) makes it case-insensitive.' },
 	];
-	const SOURCE_ORDER = ['name', 'label', 'homepage', 'priority', 'preset', 'params', 'type', 'url', 'disabled', 'itemsPath', 'nextPath', 'maxPages', 'itemSelector', 'sectionSelector', 'extract', 'mapping', 'daysAhead', 'categories', 'include', 'exclude', 'wcsTypeIds', 'organizer', 'locationDefault', 'icalUTCAs', 'categoryMap', 'categoryRules', 'familyFriendly', 'place', 'images'];
+	const SOURCE_ORDER = ['name', 'label', 'homepage', 'priority', 'preset', 'params', 'type', 'url', 'disabled', 'ignoreRobots', 'itemsPath', 'nextPath', 'maxPages', 'itemSelector', 'sectionSelector', 'extract', 'mapping', 'daysAhead', 'categories', 'include', 'exclude', 'wcsTypeIds', 'organizer', 'locationDefault', 'icalUTCAs', 'categoryMap', 'categoryRules', 'familyFriendly', 'place', 'images'];
 
 	// the example instance's templates (sources/*.example.json)
 	const SOURCE_TEMPLATES = {
