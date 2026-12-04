@@ -1,25 +1,25 @@
 name: Pages
 
-# Publishes the config UI to the branch "pages" for GitHub Pages.
-# This repository holds only the content (site/). The renderer comes from
-# schreibtischhelden/markdown-pages.js, checked out as it is at the time of
-# the run: a change there takes effect with the next push here, it does not
-# trigger a build on its own. The pages branch holds a single commit that is
-# replaced on every run.
+# Builds the config UI and publishes it to the branch "pages" for GitHub Pages.
+# This repository holds only the content (site/). The renderer is the
+# markdown-pages.js release pinned in package.json, which Dependabot keeps
+# up to date. On pull requests only the job "build" runs, as the check that
+# Dependabot's auto-merge waits for. A merge made by auto-merge does not
+# start a push run (it is made with GITHUB_TOKEN), so the daily run publishes
+# it. The pages branch holds a single commit that is replaced on every run.
 on:
   push:
     branches: [main]
-    paths:
-      - 'site/**'
-      - 'scripts/assemble.sh'
-      - '.github/workflows/pages.yml'
+  pull_request:
+  schedule:
+    - cron: '17 4 * * *'
   workflow_dispatch: {}
 
 permissions:
   contents: read
 
 concurrency:
-  group: pages
+  group: pages-${{ github.event_name == 'pull_request' && github.ref || 'publish' }}
   cancel-in-progress: true
 
 env:
@@ -28,24 +28,27 @@ env:
   PAGES_DOMAIN: config.openlitfass.org
 
 jobs:
-  publish:
+  build:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write # push the pages branch
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
+      - name: Read the pinned markdown-pages.js release
+        id: renderer
+        run: echo "ref=$(scripts/renderer-ref.sh)" >> "$GITHUB_OUTPUT"
+
       - name: Check out markdown-pages.js
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: schreibtischhelden/markdown-pages.js
+          ref: ${{ steps.renderer.outputs.ref }}
           path: .renderer
           persist-credentials: false
 
       # The source presets of the core, as they are on its main branch at
-      # the time of the run (like the renderer above).
+      # the time of the run.
       - name: Check out the core's source presets
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -57,9 +60,38 @@ jobs:
       - name: Assemble site
         run: scripts/assemble.sh .renderer "$RUNNER_TEMP/site" .core
 
-      - name: Publish to branch pages
+      # Every local file that index.html loads must be in the assembled site,
+      # e.g. the libraries from the renderer's assets/vendor/.
+      - name: Check the files index.html loads
+        working-directory: ${{ runner.temp }}/site
         run: |
-          cd "$RUNNER_TEMP/site"
+          missing=0
+          for file in $(grep -oE '(src|href)="[^"#?]+"' index.html | sed -E 's/^[a-z]+="(.*)"$/\1/' | grep -vE '^([a-z]+:|/)'); do
+            if [ ! -e "$file" ]; then echo "::error::index.html loads $file, which is missing"; missing=1; fi
+          done
+          exit $missing
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: ${{ runner.temp }}/site
+          retention-days: 1
+
+  publish:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # push the pages branch
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: ${{ runner.temp }}/site
+
+      - name: Publish to branch pages
+        working-directory: ${{ runner.temp }}/site
+        run: |
           touch .nojekyll
           if [ -n "$PAGES_DOMAIN" ]; then echo "$PAGES_DOMAIN" > CNAME; fi
           git init -q -b pages

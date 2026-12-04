@@ -43,7 +43,12 @@ scripts/
   assemble.sh          renderer + site/ → finished site
   preview.sh           local preview at http://localhost:8001 (Docker)
   build-icon-index.mjs builds site/assets/icons/ from @tabler/icons
-.github/workflows/pages.yml
+  renderer-ref.sh      prints the markdown-pages.js release pinned in package.json
+package.json           pins the markdown-pages.js release (not an npm package)
+.github/
+  dependabot.yml       updates that pin and the actions
+  workflows/pages.yml  check on pull requests, publish from main
+  workflows/dependabot-automerge.yml
 ```
 
 ## Editing
@@ -60,16 +65,23 @@ scripts/
 scripts/preview.sh
 ```
 
-clones markdown-pages.js into `.renderer/` once (delete the folder to update
-it), assembles the site into `.preview/` and serves it with nginx in Docker.
+clones the markdown-pages.js release pinned in `package.json` into
+`.renderer/` (again when the pin changes), assembles the site into `.preview/` and serves it with nginx in Docker.
 After editing, `scripts/preview.sh assemble` refreshes `.preview/` while the
 server keeps running.
 
 ## Publishing
 
-`.github/workflows/pages.yml` runs on every push to `main` that touches
-`site/`: it checks out markdown-pages.js, assembles the site and pushes it to
-the branch `pages`, served by GitHub Pages at `config.openlitfass.org`.
+`.github/workflows/pages.yml` checks out the markdown-pages.js release
+pinned in `package.json`, assembles the site and checks that every file
+`index.html` loads is there (job `build`). On a push to `main`, daily and
+when run by hand it then pushes the result to the branch `pages`, served by
+GitHub Pages at `config.openlitfass.org`. On pull requests only `build` runs.
+
+Dependabot opens a pull request when markdown-pages.js has a new release
+(and for new versions of the actions). `dependabot-automerge.yml` turns on
+auto-merge for it except for major updates, so it is merged once `build` is
+green. Such a merge does not start a push run, so the daily run publishes it.
 
 ## Licence
 
