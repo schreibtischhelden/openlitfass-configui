@@ -29,13 +29,25 @@ Preset = {(none -> No preset: configure the source yourself)}
 :::form
 Type* = {(ical -> iCalendar export .ics), rss -> RSS feed, json -> JSON API, html -> HTML page, wcs -> WordPress Weekly Class Schedule}
 URL* = ___:url
-Ignore robots = [] fetch even if robots.txt disallows it
 :::
 
-openLitfass sends its own User-Agent and checks the site's `robots.txt`
-before every request. Tick *Ignore robots* only if the publisher has
-allowed you to fetch the source. Details:
-[User-Agent and robots.txt](https://docs.openlitfass.org/?page=sources#user-agent-and-robotstxt).
+## Opt-out signals and permission
+
+:::form
+Ignore robots = [] fetch even if robots.txt disallows it
+Ignore TDM = [] fetch even if the site reserves text and data mining
+Ignore noindex = [] keep events even if the page says noindex
+Permission = [___]:2
+:::
+
+openLitfass sends its own User-Agent and respects the site's `robots.txt`,
+TDM reservations and noindex signals before it uses a source. Tick an
+*Ignore* box only if the publisher has allowed you to use the source, and
+write down in *Permission* who allowed what and when, or the licence.
+Details:
+[User-Agent and robots.txt](https://docs.openlitfass.org/?page=sources#user-agent-and-robotstxt),
+[other opt-out signals](https://docs.openlitfass.org/?page=sources#other-opt-out-signals),
+[recording permission](https://docs.openlitfass.org/?page=sources#recording-permission).
 
 ## Name and display
 
