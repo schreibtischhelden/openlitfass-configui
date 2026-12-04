@@ -3,6 +3,6 @@
 	"private": true,
 	"description": "Not an npm package: pins the markdown-pages.js release the site is built with, so Dependabot can update it.",
 	"dependencies": {
-		"markdown-pages": "github:schreibtischhelden/markdown-pages.js#v2.1.0"
+		"markdown-pages": "github:schreibtischhelden/markdown-pages.js#v2.1.1"
 	}
 }
