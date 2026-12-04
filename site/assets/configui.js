@@ -826,6 +826,7 @@
 		{ name: 'privacy_url', key: 'privacyUrl', placeholder: 'datenschutz.html', hint: 'Privacy policy: absolute URL or a page in site/.' },
 		{ name: 'submit_url', key: 'submitUrl', placeholder: 'mailto:termine@example.org', hint: 'Where people report a missing event: a form or a mailto: link.' },
 		{ name: 'issues_url', key: 'issuesUrl', placeholder: 'https://github.com/owner/instance/issues', hint: 'The instance’s own issue tracker for wrong events, sources or places.' },
+		{ name: 'show_version', key: 'showVersion', type: 'bool', hint: 'Shows “openLitfass <version>” in the footer of the app and the static pages. Off by default: a public version number also tells everyone when the instance is out of date.' },
 		{ name: 'http_cache', key: 'httpCache', type: 'boolon', hint: 'Keeps source responses in cache/http/ and asks the source only for changes (If-None-Match, If-Modified-Since). On by default and then left out of the file. Can be overridden on the server with OL_HTTP_CACHE.' },
 	];
 
