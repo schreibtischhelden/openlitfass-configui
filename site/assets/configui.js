@@ -1314,6 +1314,9 @@
 		{ name: 'priority', key: 'priority', type: 'int', placeholder: '0', hint: 'Which version wins when sources overlap: the venue’s own source higher (e.g. 10) than an aggregator (0 or negative).' },
 		{ name: 'source_disabled', key: 'disabled', type: 'bool', hint: 'Skip the source without deleting the file.' },
 		{ name: 'ignore_robots', key: 'ignoreRobots', type: 'bool', hint: 'Only with the publisher’s permission: fetch the source even if the site’s robots.txt disallows it. Off by default; openLitfass checks robots.txt before every request.' },
+		{ name: 'ignore_tdm', key: 'ignoreTdm', type: 'bool', hint: 'Only with the publisher’s permission: fetch the source even if the site reserves text and data mining (TDMRep /.well-known/tdmrep.json, tdm-reservation header or meta tag).' },
+		{ name: 'ignore_noindex', key: 'ignoreNoindex', type: 'bool', hint: 'Only with the publisher’s permission: use the source even if it says noindex, none or noarchive (X-Robots-Tag header, robots meta tag).' },
+		{ name: 'permission', key: 'permission', placeholder: 'E-Mail von Erika Muster (Kulturhaus), 2026-12-01: Abruf trotz robots.txt erlaubt', hint: 'Why this source may be used: a licence, or who allowed what and when. Fill it in whenever you tick an Ignore box. openLitfass does not read it.' },
 	];
 	const SOURCE_FILTERS = [
 		{ name: 'days_ahead', key: 'daysAhead', type: 'int', attrs: { min: '1' }, placeholder: '60', hint: 'Keep only events up to N days ahead. wcs: request window (default 30); ical: recurrences are expanded this far (default 180).' },
@@ -1387,7 +1390,7 @@
 		{ name: 'field', key: 'field' },
 		{ name: 'pattern', key: 'regex', placeholder: '(?i)weißensee|1308[68]', hint: 'Go syntax; (?i) makes it case-insensitive.' },
 	];
-	const SOURCE_ORDER = ['name', 'label', 'homepage', 'priority', 'preset', 'params', 'type', 'url', 'disabled', 'ignoreRobots', 'itemsPath', 'nextPath', 'maxPages', 'itemSelector', 'sectionSelector', 'extract', 'mapping', 'daysAhead', 'categories', 'include', 'exclude', 'wcsTypeIds', 'organizer', 'locationDefault', 'icalUTCAs', 'categoryMap', 'categoryRules', 'familyFriendly', 'place', 'images'];
+	const SOURCE_ORDER = ['name', 'label', 'homepage', 'priority', 'preset', 'params', 'type', 'url', 'disabled', 'ignoreRobots', 'ignoreTdm', 'ignoreNoindex', 'permission', 'itemsPath', 'nextPath', 'maxPages', 'itemSelector', 'sectionSelector', 'extract', 'mapping', 'daysAhead', 'categories', 'include', 'exclude', 'wcsTypeIds', 'organizer', 'locationDefault', 'icalUTCAs', 'categoryMap', 'categoryRules', 'familyFriendly', 'place', 'images'];
 
 	// the example instance's templates (sources/*.example.json)
 	const SOURCE_TEMPLATES = {
@@ -1711,6 +1714,7 @@
 			if (!stem) p.push('Give the file a name.');
 			else if (!/^[A-Za-z0-9_.-]+$/.test(stem)) p.push('The file name should only contain letters, digits, “-”, “_” and “.”.');
 			if (/\.example$/i.test(stem)) p.push('Files ending in .example.json are templates and are not loaded.');
+			if ((obj.ignoreRobots || obj.ignoreTdm || obj.ignoreNoindex) && !obj.permission) p.push('An Ignore box is ticked: record in Permission who allowed it and when.');
 			if (obj.preset) {
 				const preset = ctx.presets[obj.preset];
 				if (!preset && ctx.presetsLoaded) p.push('The core of this config UI has no preset “' + obj.preset + '”; check the name or the core version.');
