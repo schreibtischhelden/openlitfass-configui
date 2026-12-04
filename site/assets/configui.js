@@ -816,7 +816,7 @@
 		{ name: 'title', key: 'title', placeholder: 'weissens.ee – Events in Weißensee', hint: 'The page <title>. Default: the name.' },
 		{ name: 'description', key: 'description', placeholder: 'Der Event-Kalender für Berlin-Weißensee.', hint: 'Meta description and link previews.' },
 		{ name: 'base_url', key: 'baseUrl', placeholder: 'https://weissens.ee', hint: 'Public address of the site; needed for the sitemap and canonical URLs.' },
-		{ name: 'user-agent_contact', key: 'userAgentContact', placeholder: 'mailto:betrieb@example.org', hint: 'A URL or mailto: address added to the User-Agent of every source request, so that site operators can see which instance is fetching and reach you. Filled in with the base URL; change it if you like. Left out of the file while it equals the base URL, because the core falls back to it.' },
+		{ name: 'user-agent_contact', key: 'userAgentContact', placeholder: 'mailto:betrieb@example.org', hint: 'A URL or mailto: address added to the User-Agent of every source request, so that site operators can see which instance is fetching and reach you. Filled in with the base URL; change it if you like. Left out of the file while it equals the base URL, because the core falls back to it. Can be overridden on the server with OL_USER_AGENT_CONTACT.' },
 		{ name: 'time_zone', key: 'timezone', placeholder: 'Europe/Berlin', datalist: 'cfg-timezones', hint: 'IANA time zone of all event times. Default: Europe/Berlin.' },
 		{ name: 'language', key: 'language', placeholder: 'de', hint: 'Language of the page (<html lang>). Default: de.' },
 		{ name: 'theme_colour', key: 'themeColor', placeholder: '#17383D', hint: 'Browser theme colour, PWA colours and favicon background.' },
@@ -827,6 +827,10 @@
 		{ name: 'submit_url', key: 'submitUrl', placeholder: 'mailto:termine@example.org', hint: 'Where people report a missing event: a form or a mailto: link.' },
 		{ name: 'issues_url', key: 'issuesUrl', placeholder: 'https://github.com/owner/instance/issues', hint: 'The instance’s own issue tracker for wrong events, sources or places.' },
 		{ name: 'show_version', key: 'showVersion', type: 'bool', hint: 'Shows “openLitfass <version>” in the footer of the app and the static pages. Off by default: a public version number also tells everyone when the instance is out of date.' },
+		{ name: 'static_pages', key: 'staticPages', type: 'bool', hint: 'Renders termine/ (a page per event and a list of all events) and pre-renders today’s events into the start page, for search engines, link previews and visitors without JavaScript. Off by default. Can be overridden on the server with OL_STATIC_PAGES.' },
+		{ name: 'sitemap', key: 'sitemap', type: 'bool', hint: 'Writes sitemap.xml and robots.txt; needs the base URL. Off by default. Can be overridden on the server with OL_SITEMAP_GENERATOR.' },
+		{ name: 'fetch_interval', key: 'fetchIntervalMinutes', type: 'int', attrs: { min: '0' }, placeholder: '360', hint: 'Minutes between two fetches of all sources while serve runs. 0: only serve, never fetch. Empty: the default, 360 (6 hours). Can be overridden on the server with OL_FETCH_INTERVAL.' },
+		{ name: 'fetch_timeout', key: 'fetchTimeoutMinutes', type: 'int', attrs: { min: '1' }, placeholder: '5', hint: 'Time limit of one fetch run in minutes. Empty: the default, 5. Can be overridden on the server with OL_FETCH_TIMEOUT.' },
 		{ name: 'http_cache', key: 'httpCache', type: 'boolon', hint: 'Keeps source responses in cache/http/ and asks the source only for changes (If-None-Match, If-Modified-Since). On by default and then left out of the file. Can be overridden on the server with OL_HTTP_CACHE.' },
 	];
 
@@ -876,6 +880,9 @@
 			if (obj.themeColor && !RE.colour.test(obj.themeColor)) p.push('Theme colour should be a hex colour such as #17383D.');
 			if (obj.shortName && obj.shortName.length > 12) p.push('Short name is longer than 12 characters and may be cut off below the app icon.');
 			if (obj.issuesUrl && !RE.url.test(obj.issuesUrl)) p.push('Issues URL must be an absolute URL.');
+			if (obj.sitemap && !obj.baseUrl) p.push('The sitemap needs the base URL.');
+			if (obj.fetchIntervalMinutes !== undefined && !(obj.fetchIntervalMinutes >= 0)) p.push('Fetch interval must be 0 or more minutes.');
+			if (obj.fetchTimeoutMinutes !== undefined && !(obj.fetchTimeoutMinutes >= 1)) p.push('Fetch timeout must be at least 1 minute.');
 			if (obj.userAgentContact && !/^(https?:\/\/|mailto:)[^\s()]+$/i.test(obj.userAgentContact)) p.push('User-Agent contact must be a URL (https://…) or a mailto: address, without spaces or brackets.');
 			return p;
 		},

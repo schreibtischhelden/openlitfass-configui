@@ -37,15 +37,29 @@ Issues URL = ___:url
 Show version = [] show “openLitfass” and the version in the footer
 :::
 
+## Static pages and sitemap
+
+:::form
+Static pages = [] a page per event and a pre-rendered start page
+Sitemap = [] write sitemap.xml and robots.txt
+:::
+
 ## Fetching sources
 
 :::form
+Fetch interval = ___:number
+Fetch timeout = ___:number
 HTTP cache = [x] keep responses and fetch only changes
 :::
 
 Turn the HTTP cache off only if a source misbehaves with conditional
 requests. Details:
 [HTTP cache](https://docs.openlitfass.org/?page=sources#http-cache).
+
+On the server, an `OL_` environment variable overrides the matching field
+of this file, so one Compose file or CI job can change a setting without
+editing it. Details:
+[precedence](https://docs.openlitfass.org/?page=configuration#precedence).
 
 ## Result
 
