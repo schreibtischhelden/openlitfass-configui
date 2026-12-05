@@ -47,15 +47,24 @@ jobs:
           path: .renderer
           persist-credentials: false
 
-      # The source presets of the core, as they are on its main branch at
-      # the time of the run.
-      - name: Check out the core's source presets
+      # The core as it is on its main branch at the time of the run: its
+      # source presets for the site, its Go code for the parity tests.
+      - name: Check out the core
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: schreibtischhelden/openlitfass
           path: .core
-          sparse-checkout: backend/internal/config/presets
+          sparse-checkout: backend/internal
           persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: .core/backend/go.mod
+          cache-dependency-path: .core/backend/go.sum
+
+      # The test mode of the source page against the core's Go code.
+      - name: Test the source test mode
+        run: scripts/test.sh .core
 
       - name: Assemble site
         run: scripts/assemble.sh .renderer "$RUNNER_TEMP/site" .core
