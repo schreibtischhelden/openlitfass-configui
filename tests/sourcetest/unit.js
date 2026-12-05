@@ -35,6 +35,19 @@
 		eq(got, cases.map((c) => c[1]));
 	});
 
+	test('JSON numbers keep their text, as the core keeps them (UseNumber)', () => {
+		// Arrange
+		const v = I.parseJSONKeepNumbers('{"id":1234567,"big":9007199254740993,"price":12.5,"neg":-3,"tiny":0.00001,"huge":1e21,"on":1,"off":0,"inf":1e400,"list":[1,2.50]}');
+		// Act
+		const strs = ['id', 'big', 'price', 'neg', 'tiny', 'huge', 'list'].map((p) => I.getString(v, p));
+		// Assert
+		eq(strs, ['1234567', '9007199254740993', '12.5', '-3', '0.00001', '1e21', '[1 2.50]']);
+		eq([I.getFloat(v, 'price'), I.getFloat(v, 'neg'), I.getFloat(v, 'id')], [12.5, -3, 1234567]);
+		eq([I.getBool(v, 'on'), I.getBool(v, 'off'), I.getBool(v, 'neg'), I.getBool(v, 'inf')], [true, false, true, false]);
+		eq(I.getString(v, 'id.x'), '');
+		eq(JSON.stringify(v.big), '9007199254740993');
+	});
+
 	test('regex: \\s is ASCII whitespace only, as in Go', () => {
 		eq(match('a\\sb', 'a b a b'), 'a b');
 		eq(match('[\\S]+', ' x'), ' x');

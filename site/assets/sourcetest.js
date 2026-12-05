@@ -638,8 +638,28 @@
 
 	/* ---------- mapping/path.go ---------- */
 
+	/* json.Number: a number from a JSON sample, kept as its text like the
+	   core's mapping.DecodeJSON (UseNumber), so an id such as 1234567 stays
+	   "1234567" and ids beyond 2^53 keep their digits. */
+	function JSONNumber(text) {
+		this.text = text;
+	}
+	JSONNumber.prototype.toString = function () { return this.text; };
+	JSONNumber.prototype.toJSON = function () {
+		return typeof JSON.rawJSON === 'function' ? JSON.rawJSON(this.text) : Number(this.text);
+	};
+
+	/* JSON.parse that keeps numbers as JSONNumber; where the browser doesn't
+	   pass the source text to the reviver, the number as JS writes it. */
+	function parseJSONKeepNumbers(text) {
+		return JSON.parse(text, function (key, value, context) {
+			if (typeof value !== 'number') return value;
+			return new JSONNumber(context && typeof context.source === 'string' ? context.source : String(value));
+		});
+	}
+
 	function isMap(v) {
-		return v !== null && typeof v === 'object' && !Array.isArray(v);
+		return v !== null && typeof v === 'object' && !Array.isArray(v) && !(v instanceof JSONNumber);
 	}
 
 	/* Go's fmt %v of a float64 ("1.234567e+06", "0.5", "1e-05") */
@@ -670,6 +690,7 @@
 		if (v === null || v === undefined) return '<nil>';
 		if (typeof v === 'string') return v;
 		if (typeof v === 'number') return formatFloat(v);
+		if (v instanceof JSONNumber) return v.text;
 		if (typeof v === 'boolean') return String(v);
 		if (Array.isArray(v)) return '[' + v.map((x) => formatV(x, true)).join(' ') + ']';
 		const keys = Object.keys(v).sort();
@@ -714,6 +735,7 @@
 	function getFloat(node, path) {
 		const v = getPath(node, path);
 		if (typeof v === 'number') return v;
+		if (v instanceof JSONNumber) return Number(v.text);
 		if (typeof v === 'string') return parseGoFloat(trimSpace(v).replace(',', '.'));
 		return 0;
 	}
@@ -722,6 +744,10 @@
 		const v = getPath(node, path);
 		if (typeof v === 'boolean') return v;
 		if (typeof v === 'number') return v !== 0;
+		if (v instanceof JSONNumber) {
+			const f = Number(v.text); // Go: Float64() fails beyond the float64 range
+			return Number.isFinite(f) && f !== 0;
+		}
 		if (typeof v === 'string') return ['1', 't', 'T', 'TRUE', 'true', 'True'].indexOf(trimSpace(v)) >= 0;
 		return false;
 	}
@@ -1731,7 +1757,7 @@
 	function jsonItems(body, cfg) {
 		let root;
 		try {
-			root = JSON.parse(body);
+			root = parseJSONKeepNumbers(body);
 		} catch (e) {
 			throw new SourceError('parse json: ' + e.message);
 		}
@@ -2415,6 +2441,7 @@
 			goRegexp: goRegexp, regexValue: regexValue, parseLayout: parseLayout, toInstant: toInstant, localParts: localParts,
 			inferYear: inferYear, formatFloat: formatFloat, cleanText: cleanText, cleanMultiline: cleanMultiline, unescapeHTML: unescapeHTML,
 			parseSelector: parseSelector, renderTemplate: renderTemplate, germanMonthsToEnglish: germanMonthsToEnglish, wallToInstant: wallToInstant,
+			parseJSONKeepNumbers: parseJSONKeepNumbers, getString: getString, getFloat: getFloat, getBool: getBool,
 		},
 	};
 })();
