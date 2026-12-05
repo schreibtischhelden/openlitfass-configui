@@ -38,12 +38,15 @@ site/
     img/               icons
     lib/               JSZip (loaded only for ZIP files), with its licence
     iconpicker.js      icon picker with German search words
+    sourcetest.js      test mode of the source page: the core's evaluation in JS
     icons/             Tabler Icons index (outline, no brands), with its licence
 scripts/
   assemble.sh          renderer + site/ → finished site
   preview.sh           local preview at http://localhost:8001 (Docker)
   build-icon-index.mjs builds site/assets/icons/ from @tabler/icons
   renderer-ref.sh      prints the markdown-pages.js release pinned in package.json
+  test.sh              tests of the source test mode (headless Chrome, Go)
+tests/sourcetest/      unit tests, parity cases and the Go harness
 package.json           pins the markdown-pages.js release (not an npm package)
 .github/
   dependabot.yml       updates that pin and the actions
@@ -70,13 +73,28 @@ clones the markdown-pages.js release pinned in `package.json` into
 After editing, `scripts/preview.sh assemble` refreshes `.preview/` while the
 server keeps running.
 
+## Tests
+
+```sh
+scripts/test.sh ../openlitfass
+```
+
+runs the unit tests of the source test mode (`site/assets/sourcetest.js`)
+in headless Chrome and the parity tests: the cases in
+`tests/sourcetest/cases.json` go through the core's Go code and the test
+mode must give the same events. Without an argument only the unit tests
+run. It needs Chrome or Chromium (`CHROME=<path>`) and Go, or Docker for the
+official Go image. When the core changes how it reads sources, change
+`sourcetest.js` to match; the check on pull requests fails until it does.
+
 ## Publishing
 
 `.github/workflows/pages.yml` checks out the markdown-pages.js release
 pinned in `package.json`, assembles the site and checks that every file
-`index.html` loads is there (job `build`). On a push to `main`, daily and
-when run by hand it then pushes the result to the branch `pages`, served by
-GitHub Pages at `config.openlitfass.org`. On pull requests only `build` runs.
+`index.html` loads is there and runs `scripts/test.sh` against the core's
+main branch (job `build`). On a push to `main`, daily and when run by hand
+it then pushes the result to the branch `pages`, served by GitHub Pages at
+`config.openlitfass.org`. On pull requests only `build` runs.
 
 Dependabot opens a pull request when markdown-pages.js has a new release
 (and for new versions of the actions). `dependabot-automerge.yml` turns on

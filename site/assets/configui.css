@@ -314,6 +314,29 @@ main form button[type="submit"] { justify-self: start; margin-top: .8rem; }
 
 [hidden] { display: none !important; }
 
+/* source test mode */
+
+.cfg-test { display: grid; grid-template-columns: minmax(0, 1fr); gap: .3rem; margin: 1rem 0; }
+.cfg-test > label { font-weight: 600; }
+.cfg-test textarea {
+	width: 100%; box-sizing: border-box; padding: .45rem .6rem; font-family: var(--mono); font-size: .85rem;
+	color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 6px; resize: vertical;
+}
+.cfg-test .cfg-actions { margin: .2rem 0; }
+.cfg-test-error { margin: .5rem 0; padding: .6rem 1rem; border-left: 4px solid var(--accent); background: var(--warn-bg); border-radius: 0 6px 6px 0; }
+.cfg-test-summary { margin: .6rem 0 .2rem; font-weight: 600; }
+.cfg-test-output h4 { margin: 1.2rem 0 .3rem; }
+.cfg-test-output table { font-size: .88rem; width: max-content; min-width: 100%; }
+.cfg-test-output td { max-width: 18rem; overflow-wrap: break-word; }
+.cfg-test-events td:nth-child(3), .cfg-test-events td:nth-child(4) { white-space: nowrap; }
+.cfg-test-kept { color: var(--muted); }
+.cfg-test-dropped { color: var(--accent); }
+.cfg-test-output details summary { cursor: pointer; color: var(--link); white-space: nowrap; }
+.cfg-test-output details.cfg-test-notes summary { color: var(--accent); font-weight: 600; }
+.cfg-test-output details[open] { min-width: 22rem; }
+.cfg-test-output details pre { max-height: 18rem; overflow: auto; font-size: .8rem; }
+.cfg-test-output details ul { margin: .3rem 0; padding-left: 1.2rem; }
+
 /* Markdown pages: the editor of markdown-pages.js in the colours of the config UI */
 
 .cfg-page-editor { margin: 1rem 0; }

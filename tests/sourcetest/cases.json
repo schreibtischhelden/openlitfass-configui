@@ -1,0 +1,255 @@
+[
+	{
+		"name": "html: the example template, German months, all-day fallback, cancelled title",
+		"config": {
+			"type": "html",
+			"url": "https://example.org/veranstaltungen.html",
+			"itemSelector": "#events .event",
+			"extract": {
+				"day": ".date .day",
+				"month": ".date .month",
+				"year": ".date .year",
+				"title": "h2",
+				"category": "a.category",
+				"link": { "selector": "h2 a", "attr": "href" },
+				"start": { "selector": "p.time", "regex": "(\\d{1,2}:\\d{2})" },
+				"end": { "selector": "p.time", "regex": "-\\s*(\\d{1,2}:\\d{2})" },
+				"place": "p.place",
+				"description": { "selector": "p", "all": true, "skip": 2, "html": true }
+			},
+			"mapping": {
+				"title": { "path": "title" },
+				"description": { "path": "description" },
+				"category": { "path": "category" },
+				"url": { "path": "link", "default": "https://example.org/veranstaltungen.html" },
+				"locationName": { "path": "place", "default": "Beispiel-Stadtteilzentrum" },
+				"locationAddress": { "default": "Musterstraße 23, 10115 Berlin" },
+				"start": { "template": "{day} {month} {year} {start}", "format": "2 Jan 2006 15:04|2 Jan 2006" },
+				"end": { "template": "{day} {month} {year} {end}", "format": "2 Jan 2006 15:04" }
+			}
+		},
+		"sample": "<!doctype html><html><head><title>Veranstaltungen</title><meta charset=utf-8></head><body><div id=\"events\">\n <div class=\"event\">\n  <div class=\"date\"><span class=\"day\">21</span> <span class=\"month\">Nov.</span> <span class=\"year\">2031</span></div>\n  <h2><a href=\"/veranstaltungen/lesung.html\">Lesung &amp; Gespr&auml;ch</a></h2>\n  <a class=\"category\" href=\"#\">Literatur</a>\n  <p class=\"time\">19:00 - 21:30 Uhr</p>\n  <p class=\"place\">Bibliothek&nbsp;am Park</p>\n  <p>Erster Absatz &ndash; mit \"Zitat\".</p><p>Zweiter <b>fett</b> Absatz.<br>Neue Zeile</p>\n </div>\n <div class=\"event\">\n  <div class=\"date\"><span class=\"day\">3</span> <span class=\"month\">März</span> <span class=\"year\">2031</span></div>\n  <h2><a href=\"https://other.example/x?a=1&amp;b=2\">ABGESAGT: Konzert</a></h2>\n  <a class=\"category\" href=\"#\">Musik</a>\n  <p class=\"time\">ganztägig</p>\n  <p class=\"place\"></p>\n  <p>A</p><p>B<script>var x = '<p>';</script></p><p>C</p>\n </div>\n</div><noscript><div class=\"event\"><h2>Nicht da</h2></div></noscript></body></html>"
+	},
+	{
+		"name": "html: sections, nth-of-type, attribute selectors, regex groups joined, equals",
+		"config": {
+			"type": "html",
+			"url": "https://example.org/kalender/index.html",
+			"itemSelector": "main div.entry[data-kind]",
+			"sectionSelector": "h3",
+			"extract": {
+				"title": "span.t",
+				"link": { "selector": "a[href*=detail]", "attr": "href" },
+				"time": { "selector": "span.z", "regex": "(?P<value>\\d{2}[.:]\\d{2})" },
+				"hall": "li:nth-of-type(2)",
+				"kind": { "attr": "data-kind" },
+				"all": { "selector": "li", "all": true }
+			},
+			"mapping": {
+				"sourceId": { "path": "link", "regex": "id=(\\d+)" },
+				"title": { "template": "{title} ({kind})" },
+				"url": { "path": "link" },
+				"description": { "path": "all" },
+				"placeRef": { "template": "venue:{hall|kind}" },
+				"start": { "template": "{section} {time}", "regex": "(\\d+\\.\\d+\\.\\d{4}) (\\d{2})[.:](\\d{2})", "format": "2.1.2006 15 04" },
+				"ticketRequired": { "path": "kind", "equals": "MARKT|kino" },
+				"category": { "path": "section", "regex": "^(\\w+)" }
+			}
+		},
+		"sample": "<main><h3>Samstag, 6.12.2031</h3><div class=\"entry\" data-kind=\"markt\"><span class=\"t\">Flohmarkt</span> <a href=\"detail.php?id=17\">mehr</a> <span class=\"z\">10.00 Uhr</span><ul><li>Hof</li><li>Halle 2</li><li>Keller</li></ul></div><h3>Sonntag, 7.12.2031</h3><div class=\"entry\" data-kind=\"Kino\"><span class=\"t\">Kino &ndash; Matinee</span><a href=\"/x\">x</a><a href=\"detail.php?id=18#top\">mehr</a><span class=\"z\">11:30</span><ul><li>Saal</li></ul></div><div class=\"entry\"><span class=\"t\">ohne data-kind</span></div><section><h3>Montag, 8.12.2031</h3></section><div class=\"entry\" data-kind=\"\"><span class=\"t\">Nachzügler</span><span class=\"z\">09:15</span></div></main>"
+	},
+	{
+		"name": "html: itemSelector matches nothing",
+		"config": { "type": "html", "url": "https://example.org/", "itemSelector": ".nothing", "mapping": { "title": { "path": "x" } } },
+		"sample": "<div class=\"event\">x</div>"
+	},
+	{
+		"name": "html: unsupported pseudo-class",
+		"config": { "type": "html", "url": "https://example.org/", "itemSelector": "div:hover" },
+		"sample": "<div>x</div>"
+	},
+	{
+		"name": "html: extract regex Go rejects",
+		"config": { "type": "html", "url": "https://example.org/", "itemSelector": "div", "extract": { "x": { "regex": "a(?=b)" } } },
+		"sample": "<div>ab</div>"
+	},
+	{
+		"name": "json: paths, numbers, templates, DST gap and overlap, entities",
+		"config": {
+			"type": "json",
+			"url": "https://example.org/api/events",
+			"itemsPath": "data.items",
+			"mapping": {
+				"sourceId": { "path": "id" },
+				"title": { "path": "name" },
+				"description": { "path": "text" },
+				"url": { "path": "detailUrl" },
+				"category": { "path": "tags.0", "default": "Unkategorisiert" },
+				"organizer": { "path": "organizer.name" },
+				"locationName": { "path": "location.title" },
+				"locationAddress": { "template": "{location.address|location.title}, , Berlin" },
+				"start": { "path": "startDateTime", "format": "2006-01-02T15:04:05Z07:00|2006-01-02T15:04:05" },
+				"end": { "path": "endDateTime", "format": "RFC3339" },
+				"price": { "amountPath": "price.amount" },
+				"familyFriendly": { "path": "kids" },
+				"cancelled": { "path": "status", "equals": "cancelled|abgesagt" }
+			}
+		},
+		"sample": "{\"data\":{\"items\":[{\"id\":1234567,\"name\":\"Yoga im Park\",\"text\":\"<p>Bring eine Matte mit.</p><p>Für alle&nbsp;Altersgruppen.</p>\",\"detailUrl\":\" https://example.org/e/1 \",\"tags\":[\"Sport\",\"Gesundheit\"],\"organizer\":{\"name\":\"Verein e.V.\"},\"location\":{\"title\":\"Park\",\"address\":\"Parkweg 1, 13086\"},\"startDateTime\":\"2031-06-01T10:00:00+02:00\",\"endDateTime\":\"2031-06-01T11:30:00.250+02:00\",\"price\":{\"amount\":\"12,50\"},\"kids\":1},{\"id\":\"a-2\",\"name\":\"Lange Nacht\",\"text\":\"\",\"tags\":[],\"organizer\":{\"name\":\"\"},\"location\":{\"title\":\"Museum\",\"address\":\"\"},\"startDateTime\":\"2031-03-30T02:30:00\",\"endDateTime\":\"2031-03-30T04:00:00Z\",\"price\":{\"amount\":0},\"status\":\"Abgesagt\"},{\"id\":0.00001,\"name\":\"Ohne Datum\",\"startDateTime\":\"bald\",\"price\":{\"amount\":true}},{\"id\":1e21,\"name\":\"X &#150; Y &amp Z &auml;h &notit; &#x1F600;\",\"startDateTime\":\"2031-10-26T02:30:00\",\"endDateTime\":\"2031-10-26T01:45:00Z\",\"kids\":\"true\",\"price\":{\"amount\":-3.5}},{\"id\":true,\"name\":\"  Leer\\u00adzeichen\\u200b und\\ttabs \",\"startDateTime\":\"2031-12-31T23:59:59-10:00\"}]}}"
+	},
+	{
+		"name": "json: itemsPath not found",
+		"config": { "type": "json", "itemsPath": "data.nope", "mapping": { "title": { "path": "x" } } },
+		"sample": "{\"data\":{\"items\":[]}}"
+	},
+	{
+		"name": "json: itemsPath not an array",
+		"config": { "type": "json", "itemsPath": "data", "mapping": { "title": { "path": "x" } } },
+		"sample": "{\"data\":{\"items\":[]}}"
+	},
+	{
+		"name": "json: invalid JSON",
+		"config": { "type": "json", "mapping": { "title": { "path": "x" } } },
+		"sample": "[{\"x\": 1,}]"
+	},
+	{
+		"name": "json: price rules, formatted values, layouts, Go regex features",
+		"config": {
+			"type": "json",
+			"mapping": {
+				"title": { "template": "{a} {b.c} {list} {map} {flag} {n}" },
+				"description": { "path": "t", "regex": "Preis:\\s(\\d+)", "default": "kein Treffer" },
+				"category": { "path": "t", "regex": "[[:upper:]][[:lower:]]+" },
+				"organizer": { "path": "t", "regex": "(?i)ende\\z" },
+				"locationName": { "path": "t", "regex": "\\x{0042}\\Q.\\E?" },
+				"locationAddress": { "path": "t", "regex": "(\\d+)\\.(\\d+)" },
+				"url": { "path": "t", "regex": "Uhr(?i)\\r\\nENDE" },
+				"image": { "path": "t", "regex": "\\pL+" },
+				"placeRef": { "path": "t", "regex": "(?:a|(?P<value>U)hr)" },
+				"sourceId": { "path": "t", "regex": "a(?=x)" },
+				"start": { "path": "d", "format": "02.01.2006 15:04|Monday, 2 January 2006 3:04pm|Jan _2 2006 15:04 MST|2006-002 15.04|20060102" },
+				"price": { "amountPath": "info", "amountRegex": "(?i)eintritt\\W{0,3}(frei)|(\\d+(?:,\\d+)?)\\s*€", "unknownIfMissing": true }
+			}
+		},
+		"sample": "[{\"a\":\"A\",\"b\":{\"c\":2.5},\"list\":[\"x\",1,null],\"map\":{\"k\":1000000,\"j\":\"z\"},\"flag\":false,\"n\":123456,\"t\":\"Beginn: 19.30 Uhr\\r\\nEnde\",\"d\":\"24.12.2031 18:00\",\"info\":\"Eintritt: frei\"},{\"t\":\"Preis: 12 und Preis:\\u00a07\",\"d\":\"Friday, 5 December 2031 7:15pm\",\"info\":\"Tickets 15,50 €\"},{\"t\":\"x\",\"d\":\"Dec  5 2031 20:00 CEST\",\"info\":\"keine Angabe\"},{\"t\":\"y\",\"d\":\"2031-339 21.00\"},{\"t\":\"z\",\"d\":\"20310230\"},{\"t\":\"w\",\"d\":\"31.04.2031 10:00\",\"info\":\"Eintritt 0 €\"}]"
+	},
+	{
+		"name": "json: price paths, booleans, date fields used as they are",
+		"config": {
+			"type": "json",
+			"mapping": {
+				"title": { "path": "title" },
+				"date": { "path": "day" },
+				"startTime": { "path": "from", "regex": "^(\\d\\d:\\d\\d)" },
+				"endTime": { "path": "to" },
+				"price": { "amountPath": "cost", "freePath": "free" },
+				"registrationRequired": { "path": "reg" },
+				"ticketRequired": { "path": "tix" }
+			}
+		},
+		"sample": "[{\"title\":\"a\",\"day\":\"2031-05-01\",\"from\":\"18:00:00\",\"to\":\"20:00\",\"cost\":\"7\",\"free\":\"false\",\"reg\":\"T\",\"tix\":0},{\"title\":\"b\",\"day\":\"2031-05-02\",\"cost\":3,\"free\":true,\"reg\":\"yes\",\"tix\":2},{\"title\":\"c\",\"day\":\"2031-05-03\",\"cost\":\"1e2\"},{\"title\":\"d\",\"day\":\"2031-05-04\",\"free\":\"0\",\"cost\":\" 4,5 \"}]"
+	},
+	{
+		"name": "json: yearless dates",
+		"config": { "type": "json", "mapping": { "title": { "path": "t" }, "start": { "path": "d", "format": "02.01. 15:04|2.1." } } },
+		"sample": "[{\"t\":\"a\",\"d\":\"24.12. 18:00\"},{\"t\":\"b\",\"d\":\"1.1.\"},{\"t\":\"c\",\"d\":\"29.02. 10:00\"}]"
+	},
+	{
+		"name": "rss: feed with namespaces, lists, enclosure, RFC1123 zones, filters",
+		"config": {
+			"type": "rss",
+			"url": "https://example.org/feed",
+			"images": true,
+			"mapping": {
+				"sourceId": { "path": "guid" },
+				"title": { "path": "title" },
+				"description": { "path": "description" },
+				"url": { "path": "link" },
+				"category": { "template": "{category.0|category}" },
+				"organizer": { "path": "creator", "default": "Hofverein" },
+				"image": { "path": "enclosure@url" },
+				"locationName": { "path": "content@url" },
+				"start": { "path": "pubdate", "format": "RFC1123Z|RFC1123" }
+			},
+			"categoryMap": { "musik": "Kultur", "Literatur": "Kultur" },
+			"exclude": [{ "field": "title", "regex": "(?i)^theater$" }]
+		},
+		"sample": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<rss version=\"2.0\" xmlns:media=\"http://search.yahoo.com/mrss/\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\">\n<channel><title>Feed</title>\n<item><title>Konzert im Hof</title><link>https://example.org/k</link><guid isPermaLink=\"false\">k-1</guid>\n<pubDate>Sat, 07 Jun 2031 20:00:00 +0200</pubDate>\n<category>Musik</category><category>Draußen</category>\n<description><![CDATA[<p>Open Air &ndash; bei jedem Wetter.</p>]]></description>\n<dc:creator>Hofverein &amp; Freunde</dc:creator>\n<enclosure url=\"https://example.org/k.jpg\" type=\"image/jpeg\" length=\"1\"/>\n<media:content url=\"http://example.org/m.jpg\"/></item>\n<item><title>Lesung (verschoben)</title><guid>k-2</guid><pubDate>Mon, 01 Dec 2031 19:30:00 GMT</pubDate><category>Literatur</category><enclosure url=\"http://example.org/insecure.jpg\"/></item>\n<item><title>Theater</title><guid>k-3</guid><pubDate>Tue, 02 Dec 2031 19:30:00 CET</pubDate><description>Text <b>mit</b> Markup</description></item>\n<item><title>Sommer</title><guid>k-4</guid><pubDate>Wed, 02 Jul 2031 19:30:00 CEST</pubDate></item>\n</channel></rss>"
+	},
+	{
+		"name": "rss: encoding other than UTF-8",
+		"config": { "type": "rss", "mapping": { "title": { "path": "title" } } },
+		"sample": "<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?><rss><channel><item><title>x</title></item></channel></rss>"
+	},
+	{
+		"name": "rss: unknown entity",
+		"config": { "type": "rss", "mapping": { "title": { "path": "title" } } },
+		"sample": "<rss><channel><item><title>x &nbsp; y</title></item></channel></rss>"
+	},
+	{
+		"name": "ical: time zones, all-day, durations, duplicate UIDs, multi-day split, category rules",
+		"config": {
+			"type": "ical",
+			"organizer": "Default Org",
+			"locationDefault": "Irgendwo",
+			"images": true,
+			"categoryMap": { "Musik": "Kultur" },
+			"categoryRules": [{ "field": "title", "regex": "(?i)lauf", "category": "Sport" }, { "field": "location", "regex": "[", "category": "Kaputt" }]
+		},
+		"sample": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nX-WR-TIMEZONE:Europe/Berlin\r\nBEGIN:VEVENT\r\nUID:a1\r\nDTSTART;TZID=Europe/Berlin:20310605T190000\r\nDTEND;TZID=Europe/Berlin:20310605T213000\r\nSUMMARY:Chorprobe\\, offen\r\nDESCRIPTION:Zeile 1\\nZeile 2 mit einem sehr langen Text\\, der umgebrochen\r\n  wird\r\nLOCATION:Gemeindehaus\\, Kirchstr. 1\r\nCATEGORIES:Musik,Kultur\r\nORGANIZER;CN=\"Chor e.V.\":mailto:chor@example.org\r\nURL:https://example.org/chor\r\nBEGIN:VALARM\r\nSUMMARY:Erinnerung\r\nEND:VALARM\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:a2\r\nDTSTART;VALUE=DATE:20310710\r\nDTEND;VALUE=DATE:20310713\r\nSUMMARY:Sommerfest\r\nSTATUS:CANCELLED\r\nX-APPLE-STRUCTURED-LOCATION;VALUE=URI;X-ADDRESS=\"Am Teich 3\\, Berlin\";X-TITLE=Stadtpark:geo:52.5,13.4\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:a3\r\nDTSTART:20310801T170000Z\r\nDURATION:PT1H30M\r\nSUMMARY:Lauftreff\r\nORGANIZER:Laufgruppe Nord\r\nIMAGE;VALUE=URI:https://example.org/l.png\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:dup\r\nDTSTART:20310901T100000\r\nSUMMARY:Kurs\r\nORGANIZER:mailto:kurs@example.org\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:dup\r\nDTSTART:20310908T100000\r\nDTEND:20310908T100000\r\nSUMMARY:Kurs\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:long\r\nDTSTART;TZID=America/New_York:20311003T120000\r\nDTEND;TZID=America/New_York:20311005T060000\r\nSUMMARY:Festival\r\nATTACH;FMTTYPE=image/png:https://example.org/f.png\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:bad\r\nDTSTART:2031-13-01\r\nSUMMARY:Kaputt\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+	},
+	{
+		"name": "ical: icalUTCAs and a bare-LF wrapped location",
+		"config": { "type": "ical", "icalUTCAs": "+01:00" },
+		"sample": "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:w\r\nDTSTART:20310115T180000Z\r\nDTEND:20310115T200000Z\r\nSUMMARY:Winter\r\nLOCATION:* Kirche\n\t* Dorfstr. 1\n\t* 12345 Dorf\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:s\r\nDTSTART:20310715T180000Z\r\nSUMMARY:Sommer\r\nDESCRIPTION:lang\nund weiter\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+	},
+	{
+		"name": "ical: not a calendar",
+		"config": { "type": "ical" },
+		"sample": "<html>nope</html>"
+	},
+	{
+		"name": "filters: categories, attributes, include, cancelled titles, place, images off",
+		"config": {
+			"type": "json",
+			"place": "ort-1",
+			"categorySeparator": ", ",
+			"categoryFilter": { "deny": ["werbung", ""], "allow": ["Kinder"], "exclude": ["Konzert"] },
+			"categoryAttributes": { "kinder": { "familyFriendly": true } },
+			"categoryMap": { "Sport": "Bewegung", "kinder": "Familie" },
+			"include": [{ "field": "location", "regex": "1308[68]|(?i)weißensee" }, { "field": "nope", "regex": "x" }],
+			"mapping": {
+				"title": { "path": "t" },
+				"category": { "path": "c" },
+				"locationName": { "path": "l" },
+				"locationAddress": { "path": "a" },
+				"image": { "path": "i" },
+				"placeRef": { "path": "p" },
+				"date": { "default": "2031-02-01" }
+			}
+		},
+		"sample": "[{\"t\":\"+++ Entfällt +++ Kinderdisco\",\"c\":\"Kinder, Konzert\",\"l\":\"WEISSENSEE\",\"a\":\"Weißensee\",\"i\":\"https://example.org/a.png\"},{\"t\":\"Konzert – ABGESAGT\",\"c\":\"Sport\",\"a\":\"13086 Berlin\",\"p\":\"eigener-ort\"},{\"t\":\"ABGESAGT Lesung\",\"c\":\"\",\"a\":\"13088\"},{\"t\":\"Abgesagt – ein Theaterstück\",\"c\":\"Werbung, Kinder\",\"l\":\"Mitte\"},{\"t\":\"Kinder\",\"c\":\"Werbung, Kinder, Kinder\",\"a\":\"13086\"},{\"t\":\"Neu-Zeit [VERSCHOBEN!]\",\"c\":\"Kinder, Konzert, Sport\",\"a\":\"13086\"}]"
+	},
+	{
+		"name": "filters: deprecated categories allowlist, exclude, daysAhead",
+		"config": {
+			"type": "json",
+			"categories": ["Kultur"],
+			"categoryRules": [{ "field": "description", "regex": "(?i)führung", "category": "Kultur" }, { "field": "title", "regex": "x", "category": " " }],
+			"exclude": [{ "field": "organizer", "regex": "^Spam" }],
+			"mapping": { "title": { "path": "t" }, "description": { "path": "d" }, "category": { "path": "c" }, "organizer": { "path": "o" }, "date": { "path": "day" } }
+		},
+		"sample": "[{\"t\":\"a\",\"d\":\"Eine Führung\",\"c\":\"Extra\",\"day\":\"2031-03-01\"},{\"t\":\"b\",\"c\":\"Extra\",\"day\":\"2031-03-02\"},{\"t\":\"c\",\"c\":\"Kultur\",\"o\":\"Spam AG\",\"day\":\"2031-03-03\"},{\"t\":\"d\",\"c\":\"Kultur\",\"day\":\"\"}]"
+	},
+	{
+		"name": "text: description truncation, HTML blocks, invisible characters",
+		"config": { "type": "json", "mapping": { "title": { "path": "t" }, "description": { "path": "d" }, "date": { "default": "2031-01-01" } } },
+		"sample": "[{\"t\":\"Lang\",\"d\":\"<h2>Überschrift</h2><ul><li>eins</li><li>zwei</li></ul><div>Äpfel über Öfen über Größen über Äpfel über Öfen über Größen über Äpfel über Öfen über Größen über Äpfel über Öfen über Größen über Äpfel über Öfen über Größen über Äpfel über Öfen über Größen über Äpfel über Öfen über Größen über Äpfel über Öfen über Größen über Äpfel über Öfen über Größen über Äpfel über Öfen über Größen über Äpfel über Öfen über Größen über Äpfel über Öfen über Größen über Äpfel über Öfen über Größen über Äpfel über Öfen über Größen über Äpfel über Öfen über Größen über Äpfel über Öfen über Größen über Äpfel über Öfen über Größen über Äpfel über Öfen über Größen über Äpfel über Öfen über Größen über Äpfel über Öfen über Größen über Äpfel über Öfen über Größen über Äpfel über Öfen über Größen über Äpfel über Öfen über Größen über Äpfel über Öfen über Größen über Äpfel über Öfen über Größen über Äpfel über Öfen über Größen über Äpfel über Öfen über Größen über Äpfel über Öfen über Größen über Äpfel über Öfen über Größen über Äpfel über Öfen über Größen über Äpfel über Öfen über Größen über Äpfel über Öfen über Größen über Äpfel über Öfen über Größen über Äpfel über Öfen über Größen über Äpfel über Öfen über Größen über Äpfel über Öfen über Größen über Äpfel über Öfen über Größen über Äpfel über Öfen über Größen über Äpfel über Öfen über Größen über Äpfel über Öfen über Größen über Äpfel über Öfen über Größen über Äpfel über Öfen über Größen über Äpfel über Öfen über Größen über Äpfel über Öfen über Größen über Äpfel über Öfen über Größen über Äpfel über Öfen über Größen.</div>\"},{\"t\":\"Ohne HTML\",\"d\":\"Zeile 1\\r\\nZeile 2\\n\\n\\n\\nZeile 3 mit\\u00a0\\u00a0Leerzeichen und ‹3 < 4›\"},{\"t\":\"Kurz <3\",\"d\":\"a<br/>b<BR>c</P>d\"}]"
+	},
+	{
+		"name": "time zone: Europe/London",
+		"timezone": "Europe/London",
+		"config": { "type": "json", "mapping": { "title": { "path": "t" }, "start": { "path": "d", "format": "2006-01-02 15:04 MST|2006-01-02 15:04" } } },
+		"sample": "[{\"t\":\"bst\",\"d\":\"2031-07-01 10:00 BST\"},{\"t\":\"cet\",\"d\":\"2031-07-01 10:00 CET\"},{\"t\":\"plain\",\"d\":\"2031-07-01 10:00\"},{\"t\":\"utc\",\"d\":\"2031-07-01 10:00 UTC\"},{\"t\":\"gmt+2\",\"d\":\"2031-07-01 10:00 GMT+2\"}]"
+	}
+]

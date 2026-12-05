@@ -1,0 +1,71 @@
+#!/bin/sh
+# Tests of the source test mode (site/assets/sourcetest.js) in headless
+# Chrome: the unit tests and, given an openlitfass checkout, the parity
+# tests. These run the cases of tests/sourcetest/cases.json through the
+# core's Go code (tests/sourcetest/parity_test.go, copied into the
+# checkout for the run) and check that the test mode gives the same events.
+#
+#   scripts/test.sh                  unit tests
+#   scripts/test.sh ../openlitfass   unit and parity tests
+#
+# Needs Chrome or Chromium (CHROME=<path> to choose one) and, for the
+# parity tests, Go; without Go, the official Go image in Docker.
+set -eu
+
+root=$(cd "$(dirname "$0")/.." && pwd)
+cd "$root"
+out=tests/sourcetest/out
+rm -rf "$out"
+mkdir -p "$out"
+
+# Windows paths for Docker and file:// URLs in Git Bash
+winpath() { (cd "$1" && (pwd -W 2>/dev/null || pwd)); }
+
+query=""
+if [ -n "${1:-}" ]; then
+  core=$(cd "$1" && pwd)
+  if [ ! -f "$core/backend/go.mod" ]; then
+    echo "test.sh: $1 is not an openlitfass checkout" >&2
+    exit 1
+  fi
+  harness="$core/backend/internal/sources/zz_configui_parity_test.go"
+  cp tests/sourcetest/parity_test.go "$harness"
+  trap 'rm -f "$harness"' EXIT
+  run="go test -count=1 -run ^TestConfigUIParity\$ ./internal/sources/"
+  if command -v go >/dev/null 2>&1; then
+    (cd "$core/backend" && CONFIGUI_CASES="$root/tests/sourcetest/cases.json" CONFIGUI_EXPECTED="$root/$out/expected.json" $run)
+  else
+    version=$(sed -n 's/^go \([0-9]*\.[0-9]*\).*/\1/p' "$core/backend/go.mod")
+    MSYS_NO_PATHCONV=1 docker run --rm \
+      -v "$(winpath "$core/backend"):/core" -v "$(winpath "$root/tests/sourcetest"):/tests" -w /core \
+      -e CONFIGUI_CASES=/tests/cases.json -e CONFIGUI_EXPECTED=/tests/out/expected.json \
+      "golang:$version" $run
+  fi
+  { printf 'window.PARITY_CASES = '; cat tests/sourcetest/cases.json; printf ';\n'; } > "$out/cases.js"
+  { printf 'window.PARITY_EXPECTED = '; cat "$out/expected.json"; printf ';\n'; } > "$out/expected.js"
+  query="?parity=1"
+fi
+
+chrome=${CHROME:-}
+if [ -z "$chrome" ]; then
+  for c in google-chrome chromium chromium-browser; do
+    if command -v "$c" >/dev/null 2>&1; then chrome=$c; break; fi
+  done
+fi
+if [ -z "$chrome" ]; then
+  echo "test.sh: no Chrome or Chromium found; set CHROME" >&2
+  exit 1
+fi
+
+dir=$(winpath tests/sourcetest)
+case $dir in
+  /*) url="file://$dir/run.html$query" ;;
+  *) url="file:///$dir/run.html$query" ;;
+esac
+"$chrome" --headless --disable-gpu --no-sandbox --no-first-run --allow-file-access-from-files \
+  --virtual-time-budget=30000 --dump-dom "$url" > "$out/result.html" 2> "$out/chrome.log" || true
+
+# the log from <pre id="log">, HTML entities undone
+sed -n '/<pre id="log">/,/<\/pre>/p' "$out/result.html" \
+  | sed -e 's/.*<pre id="log">//' -e 's/<\/pre>.*//' -e 's/&lt;/</g' -e 's/&gt;/>/g' -e 's/&quot;/"/g' -e 's/&amp;/\&/g'
+grep -q 'data-result="pass"' "$out/result.html"

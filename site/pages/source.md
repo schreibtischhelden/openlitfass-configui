@@ -184,6 +184,22 @@ Pattern* = ___
 [[ Add rule ]]
 :::
 
+## Test with a sample
+
+This page can't fetch the source's URL (the browser blocks requests to
+other sites), so paste what the URL returns: the page source of an HTML
+page, the JSON response, the RSS feed or the `.ics` file. The source as
+configured above runs against it and the page shows what the core would
+make of it: the values read from each item, the events and which of them
+the filters keep. Nothing is fetched or sent.
+
+The test mode does in the browser what the core does in Go, including Go's
+regex syntax and time formats, and is checked against the core. It shows
+only the first date of a repeating iCalendar event (RRULE), makes none of
+the requests of `steps` and `forEach` and doesn't cover WCS sources.
+
+<div data-cfg-sourcetest></div>
+
 ## File
 
 :::form
