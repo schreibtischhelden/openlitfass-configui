@@ -832,7 +832,10 @@
 		{ name: 'sitemap', key: 'sitemap', type: 'bool', hint: 'Writes sitemap.xml and robots.txt; needs the base URL. Off by default. Can be overridden on the server with OL_SITEMAP_GENERATOR.' },
 		{ name: 'fetch_interval', key: 'fetchIntervalMinutes', type: 'int', attrs: { min: '0' }, placeholder: '360', hint: 'Minutes between two fetches of all sources while serve runs. 0: only serve, never fetch. Empty: the default, 360 (6 hours). Can be overridden on the server with OL_FETCH_INTERVAL.' },
 		{ name: 'fetch_timeout', key: 'fetchTimeoutMinutes', type: 'int', attrs: { min: '1' }, placeholder: '5', hint: 'Time limit of one fetch run in minutes. Empty: the default, 5. Can be overridden on the server with OL_FETCH_TIMEOUT.' },
+		{ name: 'max_events_per_source', key: 'maxEventsPerSource', type: 'int', attrs: { min: '1' }, placeholder: '5000', hint: 'Most events one source may contribute to a fetch run. A source with more keeps the events with the earliest dates; one that delivers more than ten times as many items fails. Applies to every source of the instance and rarely needs changing. Empty: the default, 5000. Can be overridden on the server with OL_MAX_EVENTS_PER_SOURCE.' },
+		{ name: 'max_connections', key: 'maxConnections', type: 'int', attrs: { min: '1' }, placeholder: '256', hint: 'Most connections serve holds open on the site’s port at a time; further visitors wait until one is free. Only matters for serve. Behind a reverse proxy, set it at least as high as the proxy’s connection pool. Empty: the default, 256. Can be overridden on the server with OL_MAX_CONNECTIONS.' },
 		{ name: 'http_cache', key: 'httpCache', type: 'boolon', hint: 'Keeps source responses in cache/http/ and asks the source only for changes (If-None-Match, If-Modified-Since). On by default and then left out of the file. Can be overridden on the server with OL_HTTP_CACHE.' },
+		{ name: 'allow_private_addresses', key: 'allowPrivateAddresses', type: 'bool', hint: 'Warning: lets sources connect to loopback, private and link-local addresses (127.0.0.1, 10.x, 192.168.x, 169.254.x, …), so a redirect or a link in a publisher’s feed can reach internal services. Applies to all sources of the instance; only needed for sources in your own network, and only when you trust every source. Off by default and then left out of the file. Can be overridden on the server with OL_ALLOW_PRIVATE_ADDRESSES.' },
 	];
 
 	SPECS.instance = {
@@ -884,6 +887,8 @@
 			if (obj.sitemap && !obj.baseUrl) p.push('The sitemap needs the base URL.');
 			if (obj.fetchIntervalMinutes !== undefined && !(obj.fetchIntervalMinutes >= 0)) p.push('Fetch interval must be 0 or more minutes.');
 			if (obj.fetchTimeoutMinutes !== undefined && !(obj.fetchTimeoutMinutes >= 1)) p.push('Fetch timeout must be at least 1 minute.');
+			if (obj.maxEventsPerSource !== undefined && !(obj.maxEventsPerSource >= 1)) p.push('Max events per source must be a whole number of at least 1.');
+			if (obj.maxConnections !== undefined && !(obj.maxConnections >= 1)) p.push('Max connections must be a whole number of at least 1.');
 			if (obj.userAgentContact && !/^(https?:\/\/|mailto:)[^\s()]+$/i.test(obj.userAgentContact)) p.push('User-Agent contact must be a URL (https://…) or a mailto: address, without spaces or brackets.');
 			return p;
 		},
