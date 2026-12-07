@@ -1408,6 +1408,49 @@
 		return getBool(item, r.path);
 	}
 
+	const BAD_ESCAPE = /%(?![0-9a-fA-F]{2})/;
+
+	// the host part of a URL as Go's url.Parse accepts it: an optional
+	// numeric port, no ASCII character that would need escaping
+	function validHost(host) {
+		if (host[0] === '[') {
+			const end = host.lastIndexOf(']');
+			if (end < 0 || !/^(:\d*)?$/.test(host.slice(end + 1))) return false;
+		} else {
+			const colon = host.lastIndexOf(':');
+			if (colon >= 0 && !/^:\d*$/.test(host.slice(colon))) return false;
+		}
+		return !/[\0-\x7f]/.test(host.replace(/[A-Za-z0-9\-._~!$&'()*+,;=:[\]<>"]|%25|%[89a-fA-F][0-9a-fA-F]/g, ''));
+	}
+
+	/* mapping.SafeURL: the value, trimmed, if it is an absolute http or
+	   https URL with a host, or a mailto address where allowed; else ''.
+	   Follows what Go's url.Parse rejects closely, not in every detail. */
+	function safeURL(raw, allowMailto) {
+		const s = trimSpace(raw);
+		if (s === '' || GO_SPACE_RUN.test(s) || /\p{Cc}/u.test(s)) return '';
+		const m = /^([a-zA-Z][a-zA-Z0-9+.-]*):(.*)$/.exec(s);
+		if (!m) return '';
+		const scheme = m[1].toLowerCase();
+		let rest = m[2];
+		const hash = rest.indexOf('#');
+		if (hash >= 0) {
+			if (BAD_ESCAPE.test(rest.slice(hash + 1))) return '';
+			rest = rest.slice(0, hash);
+		}
+		const query = rest.indexOf('?');
+		if (query >= 0) rest = rest.slice(0, query);
+		if (scheme === 'mailto') return allowMailto && rest !== '' && rest[0] !== '/' ? s : '';
+		if ((scheme !== 'http' && scheme !== 'https') || !rest.startsWith('//')) return '';
+		const slash = rest.indexOf('/', 2);
+		const authority = slash < 0 ? rest.slice(2) : rest.slice(2, slash);
+		if (slash >= 0 && BAD_ESCAPE.test(rest.slice(slash))) return '';
+		const at = authority.lastIndexOf('@');
+		if (at >= 0 && !/^[A-Za-z0-9\-._:~!$&'()*+,;=%@]*$/.test(authority.slice(0, at))) return '';
+		const host = authority.slice(at + 1);
+		return host !== '' && validHost(host) ? s : '';
+	}
+
 	function newEvent() {
 		return {
 			title: '', description: '', category: '', categories: [], date: '', startTime: '', endTime: '',
@@ -1426,8 +1469,8 @@
 		ev.description = cleanMultiline(str('description'));
 		ev.category = cleanText(str('category'));
 		ev.organizer = cleanText(str('organizer'));
-		ev.url = trimSpace(str('url'));
-		ev.image = trimSpace(str('image'));
+		ev.url = safeURL(str('url'), true);
+		ev.image = safeURL(str('image'), false);
 		ev.location = { name: cleanText(str('locationName')), address: cleanText(str('locationAddress')) };
 		ev.place = trimSpace(str('placeRef'));
 		ev.price = resolvePrice(item, m.price, notes);
