@@ -27,9 +27,16 @@ Longitude = ___:number
 Website = ___:url
 Opening hours = ___
 Season = ___
+Hours OSM = ___
 Match terms = ___
 Refs = ___
 [[ Add place ]]
+:::
+
+## Public holidays
+
+:::form
+Public holidays = ___
 :::
 
 ## Result

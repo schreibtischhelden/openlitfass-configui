@@ -986,14 +986,19 @@
 		{ name: 'website', key: 'url', placeholder: 'https://example.org' },
 		{ name: 'opening_hours', key: 'openingHours', placeholder: 'Mo–Fr 9–16 Uhr' },
 		{ name: 'season', key: 'season', placeholder: 'April bis Oktober' },
+		{ name: 'hours_osm', key: 'hours', placeholder: 'Mo-Fr 10:00-18:00; Sa 10:00-14:00; PH off', hint: 'Opening hours in OpenStreetMap syntax: weekdays (Mo-Fr, Sa,Su, PH), times (09:00-18:00), seasons (Apr-Sep …) and exceptions (Dec 24-26 off), rules separated by “;”. The place page shows them as a week with “open now”. The core checks them when it builds the site; see Places in the docs. The free-text fields above stay as notes.' },
 		{ name: 'match_terms', key: 'match', type: 'list', placeholder: 'Delphi, Theater im Delphi', hint: 'Comma-separated terms that link events by their location. Default: the name.' },
 		{ name: 'refs', key: 'refs', type: 'list', placeholder: 'osm:way/123456', hint: 'Comma-separated identifiers in other directories; must be unique.' },
+	];
+	const PLACES_TOP = [
+		{ name: 'public_holidays', key: 'publicHolidays', placeholder: 'feiertage', hint: 'The day list in holidays.json that PH in the hours stands for. Needed as soon as a place uses PH.' },
 	];
 
 	SPECS.places = {
 		file: 'places.json',
-		keys: () => ['types', 'places'],
+		keys: () => ['types', 'places', 'publicHolidays'],
 		init: (ctx) => {
+			decorate(ctx.main, PLACES_TOP);
 			ctx.types = listEditor(ctx, {
 				anchor: 'type_name', descs: PLACE_TYPE, key: 'name',
 				empty: 'No place types yet.',
@@ -1048,8 +1053,9 @@
 			});
 			auto = autoFill(ctx.main, 'place_name', 'id', () => slug(getValue(ctx.main, 'place_name')));
 		},
-		build: (ctx) => ({ types: ctx.types.items(), places: ctx.places.items() }),
+		build: (ctx) => Object.assign({ types: ctx.types.items(), places: ctx.places.items() }, readObject(ctx.main, PLACES_TOP)),
 		load: (ctx, obj) => {
+			writeObject(ctx.main, PLACES_TOP, obj);
 			ctx.types.set(obj.types);
 			ctx.places.set(obj.places);
 		},
@@ -1068,6 +1074,7 @@
 					seen[ref] = pl.id;
 				});
 				if ((pl.lat === undefined) !== (pl.lon === undefined)) p.push('Place “' + pl.id + '”: give both latitude and longitude, or neither.');
+				if (/\bPH\b/i.test(pl.hours || '') && !obj.publicHolidays) p.push('Place “' + pl.id + '”: the hours use PH, so name the day list of the public holidays below.');
 			});
 			return p;
 		},
