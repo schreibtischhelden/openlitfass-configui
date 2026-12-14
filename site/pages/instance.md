@@ -44,6 +44,20 @@ Static pages = [] a page per event and a pre-rendered start page
 Sitemap = [] write sitemap.xml and robots.txt
 :::
 
+## Merging events from several sources
+
+:::form
+Fuzzy merge = [] also merge events whose titles are worded differently
+:::
+
+When the venue and an aggregator list the same event, openLitfass always
+merges events with the same date, start time and title. With the fuzzy
+merge it also merges differently worded titles at the same date and start
+time, such as "Sweeney Todd" and "Sweeney Todd: Kaisersaal-Spezial". It is
+off by default, because two events that only look alike could be merged.
+Earlier links to a merged-away event keep working. Details:
+[Differently worded titles](https://docs.openlitfass.org/?page=sources#differently-worded-titles).
+
 ## Fetching sources
 
 :::form
