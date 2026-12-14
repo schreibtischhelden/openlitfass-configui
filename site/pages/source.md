@@ -27,7 +27,7 @@ Preset = {(none -> No preset: configure the source yourself)}
 ## Type and address
 
 :::form
-Type* = {(ical -> iCalendar export .ics), rss -> RSS feed, json -> JSON API, html -> HTML page, wcs -> WordPress Weekly Class Schedule}
+Type* = {(ical -> iCalendar export .ics), rss -> RSS feed, json -> JSON API, html -> HTML page, wcs -> WordPress Weekly Class Schedule, openlitfass -> Another openLitfass instance}
 URL* = ___:url
 :::
 
@@ -86,6 +86,17 @@ Items path = ___
 Next page path = ___
 Max pages = ___:number
 :::
+
+## Another openLitfass instance
+
+The URL is the other instance's site, for example
+`https://nachbarkiez.example.org`. The source takes over the events of that
+instance's own sources, not those it took over from a third instance, and
+no field mapping is needed: the categories are the same in every instance.
+Give it a negative priority, so that your own sources win when both report
+an event, and keep only the events in your area with an include rule on
+the location, for example the postcodes `\b1308[68]\b`. Details:
+[openLitfass instances](https://docs.openlitfass.org/?page=source-types#openlitfass-instances).
 
 ## Options for HTML
 
@@ -196,7 +207,8 @@ the filters keep. Nothing is fetched or sent.
 The test mode does in the browser what the core does in Go, including Go's
 regex syntax and time formats, and is checked against the core. It shows
 only the first date of a repeating iCalendar event (RRULE), makes none of
-the requests of `steps` and `forEach` and doesn't cover WCS sources.
+the requests of `steps` and `forEach` and doesn't cover WCS and openLitfass
+sources.
 
 <div data-cfg-sourcetest></div>
 

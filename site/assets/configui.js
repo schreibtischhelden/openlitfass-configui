@@ -1309,7 +1309,7 @@
 
 	/* ---------- sources/<name>.json ---------- */
 
-	const TYPES = ['ical', 'rss', 'json', 'html', 'wcs'];
+	const TYPES = ['ical', 'rss', 'json', 'html', 'wcs', 'openlitfass'];
 	// sections of the page (heading ids) and the types they apply to
 	const SOURCE_SECTIONS = {
 		'options-for-icalendar-and-wcs': ['ical', 'wcs'],
@@ -1318,10 +1318,11 @@
 		'options-for-json': ['json'],
 		'options-for-html': ['html'],
 		'field-mapping': ['rss', 'json', 'html'],
+		'another-openlitfass-instance': ['openlitfass'],
 	};
 	const SOURCE_COMMON = [
 		{ name: 'type', key: 'type' },
-		{ name: 'url', key: 'url', placeholder: 'https://example.org/events.ics', hint: 'The feed, API or page to fetch; for wcs the site’s base URL.' },
+		{ name: 'url', key: 'url', placeholder: 'https://example.org/events.ics', hint: 'The feed, API or page to fetch; for wcs and openlitfass the site’s base URL.' },
 		{ name: 'label', key: 'label', placeholder: 'Freilichtbühne Weißensee', hint: 'Display name, shown as “Quelle: …” and on the About page.' },
 		{ name: 'homepage', key: 'homepage', placeholder: 'https://example.org', hint: 'The organiser’s website, linked in the list of sources.' },
 		{ name: 'source_name', key: 'name', hint: 'Stable identifier in logs, metrics and events.json. Default: the file name; usually leave it empty.' },
@@ -1413,6 +1414,7 @@
 		json: { label: 'Beispiel-Veranstaltungs-API', homepage: 'https://example.org', type: 'json', url: 'https://example.org/api/events', itemsPath: 'data.items', daysAhead: 60, mapping: { sourceId: { path: 'id' }, title: { path: 'name' }, description: { path: 'text' }, url: { path: 'detailUrl' }, category: { path: 'tags.0', default: 'Unkategorisiert' }, organizer: { path: 'organizer.name' }, locationName: { path: 'location.title' }, locationAddress: { path: 'location.address' }, start: { path: 'startDateTime', format: '2006-01-02T15:04:05Z07:00' }, end: { path: 'endDateTime', format: '2006-01-02T15:04:05Z07:00' }, price: { amountPath: 'price.amount' } } },
 		html: { label: 'Beispiel-Stadtteilzentrum', homepage: 'https://example.org', type: 'html', url: 'https://example.org/veranstaltungen.html', itemSelector: '#events .event', extract: { day: '.date .day', month: '.date .month', year: '.date .year', title: 'h2', category: 'a.category', link: { selector: 'h2 a', attr: 'href' }, start: { selector: 'p.time', regex: '(\\d{1,2}:\\d{2})' }, end: { selector: 'p.time', regex: '-\\s*(\\d{1,2}:\\d{2})' }, place: 'p.place', description: { selector: 'p', all: true, skip: 2, html: true } }, mapping: { title: { path: 'title' }, description: { path: 'description' }, category: { path: 'category' }, url: { path: 'link', default: 'https://example.org/veranstaltungen.html' }, locationName: { path: 'place', default: 'Beispiel-Stadtteilzentrum' }, locationAddress: { default: 'Musterstraße 23, 10115 Berlin' }, start: { template: '{day} {month} {year} {start}', format: '2 Jan 2006 15:04|2 Jan 2006' }, end: { template: '{day} {month} {year} {end}', format: '2 Jan 2006 15:04' } }, daysAhead: 60 },
 		wcs: { label: 'Beispiel-Familienzentrum', homepage: 'https://example.org', type: 'wcs', url: 'https://example.org', daysAhead: 30, organizer: 'Beispiel-Familienzentrum', locationDefault: 'Beispiel-Familienzentrum, Musterstraße 1', wcsTypeIds: [1, 2, 3], familyFriendly: true, categoryMap: { bewegung: 'Sport', kreatives: 'Kultur' } },
+		openlitfass: { label: 'Kalender Nachbarkiez', type: 'openlitfass', url: 'https://nachbarkiez.example.org', priority: -1, daysAhead: 60, include: [{ field: 'location', regex: '\\b1308[68]\\b' }] },
 	};
 
 	function ordered(obj, order) {
@@ -1494,6 +1496,7 @@
 		rss: 'The feed, from <?xml …?> to </rss>.',
 		ical: 'The calendar file, from BEGIN:VCALENDAR to END:VCALENDAR.',
 		wcs: 'The test mode doesn’t cover WCS sources.',
+		openlitfass: 'The test mode doesn’t cover openLitfass sources.',
 	};
 	const MAX_TEST_ROWS = 100;
 
@@ -1884,6 +1887,7 @@
 			if (obj.homepage && !RE.url.test(obj.homepage)) p.push('The homepage must be an absolute URL.');
 			if (obj.type === 'wcs' && !obj.wcsTypeIds) p.push('wcs: without type IDs the plugin also returns its demo classes.');
 			if (obj.type === 'wcs' && obj.url && /admin-ajax/.test(obj.url)) p.push('wcs: the URL is the site’s base URL, not the admin-ajax.php endpoint.');
+			if (obj.type === 'openlitfass' && !(Number(obj.priority) < 0)) p.push('openlitfass: a negative priority lets your own sources win when both report an event.');
 			if (obj.type === 'html' && !obj.itemSelector) p.push('html: the item selector is required.');
 			if (obj.type === 'html' && (!obj.extract || isEmpty(obj.extract))) p.push('html: add the values to read from each event (extract).');
 			if (obj.itemSelector && /,/.test(obj.itemSelector)) p.push('Selector lists (“,”) are not supported.');
