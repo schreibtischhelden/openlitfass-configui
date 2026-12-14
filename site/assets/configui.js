@@ -830,12 +830,18 @@
 		{ name: 'show_version', key: 'showVersion', type: 'bool', hint: 'Shows “openLitfass <version>” in the footer of the app and the static pages. Off by default: a public version number also tells everyone when the instance is out of date.' },
 		{ name: 'static_pages', key: 'staticPages', type: 'bool', hint: 'Renders termine/ (a page per event and a list of all events) and pre-renders today’s events into the start page, for search engines, link previews and visitors without JavaScript. Off by default. Can be overridden on the server with OL_STATIC_PAGES.' },
 		{ name: 'sitemap', key: 'sitemap', type: 'bool', hint: 'Writes sitemap.xml and robots.txt; needs the base URL. Off by default. Can be overridden on the server with OL_SITEMAP_GENERATOR.' },
+		{ name: 'embed', key: 'embed', type: 'bool', hint: 'Writes embed.html, a list of the next 60 days of events that other websites can show in an iframe, filtered by category or place in its URL. It loads no custom script and stores nothing. Off by default. Can be overridden on the server with OL_EMBED.' },
+		{ name: 'fuzzy_merge', key: 'fuzzyMerge', type: 'bool', hint: 'Also merges events from different sources at the same date and start time whose titles are worded differently (“Sweeney Todd” and “Sweeney Todd: Kaisersaal-Spezial”). Off by default and then left out of the file: the exact match never merges two different events by mistake. Earlier links to a merged-away event keep working.' },
 		{ name: 'fetch_interval', key: 'fetchIntervalMinutes', type: 'int', attrs: { min: '0' }, placeholder: '360', hint: 'Minutes between two fetches of all sources while serve runs. 0: only serve, never fetch. Empty: the default, 360 (6 hours). Can be overridden on the server with OL_FETCH_INTERVAL.' },
 		{ name: 'fetch_timeout', key: 'fetchTimeoutMinutes', type: 'int', attrs: { min: '1' }, placeholder: '5', hint: 'Time limit of one fetch run in minutes. Empty: the default, 5. Can be overridden on the server with OL_FETCH_TIMEOUT.' },
 		{ name: 'max_events_per_source', key: 'maxEventsPerSource', type: 'int', attrs: { min: '1' }, placeholder: '5000', hint: 'Most events one source may contribute to a fetch run. A source with more keeps the events with the earliest dates; one that delivers more than ten times as many items fails. Applies to every source of the instance and rarely needs changing. Empty: the default, 5000. Can be overridden on the server with OL_MAX_EVENTS_PER_SOURCE.' },
 		{ name: 'max_connections', key: 'maxConnections', type: 'int', attrs: { min: '1' }, placeholder: '256', hint: 'Most connections serve holds open on the site’s port at a time; further visitors wait until one is free. Only matters for serve. Behind a reverse proxy, set it at least as high as the proxy’s connection pool. Empty: the default, 256. Can be overridden on the server with OL_MAX_CONNECTIONS.' },
 		{ name: 'http_cache', key: 'httpCache', type: 'boolon', hint: 'Keeps source responses in cache/http/ and asks the source only for changes (If-None-Match, If-Modified-Since). On by default and then left out of the file. Can be overridden on the server with OL_HTTP_CACHE.' },
+		{ name: 'http_cache_max_mb', key: 'httpCacheMaxMB', type: 'int', attrs: { min: '1' }, placeholder: '256', hint: 'Size limit of cache/http/ in MiB. After every fetch run the entries used longest ago are deleted until the cache fits. Empty: the default, 256. Can be overridden on the server with OL_HTTP_CACHE_MAX_MB.' },
 		{ name: 'allow_private_addresses', key: 'allowPrivateAddresses', type: 'bool', hint: 'Warning: lets sources connect to loopback, private and link-local addresses (127.0.0.1, 10.x, 192.168.x, 169.254.x, …), so a redirect or a link in a publisher’s feed can reach internal services. Applies to all sources of the instance; only needed for sources in your own network, and only when you trust every source. Off by default and then left out of the file. Can be overridden on the server with OL_ALLOW_PRIVATE_ADDRESSES.' },
+		{ name: 'public_healthz', key: 'publicHealthz', type: 'boolon', hint: 'serve answers /healthz on the site’s port with {"serving":true} or false. Turn it off if nothing outside the container checks the site there; the image’s own health check uses a port of its own and keeps working. On by default and then left out of the file. Can be overridden on the server with OL_PUBLIC_HEALTHZ.' },
+		{ name: 'metrics', key: 'metrics', type: 'boolon', hint: 'Prometheus metrics at /metrics on the metrics port. That port exists only when OL_METRICS_ADDR is set on the server. On by default and then left out of the file. Can be overridden on the server with OL_METRICS.' },
+		{ name: 'detailed_status', key: 'detailedStatus', type: 'boolon', hint: 'The detailed /healthz (last fetch, errors, failed sources) on the metrics port, which exists only when OL_METRICS_ADDR is set on the server. With metrics off as well, serve does not open that port. On by default and then left out of the file. Can be overridden on the server with OL_DETAILED_STATUS.' },
 	];
 
 	SPECS.instance = {
@@ -889,6 +895,7 @@
 			if (obj.fetchTimeoutMinutes !== undefined && !(obj.fetchTimeoutMinutes >= 1)) p.push('Fetch timeout must be at least 1 minute.');
 			if (obj.maxEventsPerSource !== undefined && !(obj.maxEventsPerSource >= 1)) p.push('Max events per source must be a whole number of at least 1.');
 			if (obj.maxConnections !== undefined && !(obj.maxConnections >= 1)) p.push('Max connections must be a whole number of at least 1.');
+			if (obj.httpCacheMaxMB !== undefined && !(obj.httpCacheMaxMB >= 1)) p.push('HTTP cache size limit must be a whole number of at least 1 MiB.');
 			if (obj.userAgentContact && !/^(https?:\/\/|mailto:)[^\s()]+$/i.test(obj.userAgentContact)) p.push('User-Agent contact must be a URL (https://…) or a mailto: address, without spaces or brackets.');
 			return p;
 		},
@@ -981,14 +988,60 @@
 		{ name: 'website', key: 'url', placeholder: 'https://example.org' },
 		{ name: 'opening_hours', key: 'openingHours', placeholder: 'Mo–Fr 9–16 Uhr' },
 		{ name: 'season', key: 'season', placeholder: 'April bis Oktober' },
+		{ name: 'hours_osm', key: 'hours', placeholder: 'Mo-Fr 10:00-18:00; Sa 10:00-14:00; PH off', hint: 'Opening hours in OpenStreetMap syntax: weekdays (Mo-Fr, Sa,Su, PH), times (09:00-18:00), seasons (Apr-Sep …) and exceptions (Dec 24-26 off), rules separated by “;”. The place page shows them as a week with “open now”. The core checks them when it builds the site; see Places in the docs. The free-text fields above stay as notes.' },
 		{ name: 'match_terms', key: 'match', type: 'list', placeholder: 'Delphi, Theater im Delphi', hint: 'Comma-separated terms that link events by their location. Default: the name.' },
 		{ name: 'refs', key: 'refs', type: 'list', placeholder: 'osm:way/123456', hint: 'Comma-separated identifiers in other directories; must be unique.' },
+	];
+	/* origin: where a detail comes from, per JSON key (core places/origin.go) */
+	const ORIGIN_DETAILS = [
+		{ key: 'address', field: 'address', label: 'Address' },
+		{ key: 'description', field: 'description', label: 'Description' },
+		{ key: 'hours', field: 'hours_osm', label: 'Hours OSM' },
+		{ key: 'openingHours', field: 'opening_hours', label: 'Opening hours' },
+		{ key: 'season', field: 'season', label: 'Season' },
+		{ key: 'url', field: 'website', label: 'Website' },
+	];
+	ORIGIN_DETAILS.forEach((d, i) => {
+		PLACE.push(
+			{ name: d.field + '_source', key: 'origin.' + d.key + '.name', placeholder: 'OpenStreetMap', hint: i ? '' : 'Where the detail comes from; shown under it on the place page as “Quelle: …”. Fill in only for details that have a value.' },
+			{ name: d.field + '_source_link', key: 'origin.' + d.key + '.url', placeholder: 'https://www.openstreetmap.org/way/123456' },
+			{ name: d.field + '_checked', key: 'origin.' + d.key + '.checked', hint: i ? '' : 'The day the detail was last compared with the source (“geprüft am …”); not in the future.' },
+		);
+	});
+	PLACE.push({ name: 'unconfirmed', type: 'flags', flags: Object.fromEntries(ORIGIN_DETAILS.map((d) => [d.label, 'origin.' + d.key + '.unconfirmed'])), hint: 'Marks the detail “Unbestätigt” on the place page; needs a source for it.' });
+
+	/* problems of one place's origin, as the core checks them */
+	function originProblems(pl) {
+		const p = [];
+		const today = new Date();
+		const limit = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+		Object.keys(pl.origin || {}).forEach((key) => {
+			const o = pl.origin[key] || {};
+			const d = ORIGIN_DETAILS.find((x) => x.key === key);
+			const what = d ? d.label : key;
+			if (!d) p.push('“' + key + '” cannot have a source.');
+			else if (isEmpty(pl[key])) p.push(what + ' has a source but no value.');
+			if (!(o.name || '').trim()) p.push(what + ': the source needs a name.');
+			else if (o.name.length > 100) p.push(what + ': the source name is longer than 100 characters.');
+			if (o.url && !/^https?:\/\/[^\s/?#]+/i.test(o.url)) p.push(what + ': the source link must start with http:// or https://.');
+			if (o.checked) {
+				const [y, mo, day] = o.checked.split('-').map(Number);
+				const dt = new Date(y, mo - 1, day);
+				if (!RE.date.test(o.checked) || dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== day) p.push(what + ': “checked” must be a date YYYY-MM-DD.');
+				else if (dt > limit) p.push(what + ': “checked” lies in the future.');
+			}
+		});
+		return p;
+	}
+	const PLACES_TOP = [
+		{ name: 'public_holidays', key: 'publicHolidays', placeholder: 'feiertage', hint: 'The day list in holidays.json that PH in the hours stands for. Needed as soon as a place uses PH.' },
 	];
 
 	SPECS.places = {
 		file: 'places.json',
-		keys: () => ['types', 'places'],
+		keys: () => ['types', 'places', 'publicHolidays'],
 		init: (ctx) => {
+			decorate(ctx.main, PLACES_TOP);
 			ctx.types = listEditor(ctx, {
 				anchor: 'type_name', descs: PLACE_TYPE, key: 'name',
 				empty: 'No place types yet.',
@@ -1036,15 +1089,16 @@
 					const types = ctx.types.items().map((t) => t.name);
 					if (types.length && types.indexOf(pl.type) < 0) return 'The type “' + pl.type + '” is not one of the place types.';
 					if ((pl.refs || []).indexOf(pl.id) >= 0) return 'A ref must not equal the ID.';
-					return '';
+					return originProblems(pl)[0] || '';
 				},
 				onReset: () => { if (auto) auto.reset(); },
 				onEdit: () => { if (auto) auto.keep(); },
 			});
 			auto = autoFill(ctx.main, 'place_name', 'id', () => slug(getValue(ctx.main, 'place_name')));
 		},
-		build: (ctx) => ({ types: ctx.types.items(), places: ctx.places.items() }),
+		build: (ctx) => Object.assign({ types: ctx.types.items(), places: ctx.places.items() }, readObject(ctx.main, PLACES_TOP)),
 		load: (ctx, obj) => {
+			writeObject(ctx.main, PLACES_TOP, obj);
 			ctx.types.set(obj.types);
 			ctx.places.set(obj.places);
 		},
@@ -1063,6 +1117,8 @@
 					seen[ref] = pl.id;
 				});
 				if ((pl.lat === undefined) !== (pl.lon === undefined)) p.push('Place “' + pl.id + '”: give both latitude and longitude, or neither.');
+				if (/\bPH\b/i.test(pl.hours || '') && !obj.publicHolidays) p.push('Place “' + pl.id + '”: the hours use PH, so name the day list of the public holidays below.');
+				originProblems(pl).forEach((msg) => p.push('Place “' + pl.id + '”: ' + msg));
 			});
 			return p;
 		},
