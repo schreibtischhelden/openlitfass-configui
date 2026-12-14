@@ -94,8 +94,9 @@ The URL is the other instance's site, for example
 instance's own sources, not those it took over from a third instance, and
 no field mapping is needed: the categories are the same in every instance.
 Give it a negative priority, so that your own sources win when both report
-an event, and keep only the events in your area with an include rule on
-the location, for example the postcodes `\b1308[68]\b`. Details:
+an event, and keep only the events near you with an area under *Filters*
+(or an include rule on the location, for example the postcodes
+`\b1308[68]\b`). Details:
 [openLitfass instances](https://docs.openlitfass.org/?page=source-types#openlitfass-instances).
 
 ## Options for HTML
@@ -150,10 +151,19 @@ Amount regex = ___
 
 Filters apply after fetching and mapping. Past events are always dropped.
 
+An area keeps only events within a radius around a point, after the
+include and exclude rules below. An event counts with its own coordinates
+(iCalendar `GEO`, another openLitfass instance), else with those of its
+place in places.json; events without coordinates are dropped. Details:
+[Area](https://docs.openlitfass.org/?page=sources#area).
+
 :::form
 Days ahead = ___:number
 Place = ___
 Allowed categories = ___
+Area latitude = ___:number
+Area longitude = ___:number
+Area radius km = ___:number
 Event images = [] keep the images the source provides
 :::
 
@@ -207,8 +217,8 @@ the filters keep. Nothing is fetched or sent.
 The test mode does in the browser what the core does in Go, including Go's
 regex syntax and time formats, and is checked against the core. It shows
 only the first date of a repeating iCalendar event (RRULE), makes none of
-the requests of `steps` and `forEach` and doesn't cover WCS and openLitfass
-sources.
+the requests of `steps` and `forEach`, doesn't apply the area and doesn't
+cover WCS and openLitfass sources.
 
 <div data-cfg-sourcetest></div>
 
