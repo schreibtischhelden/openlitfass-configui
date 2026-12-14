@@ -1424,8 +1424,9 @@
 	}
 
 	/* mapping.SafeURL: the value, trimmed, if it is an absolute http or
-	   https URL with a host, or a mailto address where allowed; else ''.
-	   Follows what Go's url.Parse rejects closely, not in every detail. */
+	   https URL with a host and without userinfo, or a mailto address where
+	   allowed; else ''. Follows what Go's url.Parse rejects closely, not in
+	   every detail. */
 	function safeURL(raw, allowMailto) {
 		const s = trimSpace(raw);
 		if (s === '' || GO_SPACE_RUN.test(s) || /\p{Cc}/u.test(s)) return '';
@@ -1445,10 +1446,9 @@
 		const slash = rest.indexOf('/', 2);
 		const authority = slash < 0 ? rest.slice(2) : rest.slice(2, slash);
 		if (slash >= 0 && BAD_ESCAPE.test(rest.slice(slash))) return '';
-		const at = authority.lastIndexOf('@');
-		if (at >= 0 && !/^[A-Za-z0-9\-._:~!$&'()*+,;=%@]*$/.test(authority.slice(0, at))) return '';
-		const host = authority.slice(at + 1);
-		return host !== '' && validHost(host) ? s : '';
+		// Credentials in a link would be published with the event (core #132).
+		if (authority.includes('@')) return '';
+		return authority !== '' && validHost(authority) ? s : '';
 	}
 
 	function newEvent() {
@@ -2486,7 +2486,7 @@
 			goRegexp: goRegexp, regexValue: regexValue, parseLayout: parseLayout, toInstant: toInstant, localParts: localParts,
 			inferYear: inferYear, formatFloat: formatFloat, cleanText: cleanText, cleanMultiline: cleanMultiline, unescapeHTML: unescapeHTML,
 			parseSelector: parseSelector, renderTemplate: renderTemplate, germanMonthsToEnglish: germanMonthsToEnglish, wallToInstant: wallToInstant,
-			parseJSONKeepNumbers: parseJSONKeepNumbers, getString: getString, getFloat: getFloat, getBool: getBool,
+			parseJSONKeepNumbers: parseJSONKeepNumbers, getString: getString, getFloat: getFloat, getBool: getBool, safeURL: safeURL,
 		},
 	};
 })();
