@@ -53,6 +53,20 @@ Embed = [] write embed.html, an event list for iframes on other websites
 Filters and the look are chosen by the embedding site in the URL. Details:
 [Embedding the calendar](https://docs.openlitfass.org/?page=embed).
 
+## Merging events from several sources
+
+:::form
+Fuzzy merge = [] also merge events whose titles are worded differently
+:::
+
+When the venue and an aggregator list the same event, openLitfass always
+merges events with the same date, start time and title. With the fuzzy
+merge it also merges differently worded titles at the same date and start
+time, such as "Sweeney Todd" and "Sweeney Todd: Kaisersaal-Spezial". It is
+off by default, because two events that only look alike could be merged.
+Earlier links to a merged-away event keep working. Details:
+[Differently worded titles](https://docs.openlitfass.org/?page=sources#differently-worded-titles).
+
 ## Fetching sources
 
 :::form
@@ -79,6 +93,21 @@ only matters for `serve`; behind a reverse proxy, set it at least as high
 as the proxy's connection pool. Details:
 [Limits per source](https://docs.openlitfass.org/?page=sources#limits-per-source),
 [Connection limit](https://docs.openlitfass.org/?page=setup#connection-limit).
+
+## Monitoring
+
+:::form
+Public healthz = [x] answer /healthz on the site's port
+Metrics = [x] serve /metrics on the metrics port
+Detailed status = [x] serve the detailed /healthz on the metrics port
+:::
+
+These only matter for `serve`. The metrics port exists only when
+`OL_METRICS_ADDR` is set on the server; its address is not part of this
+file. Switching off the public `/healthz` leaves the container image's
+health check working, but a reverse proxy or uptime monitor that asks the
+site's port needs another target. Details:
+[Switching endpoints off](https://docs.openlitfass.org/?page=monitoring#switching-endpoints-off).
 
 On the server, an `OL_` environment variable overrides the matching field
 of this file, so one Compose file or CI job can change a setting without
