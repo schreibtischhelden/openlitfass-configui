@@ -216,4 +216,20 @@
 		ok(ST.run({ type: 'rss' }, '<rss>').error.startsWith('parse rss:'), 'rss');
 		ok(ST.run({ type: 'wcs' }, '').error, 'wcs');
 	});
+
+	test('safeURL: links with userinfo are dropped, as in the core (#132)', () => {
+		// Arrange
+		const cases = [
+			['https://user:pw@example.org/x', false, ''],
+			['http://user@example.org/', false, ''],
+			['https://@example.org/', false, ''],
+			['https://example.org/a@b', false, 'https://example.org/a@b'],
+			['https://example.org/?mail=a@b', false, 'https://example.org/?mail=a@b'],
+			['mailto:a@example.org', true, 'mailto:a@example.org'],
+		];
+		// Act
+		const got = cases.map((c) => I.safeURL(c[0], c[1]));
+		// Assert
+		eq(got, cases.map((c) => c[2]));
+	});
 })();
