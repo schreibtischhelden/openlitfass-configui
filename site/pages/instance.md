@@ -75,11 +75,13 @@ Fetch timeout = ___:number
 Max events per source = ___:number
 Max connections = ___:number
 HTTP cache = [x] keep responses and fetch only changes
+HTTP cache max MB = ___:number
 Allow private addresses = [] let sources reach loopback, private and link-local addresses
 :::
 
 Turn the HTTP cache off only if a source misbehaves with conditional
-requests. Details:
+requests. Its size limit, 256 MiB by default, rarely needs changing.
+Details:
 [HTTP cache](https://docs.openlitfass.org/?page=sources#http-cache).
 
 Allow private addresses only if a source is in your own network (an
