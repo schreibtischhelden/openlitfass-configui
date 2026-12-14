@@ -44,6 +44,15 @@ Static pages = [] a page per event and a pre-rendered start page
 Sitemap = [] write sitemap.xml and robots.txt
 :::
 
+## Embedding
+
+:::form
+Embed = [] write embed.html, an event list for iframes on other websites
+:::
+
+Filters and the look are chosen by the embedding site in the URL. Details:
+[Embedding the calendar](https://docs.openlitfass.org/?page=embed).
+
 ## Fetching sources
 
 :::form
