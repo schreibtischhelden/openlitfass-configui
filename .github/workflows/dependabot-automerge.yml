@@ -3,13 +3,17 @@ name: Dependabot auto-merge
 # Turns on auto-merge for Dependabot pull requests: GitHub merges them once
 # the required status checks (job "build" of the Pages workflow) are green.
 # Major updates are left for a review.
+#
+# The check is on the pull request's author, not on github.actor: the actor
+# is whoever triggered this run (someone pushing to the branch, for example),
+# not necessarily Dependabot.
 on: pull_request
 
 permissions: {}
 
 jobs:
   automerge:
-    if: github.actor == 'dependabot[bot]'
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
     runs-on: ubuntu-latest
     permissions:
       contents: write # merge
