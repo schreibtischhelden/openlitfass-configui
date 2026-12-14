@@ -85,6 +85,21 @@ as the proxy's connection pool. Details:
 [Limits per source](https://docs.openlitfass.org/?page=sources#limits-per-source),
 [Connection limit](https://docs.openlitfass.org/?page=setup#connection-limit).
 
+## Monitoring
+
+:::form
+Public healthz = [x] answer /healthz on the site's port
+Metrics = [x] serve /metrics on the metrics port
+Detailed status = [x] serve the detailed /healthz on the metrics port
+:::
+
+These only matter for `serve`. The metrics port exists only when
+`OL_METRICS_ADDR` is set on the server; its address is not part of this
+file. Switching off the public `/healthz` leaves the container image's
+health check working, but a reverse proxy or uptime monitor that asks the
+site's port needs another target. Details:
+[Switching endpoints off](https://docs.openlitfass.org/?page=monitoring#switching-endpoints-off).
+
 On the server, an `OL_` environment variable overrides the matching field
 of this file, so one Compose file or CI job can change a setting without
 editing it. Details:
