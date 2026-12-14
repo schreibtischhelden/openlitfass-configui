@@ -2464,6 +2464,8 @@
 				result.rows = icalEvents(sample, cfg, ctx, result);
 			} else if (type === 'wcs') {
 				throw new SourceError('The test mode doesn’t cover WCS sources: the core asks the WordPress plugin for the events of each week.');
+			} else if (type === 'openlitfass') {
+				throw new SourceError('The test mode doesn’t cover openLitfass sources: the core reads the other instance’s data/events.json as it is.');
 			} else {
 				throw new SourceError('Unknown source type “' + type + '”.');
 			}

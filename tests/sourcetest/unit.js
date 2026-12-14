@@ -215,6 +215,7 @@
 		ok(ST.run({ type: 'json' }, '{').error.startsWith('parse json:'), 'json');
 		ok(ST.run({ type: 'rss' }, '<rss>').error.startsWith('parse rss:'), 'rss');
 		ok(ST.run({ type: 'wcs' }, '').error, 'wcs');
+		ok(ST.run({ type: 'openlitfass' }, '').error, 'openlitfass');
 	});
 
 	test('safeURL: links with userinfo are dropped, as in the core (#132)', () => {
