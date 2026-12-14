@@ -74,6 +74,7 @@ Fetch interval = ___:number
 Fetch timeout = ___:number
 Max events per source = ___:number
 Max connections = ___:number
+Max connections per client = ___:number
 HTTP cache = [x] keep responses and fetch only changes
 HTTP cache max MB = ___:number
 Allow private addresses = [] let sources reach loopback, private and link-local addresses
