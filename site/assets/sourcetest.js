@@ -1451,6 +1451,21 @@
 		return authority !== '' && validHost(authority) ? s : '';
 	}
 
+	/* mapping.resolveCoords: a decimal pair within range and not 0,0, or
+	   null. Hex floats, which Go would also read, are not coordinates. */
+	function resolveCoords(latS, lngS) {
+		const num = (s) => {
+			const t = trimSpace(s);
+			return /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(t) ? Number(t) : NaN;
+		};
+		const lat = num(latS);
+		const lng = num(lngS);
+		if (Number.isNaN(lat) || Number.isNaN(lng)) return null;
+		if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+		if (lat === 0 && lng === 0) return null;
+		return [lat, lng];
+	}
+
 	function newEvent() {
 		return {
 			title: '', description: '', category: '', categories: [], date: '', startTime: '', endTime: '',
@@ -1472,6 +1487,9 @@
 		ev.url = safeURL(str('url'), true);
 		ev.image = safeURL(str('image'), false);
 		ev.location = { name: cleanText(str('locationName')), address: cleanText(str('locationAddress')) };
+		const coords = resolveCoords(str('locationLat'), str('locationLng'));
+		if (coords) [ev.location.lat, ev.location.lng] = coords;
+		else if (m.locationLat || m.locationLng) notes.push('No valid coordinates (locationLat, locationLng): the area filter needs the place’s coordinates.');
 		ev.place = trimSpace(str('placeRef'));
 		ev.price = resolvePrice(item, m.price, notes);
 		ev.ticketRequired = resolveBool(item, m.ticketRequired);
@@ -2403,6 +2421,10 @@
 		out.endTime = e.endTime;
 		out.location = { name: e.location.name };
 		if (e.location.address) out.location.address = e.location.address;
+		if (e.location.lat !== undefined) {
+			out.location.lat = e.location.lat;
+			out.location.lng = e.location.lng;
+		}
 		out.price = { free: e.price.free, amount: e.price.amount };
 		if (e.organizer) out.organizer = e.organizer;
 		if (e.url) out.url = e.url;
