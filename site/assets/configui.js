@@ -1390,6 +1390,7 @@
 		{ name: 'ignore_tdm', key: 'ignoreTdm', type: 'bool', hint: 'Only with the publisher’s permission: fetch the source even if the site reserves text and data mining (TDMRep /.well-known/tdmrep.json, tdm-reservation header or meta tag).' },
 		{ name: 'ignore_noindex', key: 'ignoreNoindex', type: 'bool', hint: 'Only with the publisher’s permission: use the source even if it says noindex, none or noarchive (X-Robots-Tag header, robots meta tag).' },
 		{ name: 'permission', key: 'permission', placeholder: 'E-Mail von Erika Muster (Kulturhaus), 2026-12-01: Abruf trotz robots.txt erlaubt', hint: 'Why this source may be used: a licence, or who allowed what and when. Fill it in whenever you tick an Ignore box. openLitfass does not read it.' },
+		{ name: 'credentials_variable', key: 'authEnv', placeholder: 'OL_AUTH_VERANSTALTER', attrs: { autocomplete: 'off', spellcheck: 'false' }, hint: 'Only the NAME of the environment variable that holds the credentials the publisher granted (OL_AUTH_ followed by A–Z, 0–9, _). Never the password or token itself: source files are public. https URLs only; the test mode below cannot use credentials.' },
 	];
 	const SOURCE_FILTERS = [
 		{ name: 'days_ahead', key: 'daysAhead', type: 'int', attrs: { min: '1' }, placeholder: '60', hint: 'Keep only events up to N days ahead. wcs: request window (default 30); ical: recurrences are expanded this far (default 180).' },
@@ -1466,7 +1467,7 @@
 		{ name: 'field', key: 'field' },
 		{ name: 'pattern', key: 'regex', placeholder: '(?i)weißensee|1308[68]', hint: 'Go syntax; (?i) makes it case-insensitive.' },
 	];
-	const SOURCE_ORDER = ['name', 'label', 'homepage', 'priority', 'preset', 'params', 'type', 'url', 'disabled', 'ignoreRobots', 'ignoreTdm', 'ignoreNoindex', 'permission', 'itemsPath', 'nextPath', 'maxPages', 'itemSelector', 'sectionSelector', 'extract', 'mapping', 'daysAhead', 'categories', 'include', 'exclude', 'area', 'wcsTypeIds', 'organizer', 'locationDefault', 'icalUTCAs', 'categoryMap', 'categoryRules', 'familyFriendly', 'place', 'images'];
+	const SOURCE_ORDER = ['name', 'label', 'homepage', 'priority', 'preset', 'params', 'type', 'url', 'disabled', 'ignoreRobots', 'ignoreTdm', 'ignoreNoindex', 'permission', 'authEnv', 'itemsPath', 'nextPath', 'maxPages', 'itemSelector', 'sectionSelector', 'extract', 'mapping', 'daysAhead', 'categories', 'include', 'exclude', 'area', 'wcsTypeIds', 'organizer', 'locationDefault', 'icalUTCAs', 'categoryMap', 'categoryRules', 'familyFriendly', 'place', 'images'];
 
 	// the example instance's templates (sources/*.example.json)
 	const SOURCE_TEMPLATES = {
@@ -1929,6 +1930,7 @@
 			else if (!/^[A-Za-z0-9_.-]+$/.test(stem)) p.push('The file name should only contain letters, digits, “-”, “_” and “.”.');
 			if (/\.example$/i.test(stem)) p.push('Files ending in .example.json are templates and are not loaded.');
 			if ((obj.ignoreRobots || obj.ignoreTdm || obj.ignoreNoindex) && !obj.permission) p.push('An Ignore box is ticked: record in Permission who allowed it and when.');
+			p.push(...authEnvProblems(obj));
 			if (obj.preset) {
 				const preset = ctx.presets[obj.preset];
 				if (!preset && ctx.presetsLoaded) p.push('The core of this config UI has no preset “' + obj.preset + '”; check the name or the core version.');
@@ -1977,6 +1979,20 @@
 			return p.concat(sourceRefProblems(obj));
 		},
 	};
+
+	/* authEnv names a variable, never holds the credentials (core: config.ValidateAuthEnv) */
+	function authEnvProblems(obj) {
+		const name = obj.authEnv;
+		if (!name) return [];
+		if (/^(basic|bearer):/i.test(name) || /[:\s]/.test(name)) {
+			return ['Credentials variable: this looks like a password or token. Remove it now and enter only the name of the environment variable (e.g. OL_AUTH_VERANSTALTER); source files are public.'];
+		}
+		const p = [];
+		if (!/^OL_AUTH_[A-Z0-9_]+$/.test(name)) p.push('Credentials variable: the name must start with OL_AUTH_ followed by A–Z, 0–9 or _, e.g. OL_AUTH_VERANSTALTER.');
+		if (!obj.preset && !/^https:\/\/[^/?#]/i.test(obj.url || '')) p.push('Credentials variable: credentials are only sent over https; the URL must start with https://.');
+		if (!obj.permission) p.push('Credentials variable is set: record in Permission who granted access and when.');
+		return p;
+	}
 
 	/* categories and places a source refers to that the instance lacks */
 	function sourceRefProblems(obj) {
