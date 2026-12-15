@@ -1435,7 +1435,7 @@
 		{ name: 'regex', key: 'regex', placeholder: '(\\d{1,2}:\\d{2})', hint: 'Go syntax. The group “value”, otherwise all groups joined, otherwise the whole match.' },
 	];
 	const EXTRACT_ORDER = ['selector', 'attr', 'html', 'all', 'skip', 'regex'];
-	const TARGETS = ['sourceId', 'title', 'description', 'category', 'organizer', 'url', 'image', 'locationName', 'locationAddress', 'placeRef', 'start', 'end', 'date', 'startTime', 'endTime', 'price', 'ticketRequired', 'registrationRequired', 'familyFriendly', 'cancelled'];
+	const TARGETS = ['sourceId', 'title', 'description', 'category', 'organizer', 'url', 'image', 'locationName', 'locationAddress', 'locationLat', 'locationLng', 'placeRef', 'start', 'end', 'date', 'startTime', 'endTime', 'price', 'ticketRequired', 'registrationRequired', 'familyFriendly', 'cancelled'];
 	const BOOL_TARGETS = ['ticketRequired', 'registrationRequired', 'familyFriendly', 'cancelled'];
 	const RULE = [
 		{ name: 'target_field', key: 'target' },
@@ -1590,7 +1590,7 @@
 		]);
 		if (row.notes.length) details.classList.add('cfg-test-notes');
 		return [String(index + 1), status, e.date, time, short(e.title, 80), [e.category].concat((e.categories || []).filter((c) => c !== e.category)).filter(Boolean).join(', '),
-			[e.location.name, e.location.address].filter(Boolean).join(', '), price, flags, details];
+			[e.location.name, e.location.address, e.location.lat !== undefined ? e.location.lat + ', ' + e.location.lng : ''].filter(Boolean).join(', '), price, flags, details];
 	}
 
 	function sourceTestPanel(ctx) {
