@@ -128,7 +128,7 @@ An event needs at least a title and a date. Details:
 [Field mapping](https://docs.openlitfass.org/?page=field-mapping).
 
 :::form
-Target field* = {(title), sourceId, description, category, organizer, url, image, locationName, locationAddress, placeRef, start, end, date, startTime, endTime, ticketRequired, registrationRequired, familyFriendly, cancelled}
+Target field* = {(title), sourceId, description, category, organizer, url, image, locationName, locationAddress, locationLat, locationLng, placeRef, start, end, date, startTime, endTime, ticketRequired, registrationRequired, familyFriendly, cancelled}
 Path = ___
 Template = ___
 Regex = ___
