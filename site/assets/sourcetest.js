@@ -1959,6 +1959,47 @@
 		return { events: events, calTZ: calTZ };
 	}
 
+	/* strconv.ParseFloat for decimal and hex floats, with Go's digit
+	   separators; NaN for what Go rejects. Inf and NaN, which Go reads,
+	   are also NaN here: no caller accepts them. */
+	const GO_DEC_FLOAT = /^[+-]?(?:\d(?:_?\d)*(?:\.(?:\d(?:_?\d)*)?)?|\.\d(?:_?\d)*)(?:[eE][+-]?\d(?:_?\d)*)?$/;
+	const GO_HEX_FLOAT = /^([+-]?)0[xX](?:_?([0-9a-fA-F](?:_?[0-9a-fA-F])*)(?:\.((?:[0-9a-fA-F](?:_?[0-9a-fA-F])*)?))?|\.([0-9a-fA-F](?:_?[0-9a-fA-F])*))[pP]([+-]?\d(?:_?\d)*)$/;
+	function goParseFloat(s) {
+		if (GO_DEC_FLOAT.test(s)) return Number(s.replace(/_/g, ''));
+		const m = GO_HEX_FLOAT.exec(s);
+		if (!m) return NaN;
+		const intPart = (m[2] || '').replace(/_/g, '');
+		const frac = (m[2] !== undefined ? m[3] || '' : m[4]).replace(/_/g, '');
+		let mant = BigInt('0x0' + intPart + frac);
+		if (mant === 0n) return m[1] === '-' ? -0 : 0;
+		let exp = Number(m[5].replace(/_/g, '')) - 4 * frac.length;
+		// Keep 60 bits and a sticky bit, so Number() rounds as Go does.
+		const extra = mant.toString(2).length - 60;
+		if (extra > 0) {
+			const sticky = (mant & ((1n << BigInt(extra)) - 1n)) !== 0n ? 1n : 0n;
+			mant = (mant >> BigInt(extra)) | sticky;
+			exp += extra;
+		}
+		const half = Math.trunc(exp / 2);
+		const v = Number(mant) * 2 ** half * 2 ** (exp - half);
+		return m[1] === '-' ? -v : v;
+	}
+
+	/* sources.parseGeo: GEO "lat;lng" in degrees, or null when out of
+	   range, not numeric or 0;0. Unlike mapping.resolveCoords, the core
+	   reads hex floats here. */
+	function parseGeo(s) {
+		const t = trimSpace(s);
+		const semi = t.indexOf(';');
+		if (semi < 0) return null;
+		const lat = goParseFloat(trimSpace(t.slice(0, semi)));
+		const lng = goParseFloat(trimSpace(t.slice(semi + 1)));
+		if (Number.isNaN(lat) || Number.isNaN(lng)) return null;
+		if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+		if (lat === 0 && lng === 0) return null;
+		return [lat, lng];
+	}
+
 	const first = (v, name) => (v[name] && v[name][0]) || null;
 	const vtext = (v, name) => {
 		const p = first(v, name);
@@ -2105,6 +2146,8 @@
 			if (outside && ctx.window) return;
 			const ev = icalEvent(v, cfg, occ, length, start.allDay, ctx, start.wall);
 			ev.cancelled = equalFold(trimSpace(vtext(v, 'STATUS')), 'CANCELLED');
+			const geo = first(v, 'GEO');
+			if (geo && ev.location.lat === undefined) notes.push('GEO:' + geo.value + ' is not a valid coordinate pair (“lat;lng” in degrees, not 0;0): the core ignores it.');
 			if (recurring || (!rid && plainUIDs[uid] > 1)) ev.sourceId = uid + '|' + utcStamp(occ);
 			else if (rid) {
 				const t = parseICalTime(rid, cal.calTZ, ctx);
@@ -2143,6 +2186,9 @@
 		} else {
 			ev.location = icalLocation(v) || { name: cfg.locationDefault || '', address: '' };
 		}
+		const geo = first(v, 'GEO');
+		const coords = geo ? parseGeo(geo.value) : null;
+		if (coords) [ev.location.lat, ev.location.lng] = coords;
 		if (allDay) {
 			ev.date = pad(wall.year, 4) + '-' + pad(wall.month, 2) + '-' + pad(wall.day, 2);
 			return ev;
@@ -2512,6 +2558,7 @@
 			inferYear: inferYear, formatFloat: formatFloat, cleanText: cleanText, cleanMultiline: cleanMultiline, unescapeHTML: unescapeHTML,
 			parseSelector: parseSelector, renderTemplate: renderTemplate, germanMonthsToEnglish: germanMonthsToEnglish, wallToInstant: wallToInstant,
 			parseJSONKeepNumbers: parseJSONKeepNumbers, getString: getString, getFloat: getFloat, getBool: getBool, safeURL: safeURL,
+			goParseFloat: goParseFloat, parseGeo: parseGeo,
 		},
 	};
 })();
