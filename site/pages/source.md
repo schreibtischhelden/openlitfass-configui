@@ -38,6 +38,7 @@ Ignore robots = [] fetch even if robots.txt disallows it
 Ignore TDM = [] fetch even if the site reserves text and data mining
 Ignore noindex = [] keep events even if the page says noindex
 Permission = [___]:2
+Credentials variable = ___
 :::
 
 openLitfass sends its own User-Agent and respects the site's `robots.txt`,
@@ -48,6 +49,16 @@ Details:
 [User-Agent and robots.txt](https://docs.openlitfass.org/?page=sources#user-agent-and-robotstxt),
 [other opt-out signals](https://docs.openlitfass.org/?page=sources#other-opt-out-signals),
 [recording permission](https://docs.openlitfass.org/?page=sources#recording-permission).
+
+If the publisher grants access with a login or token, enter in *Credentials
+variable* only the **name** of an environment variable, such as
+`OL_AUTH_VERANSTALTER`. Never enter the password or token here: source files
+are public. The value goes into that variable on the machine that runs the
+fetch, for example as a GitHub secret, as `basic:<user>:<password>` or
+`bearer:<token>`. Credentials are sent over https only and only to the host
+of the URL. Details:
+[sources with credentials](https://docs.openlitfass.org/?page=sources#sources-with-credentials),
+[credentials in GitHub Actions](https://docs.openlitfass.org/?page=setup#credentials-for-sources).
 
 ## Name and display
 
@@ -218,7 +229,9 @@ The test mode does in the browser what the core does in Go, including Go's
 regex syntax and time formats, and is checked against the core. It shows
 only the first date of a repeating iCalendar event (RRULE), makes none of
 the requests of `steps` and `forEach`, doesn't apply the area and doesn't
-cover WCS and openLitfass sources.
+cover WCS and openLitfass sources. It never uses credentials: for a source
+with a credentials variable, paste a sample you fetched yourself with the
+publisher's login.
 
 <div data-cfg-sourcetest></div>
 

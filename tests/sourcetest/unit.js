@@ -233,4 +233,13 @@
 		// Assert
 		eq(got, cases.map((c) => c[2]));
 	});
+
+	test('a source with authEnv: the test mode says it never uses credentials', () => {
+		// Arrange
+		const cfg = { type: 'json', url: 'https://example.org/feed', authEnv: 'OL_AUTH_X', mapping: { title: { path: 't' } } };
+		// Act
+		const r = ST.run(cfg, '[{"t":"x"}]', { now: Date.UTC(2031, 0, 1) });
+		// Assert
+		ok(r.warnings.some((w) => w.includes('OL_AUTH_X') && w.includes('never uses credentials')), JSON.stringify(r.warnings));
+	});
 })();

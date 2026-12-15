@@ -2442,6 +2442,9 @@
 			}
 			const type = cfg.type || '';
 			result.type = type;
+			if (cfg.authEnv) {
+				result.warnings.push('The core fetches this source with the credentials from ' + cfg.authEnv + '; the test mode never fetches and never uses credentials. Paste a sample you fetched yourself with the publisher’s login.');
+			}
 			if (cfg.steps || cfg.forEach || /\{(today|until|[a-zA-Z]+)\}/.test(cfg.url || '')) {
 				result.warnings.push('The core first makes the requests of “steps”/“forEach”; paste the response of the main request, the one whose items become events.');
 			}
