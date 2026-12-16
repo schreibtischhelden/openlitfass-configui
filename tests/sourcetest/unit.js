@@ -261,6 +261,18 @@
 		eq(got, cases.map((c) => c[1]));
 	});
 
+	test('resolveCoords: like mapping.resolveCoords, digit separators but no hex', () => {
+		// Arrange: inputs as resolveString gives them, results of the core.
+		const cases = [[['52.5', '13.4'], [52.5, 13.4]], [[' 5_2.5 ', '1_3'], [52.5, 13]], [['5.25e0_1', '-1_3.4'], [52.5, -13.4]], [['1_0', '1e1_0'], null],
+			[['1__0', '13'], null], [['_1', '13'], null], [['1_', '13'], null], [['1_.5', '13'], null], [['1._5', '13'], null], [['1_e1', '13'], null],
+			[['0x1p4', '13'], null], [['52', '13X'], null], [['NaN', '13'], null], [['52', 'Inf'], null], [['1e400', '13'], null], [['', '13'], null],
+			[['0', '0'], null], [['-0', '0_0'], null], [['90.01', '13'], null], [['52', '-180.5'], null]];
+		// Act
+		const got = cases.map((c) => I.resolveCoords(c[0][0], c[0][1]));
+		// Assert
+		eq(got, cases.map((c) => c[1]));
+	});
+
 	test('run: iCalendar GEO gives the coordinates, an invalid GEO a note', () => {
 		// Arrange
 		const ics = 'BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:a\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Mit\r\nLOCATION:Kiez\r\nGEO:52.553;13.462\r\nEND:VEVENT\r\n'
