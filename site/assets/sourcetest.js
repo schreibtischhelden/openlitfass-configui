@@ -1454,12 +1454,11 @@
 	/* mapping.resolveCoords: a decimal pair within range and not 0,0, or
 	   null. Hex floats, which Go would also read, are not coordinates. */
 	function resolveCoords(latS, lngS) {
-		const num = (s) => {
-			const t = trimSpace(s);
-			return /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(t) ? Number(t) : NaN;
-		};
-		const lat = num(latS);
-		const lng = num(lngS);
+		const latT = trimSpace(latS);
+		const lngT = trimSpace(lngS);
+		if (/[xX]/.test(latT + lngT)) return null;
+		const lat = goParseFloat(latT);
+		const lng = goParseFloat(lngT);
 		if (Number.isNaN(lat) || Number.isNaN(lng)) return null;
 		if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
 		if (lat === 0 && lng === 0) return null;
@@ -2558,7 +2557,7 @@
 			inferYear: inferYear, formatFloat: formatFloat, cleanText: cleanText, cleanMultiline: cleanMultiline, unescapeHTML: unescapeHTML,
 			parseSelector: parseSelector, renderTemplate: renderTemplate, germanMonthsToEnglish: germanMonthsToEnglish, wallToInstant: wallToInstant,
 			parseJSONKeepNumbers: parseJSONKeepNumbers, getString: getString, getFloat: getFloat, getBool: getBool, safeURL: safeURL,
-			goParseFloat: goParseFloat, parseGeo: parseGeo,
+			goParseFloat: goParseFloat, parseGeo: parseGeo, resolveCoords: resolveCoords,
 		},
 	};
 })();

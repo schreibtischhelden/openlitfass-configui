@@ -134,7 +134,7 @@
 		"sample": "[{\"a\":\"A\",\"b\":{\"c\":2.5},\"list\":[\"x\",1,null],\"map\":{\"k\":1000000,\"j\":\"z\"},\"flag\":false,\"n\":123456,\"t\":\"Beginn: 19.30 Uhr\\r\\nEnde\",\"d\":\"24.12.2031 18:00\",\"info\":\"Eintritt: frei\"},{\"t\":\"Preis: 12 und Preis:\\u00a07\",\"d\":\"Friday, 5 December 2031 7:15pm\",\"info\":\"Tickets 15,50 €\"},{\"t\":\"x\",\"d\":\"Dec  5 2031 20:00 CEST\",\"info\":\"keine Angabe\"},{\"t\":\"y\",\"d\":\"2031-339 21.00\"},{\"t\":\"z\",\"d\":\"20310230\"},{\"t\":\"w\",\"d\":\"31.04.2031 10:00\",\"info\":\"Eintritt 0 €\"}]"
 	},
 	{
-		"name": "json: coordinates as numbers and text, out of range, half a pair, 0,0, hex",
+		"name": "json: coordinates as numbers and text, out of range, half a pair, 0,0, hex, digit separators",
 		"config": {
 			"type": "json",
 			"mapping": {
@@ -144,7 +144,7 @@
 				"locationLng": { "path": "lng" }
 			}
 		},
-		"sample": "[{\"t\":\"Zahlen\",\"lat\":52.5534,\"lng\":13.4675},{\"t\":\"Text\",\"lat\":\" 52.5 \",\"lng\":\"-1e1\"},{\"t\":\"Grenzen\",\"lat\":-90,\"lng\":180},{\"t\":\"Zu weit\",\"lat\":90.01,\"lng\":13},{\"t\":\"Halb\",\"lat\":52.5},{\"t\":\"Null\",\"lat\":0,\"lng\":0},{\"t\":\"Komma\",\"lat\":\"52,5\",\"lng\":\"13,4\"},{\"t\":\"NaN\",\"lat\":\"NaN\",\"lng\":\"13\"},{\"t\":\"Hex\",\"lat\":\"0x1p4\",\"lng\":\"13\"},{\"t\":\"Riesig\",\"lat\":\"1e400\",\"lng\":\"13\"}]"
+		"sample": "[{\"t\":\"Zahlen\",\"lat\":52.5534,\"lng\":13.4675},{\"t\":\"Text\",\"lat\":\" 52.5 \",\"lng\":\"-1e1\"},{\"t\":\"Grenzen\",\"lat\":-90,\"lng\":180},{\"t\":\"Zu weit\",\"lat\":90.01,\"lng\":13},{\"t\":\"Halb\",\"lat\":52.5},{\"t\":\"Null\",\"lat\":0,\"lng\":0},{\"t\":\"Komma\",\"lat\":\"52,5\",\"lng\":\"13,4\"},{\"t\":\"NaN\",\"lat\":\"NaN\",\"lng\":\"13\"},{\"t\":\"Hex\",\"lat\":\"0x1p4\",\"lng\":\"13\"},{\"t\":\"Riesig\",\"lat\":\"1e400\",\"lng\":\"13\"},{\"t\":\"Trenner\",\"lat\":\"5_2.5\",\"lng\":\"1_3\"},{\"t\":\"Exponent\",\"lat\":\"5.25e0_1\",\"lng\":\"13\"},{\"t\":\"Doppelt\",\"lat\":\"5__2\",\"lng\":\"13\"},{\"t\":\"Vorn\",\"lat\":\"_52\",\"lng\":\"13\"},{\"t\":\"Hinten\",\"lat\":\"52_\",\"lng\":\"13\"},{\"t\":\"Vor Punkt\",\"lat\":\"52_.5\",\"lng\":\"13\"},{\"t\":\"Nach Punkt\",\"lat\":\"52._5\",\"lng\":\"13\"},{\"t\":\"Vor e\",\"lat\":\"5_e1\",\"lng\":\"13\"}]"
 	},
 	{
 		"name": "html: coordinates from attributes",
