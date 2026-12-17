@@ -34,6 +34,8 @@ Place = ___
 :::form
 Price = (x) free () paid () unknown
 Amount in euros = ___:number
+Advance in euros = ___:number
+Door in euros = ___:number
 Marked as = [] Ticket required [] Registration required [] Family-friendly [] Cancelled [] Postponed [] Sold out
 :::
 

@@ -1,5 +1,60 @@
 [
 	{
+		"name": "html: advance and door prices, a door price of 0 is not given (peteredel.de)",
+		"config": {
+			"type": "html",
+			"itemSelector": "li.card-event",
+			"extract": {
+				"title": "h3",
+				"date": "time",
+				"vvk": ".card-event__price-block--vvk-desktop .card-event__price-value",
+				"ak": ".card-event__price-block--boxoffice-desktop .card-event__price-value"
+			},
+			"mapping": {
+				"title": { "path": "title" },
+				"date": { "path": "date" },
+				"price": { "advancePath": "vvk", "advanceRegex": "(\\d+(?:[.,]\\d+)?)", "doorPath": "ak", "doorRegex": "(\\d+(?:[.,]\\d+)?)", "unknownIfMissing": true }
+			}
+		},
+		"sample": "<ul><li class=\"card-event\"><h3>Nur VVK</h3><time>2031-04-01</time><div class=\"card-event__price-block--vvk-desktop\"><span class=\"card-event__price-value\">11.34 €</span></div><div class=\"card-event__price-block--boxoffice-desktop\"><span class=\"card-event__price-value\">0.00 €</span></div></li><li class=\"card-event\"><h3>VVK und AK</h3><time>2031-04-02</time><div class=\"card-event__price-block--vvk-desktop\"><span class=\"card-event__price-value\">11.34 €</span></div><div class=\"card-event__price-block--boxoffice-desktop\"><span class=\"card-event__price-value\">15,00 €</span></div></li><li class=\"card-event\"><h3>Nur AK</h3><time>2031-04-03</time><div class=\"card-event__price-block--boxoffice-desktop\"><span class=\"card-event__price-value\">8 €</span></div></li><li class=\"card-event\"><h3>Ohne Preis</h3><time>2031-04-04</time></li><li class=\"card-event\"><h3>Alles 0</h3><time>2031-04-05</time><div class=\"card-event__price-block--vvk-desktop\"><span class=\"card-event__price-value\">0.00 €</span></div><div class=\"card-event__price-block--boxoffice-desktop\"><span class=\"card-event__price-value\">0.00 €</span></div></li><li class=\"card-event\"><h3>Ausverkauft</h3><time>2031-04-06</time><div class=\"card-event__price-block--vvk-desktop\"><span class=\"card-event__price-value\">ausverkauft</span></div></li></ul>"
+	},
+	{
+		"name": "json: advance and door paths win over the amount, text and odd numbers are no price",
+		"config": {
+			"type": "json",
+			"mapping": {
+				"title": { "path": "t" },
+				"date": { "path": "d" },
+				"price": { "amountPath": "p", "advancePath": "vvk", "doorPath": "ak" }
+			}
+		},
+		"sample": "[{\"t\":\"beide Arten\",\"d\":\"2031-05-01\",\"p\":9,\"vvk\":11,\"ak\":14.5},{\"t\":\"nur Betrag\",\"d\":\"2031-05-02\",\"p\":9},{\"t\":\"AK als Text\",\"d\":\"2031-05-03\",\"ak\":\" 7,50 \"},{\"t\":\"VVK 0, AK 8\",\"d\":\"2031-05-04\",\"vvk\":0,\"ak\":8},{\"t\":\"Text\",\"d\":\"2031-05-05\",\"vvk\":\"Ausverkauft\"},{\"t\":\"hex\",\"d\":\"2031-05-06\",\"vvk\":\"0x1p4\"},{\"t\":\"inf\",\"d\":\"2031-05-07\",\"vvk\":\"Inf\",\"ak\":\"1e400\"},{\"t\":\"negativ\",\"d\":\"2031-05-08\",\"ak\":-3},{\"t\":\"null\",\"d\":\"2031-05-09\",\"vvk\":null,\"ak\":true},{\"t\":\"groß\",\"d\":\"2031-05-10\",\"vvk\":1e21}]"
+	},
+	{
+		"name": "json: advance and door with freePath, unknownIfMissing and regex",
+		"config": {
+			"type": "json",
+			"mapping": {
+				"title": { "path": "t" },
+				"date": { "path": "d" },
+				"price": { "advancePath": "vvk", "doorPath": "info", "doorRegex": "(?i)eintritt\\W{0,3}(frei)|(\\d+(?:,\\d+)?)\\s*€", "freePath": "free", "unknownIfMissing": true }
+			}
+		},
+		"sample": "[{\"t\":\"frei laut Quelle\",\"d\":\"2031-06-01\",\"vvk\":5,\"free\":true},{\"t\":\"nicht frei, kein Preis\",\"d\":\"2031-06-02\",\"free\":false},{\"t\":\"Eintritt frei im Text\",\"d\":\"2031-06-03\",\"info\":\"Eintritt: frei\"},{\"t\":\"AK aus Text\",\"d\":\"2031-06-04\",\"info\":\"Abendkasse 12,50 €\",\"vvk\":\"10\"},{\"t\":\"nichts\",\"d\":\"2031-06-05\"},{\"t\":\"kein Treffer\",\"d\":\"2031-06-06\",\"info\":\"auf Spende\"}]"
+	},
+	{
+		"name": "json: invalid door regex",
+		"config": {
+			"type": "json",
+			"mapping": {
+				"title": { "path": "t" },
+				"date": { "path": "d" },
+				"price": { "doorPath": "info", "doorRegex": "(" }
+			}
+		},
+		"sample": "[{\"t\":\"a\",\"d\":\"2031-06-01\",\"info\":\"5 €\"}]"
+	},
+	{
 		"name": "html: status attribute for sold out and postponed (peteredel.de)",
 		"config": {
 			"type": "html",
