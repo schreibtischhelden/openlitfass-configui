@@ -1278,13 +1278,33 @@
 		{ name: 'except', key: 'repeat.except', type: 'list', placeholder: 'feiertage, 12-24, 12-31', hint: 'Comma-separated days without the event; day lists from holidays.json work too.' },
 		{ name: 'days_ahead', key: 'repeat.daysAhead', type: 'int', placeholder: '60', attrs: { min: '1' }, hint: 'How far ahead occurrences are generated. Default: 60.' },
 		{ name: 'price', type: 'meta' },
-		{ name: 'amount_in_euros', type: 'meta', attrs: { step: '0.01', min: '0' } },
+		{ name: 'amount_in_euros', type: 'meta', attrs: { step: '0.01', min: '0' }, hint: 'A price without a kind, shown as “12 €”. Leave it empty when you give advance or door prices.' },
+		{ name: 'advance_in_euros', type: 'meta', attrs: { step: '0.01', min: '0' }, hint: 'Advance-sale price (Vorverkauf), shown as “VVK 11,34 €”.' },
+		{ name: 'door_in_euros', type: 'meta', attrs: { step: '0.01', min: '0' }, hint: 'Box-office price (Abendkasse), shown as “AK 15 €”.' },
 	];
 	const DAY_LIST_NAME = /^[a-zäöüß][\wäöüß-]*$/i;
 	const INBOX_ORDER = ['title', 'date', 'startTime', 'endTime', 'category', 'description', 'location', 'organizer', 'url', 'image', 'price', 'ticketRequired', 'registrationRequired', 'familyFriendly', 'cancelled', 'postponed', 'soldOut', 'place', 'repeat'];
 
 	function fileStem(name) {
 		return String(name || '').replace(/\.json$/i, '');
+	}
+
+	/* "paid" in the inbox form: advance and door prices win over the amount, as in the core (model.Price) */
+	function inboxPaidPrice(ctx) {
+		const num = (name) => {
+			const v = getValue(ctx.main, name);
+			return v !== '' && !isNaN(Number(v)) ? Number(v) : undefined;
+		};
+		const price = { free: false };
+		const advance = num('advance_in_euros');
+		const door = num('door_in_euros');
+		if (advance !== undefined) price.advance = advance;
+		if (door !== undefined) price.door = door;
+		if (advance === undefined && door === undefined) {
+			const amount = num('amount_in_euros');
+			if (amount !== undefined) price.amount = amount;
+		}
+		return price;
 	}
 
 	SPECS.inbox = {
@@ -1302,8 +1322,7 @@
 		build: (ctx) => {
 			const obj = readObject(ctx.main, INBOX);
 			const price = getValue(ctx.main, 'price');
-			const amount = getValue(ctx.main, 'amount_in_euros');
-			if (price === 'paid') obj.price = amount !== '' && !isNaN(Number(amount)) ? { free: false, amount: Number(amount) } : { free: false };
+			if (price === 'paid') obj.price = inboxPaidPrice(ctx);
 			else if (price === 'unknown') obj.price = { free: false };
 			const ordered = {};
 			INBOX_ORDER.forEach((key) => { if (key in obj) ordered[key] = obj[key]; });
@@ -1313,9 +1332,9 @@
 			writeObject(ctx.main, INBOX, obj);
 			const price = obj.price;
 			if (!price || price.free !== false) setValue(ctx.main, 'price', 'free');
-			else if (typeof price.amount === 'number') {
+			else if (['amount', 'advance', 'door'].some((k) => typeof price[k] === 'number')) {
 				setValue(ctx.main, 'price', 'paid');
-				setValue(ctx.main, 'amount_in_euros', price.amount);
+				['amount', 'advance', 'door'].forEach((k) => { if (typeof price[k] === 'number') setValue(ctx.main, k + '_in_euros', price[k]); });
 			} else setValue(ctx.main, 'price', 'unknown');
 		},
 		meta: (ctx) => ({ file: getValue(ctx.main, 'file_name') }),
@@ -1342,7 +1361,13 @@
 			if (obj.date && !RE.date.test(obj.date)) p.push('The date must be YYYY-MM-DD.');
 			['startTime', 'endTime'].forEach((key) => { if (obj[key] && !RE.time.test(obj[key])) p.push(key + ' must be HH:MM.'); });
 			if (obj.endTime && !obj.startTime) p.push('An end time needs a start time.');
-			if (obj.price && obj.price.free === false && getValue(ctx.main, 'price') === 'paid' && obj.price.amount === undefined) p.push('Enter the amount, or choose “unknown”.');
+			if (obj.price && obj.price.free === false && getValue(ctx.main, 'price') === 'paid') {
+				const pr = obj.price;
+				const labelled = pr.advance !== undefined || pr.door !== undefined;
+				if (pr.amount === undefined && !labelled) p.push('Enter the amount, an advance or a door price, or choose “unknown”.');
+				if (labelled && getValue(ctx.main, 'amount_in_euros') !== '') p.push('Price: the amount is ignored next to advance or door prices. Clear one of them.');
+				if (pr.advance > 0 && pr.door === 0) p.push('Price: a door price of 0 next to an advance price counts as “not given”; leave it empty.');
+			}
 			if (r) {
 				if (obj.date) p.push('With “Recurring event” filled in, leave the date empty; it is ignored.');
 				if (r.weekdays && !r.from) p.push('Weekdays need From.');
@@ -1450,8 +1475,12 @@
 	const PRICE = [
 		{ name: 'amount_path', key: 'amountPath', placeholder: 'price.amount', hint: 'Path to the amount in euros, also as text; 0 or missing = free.' },
 		{ name: 'free_path', key: 'freePath', hint: 'Path to an explicit Boolean “free”; takes precedence.' },
-		{ name: 'price_unknown', key: 'unknownIfMissing', type: 'bool', hint: 'A missing amount means “price unknown” instead of free.' },
+		{ name: 'price_unknown', key: 'unknownIfMissing', type: 'bool', hint: 'A missing price (amount, or advance and door) means “price unknown” instead of free.' },
 		{ name: 'amount_regex', key: 'amountRegex', placeholder: '(?i)eintritt\\W{0,3}(frei)|(\\d+(?:,\\d+)?)\\s*€', hint: 'Extract the amount from free text at the amount path; “frei” counts as free.' },
+		{ name: 'advance_path', key: 'advancePath', placeholder: 'vvk', hint: 'Path to the advance-sale price (Vorverkauf, shown as VVK). Use advance and door instead of the amount when the source says which price it gives.' },
+		{ name: 'advance_regex', key: 'advanceRegex', placeholder: '(\\d+(?:[.,]\\d+)?)', hint: 'Extract the advance price from text at the advance path.' },
+		{ name: 'door_path', key: 'doorPath', placeholder: 'ak', hint: 'Path to the box-office price (Abendkasse, shown as AK). A price of 0 next to an advance price above 0 means “not given”.' },
+		{ name: 'door_regex', key: 'doorRegex', placeholder: '(\\d+(?:[.,]\\d+)?)', hint: 'Extract the door price from text at the door path.' },
 	];
 	const CATEGORY_MAP = [
 		{ name: 'source_category', key: 'from', placeholder: 'Konzert', hint: 'The source’s category name; matched case-insensitively.' },
@@ -1574,10 +1603,21 @@
 		return s.length > max ? s.slice(0, max - 1) + '…' : s;
 	}
 
+	/* like priceText in the core's web/js/price.js, without Intl's rounding */
+	function testPriceText(p) {
+		const euro = (v) => String(v).replace('.', ',') + ' €';
+		if (p.free) return 'free';
+		const parts = [];
+		if (typeof p.advance === 'number') parts.push('VVK ' + euro(p.advance));
+		if (typeof p.door === 'number') parts.push('AK ' + euro(p.door));
+		if (parts.length) return parts.join(' · ');
+		return typeof p.amount === 'number' ? euro(p.amount) : '';
+	}
+
 	function testEventCells(row, index) {
 		const e = row.dropped ? row.event : row.kept;
 		const time = e.startTime ? e.startTime + (e.endTime ? '–' + e.endTime : '') : (e.date ? 'all day' : '');
-		const price = e.price.free ? 'free' : e.price.amount == null ? '' : String(e.price.amount).replace('.', ',') + ' €';
+		const price = testPriceText(e.price);
 		const flags = ['cancelled', 'postponed', 'soldOut', 'ticketRequired', 'registrationRequired', 'familyFriendly'].filter((k) => e[k]).join(', ');
 		const status = row.dropped ? el('td', { class: 'cfg-test-dropped', text: 'dropped: ' + row.dropped }) : el('td', { class: 'cfg-test-kept', text: 'kept' + (row.rule ? ' (category rule ' + row.rule + ')' : '') });
 		const details = el('details', {}, [
@@ -1963,6 +2003,8 @@
 			if (['rss', 'json', 'html'].indexOf(obj.type) >= 0) {
 				const m = obj.mapping || {};
 				if (!m.title) p.push('The field mapping needs a rule for title.');
+				const pr = m.price || {};
+				if (pr.amountPath && (pr.advancePath || pr.doorPath)) p.push('Price: an amount path next to an advance or door path is ignored; the core uses only the advance and door prices and logs a warning. Clear one of them.');
 				if (!m.start && !m.date) p.push('The field mapping needs a rule for start (or date).');
 				if (obj.type === 'rss' && m.start && m.start.path === 'pubdate') p.push('rss: pubDate is often the date of the post, not of the event. Check a few entries against the website.');
 				if (obj.type === 'html' && obj.extract) {

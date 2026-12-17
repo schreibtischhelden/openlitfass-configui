@@ -154,8 +154,12 @@ Equals = ___
 :::form
 Amount path = ___
 Free path = ___
-Price unknown = [] if the amount is missing
+Price unknown = [] if no price is found
 Amount regex = ___
+Advance path = ___
+Advance regex = ___
+Door path = ___
+Door regex = ___
 :::
 
 ## Filters

@@ -1376,6 +1376,7 @@
 	function resolvePrice(item, r, notes) {
 		r = r || {};
 		const unknown = { free: false, amount: null };
+		if (r.advancePath || r.doorPath) return resolveLabelledPrice(item, r, notes);
 		if (r.amountRegex && r.amountPath) {
 			const rx = goRegexp(r.amountRegex);
 			if (rx.error) {
@@ -1397,6 +1398,55 @@
 		const amount = getFloat(item, r.amountPath);
 		if (amount === 0) return { free: true, amount: null };
 		return { free: false, amount: amount };
+	}
+
+	/* mapping.PriceRule.resolveLabelled: advance (Vorverkauf) and door (Abendkasse) win over amountPath */
+	function resolveLabelledPrice(item, r, notes) {
+		if (r.freePath && getBool(item, r.freePath)) return { free: true, amount: null };
+		const adv = labelledAmount(item, r.advancePath, r.advanceRegex, 'advance', notes);
+		const door = labelledAmount(item, r.doorPath, r.doorRegex, 'door', notes);
+		const p = { free: false, amount: null };
+		if (adv !== undefined && adv > 0) p.advance = adv;
+		if (door !== undefined && door > 0) p.door = door;
+		if (p.advance !== undefined || p.door !== undefined) return p;
+		if (r.freePath && getPath(item, r.freePath) !== undefined) return { free: false, amount: null };
+		if (adv === 0 || door === 0) return { free: true, amount: null };
+		if (r.unknownIfMissing) return { free: false, amount: null };
+		return { free: true, amount: null };
+	}
+
+	/* mapping.labelledAmount; undefined = not found */
+	function labelledAmount(item, path, regex, kind, notes) {
+		if (!path) return undefined;
+		let v;
+		if (regex) {
+			const rx = goRegexp(regex);
+			if (rx.error) {
+				notes.push(regexNote('price', kind + ' regex', rx));
+				return undefined;
+			}
+			const s = trimSpace(regexValue(rx, getString(item, path)));
+			if (s === '') return undefined;
+			v = parseAmountText(s);
+			if (v === undefined) v = 0; // "frei"
+		} else {
+			const raw = getPath(item, path);
+			if (typeof raw === 'number') v = raw;
+			else if (raw instanceof JSONNumber) v = Number(raw.text);
+			else if (typeof raw === 'string') v = parseAmountText(raw);
+		}
+		return v !== undefined && Number.isFinite(v) ? v : undefined;
+	}
+
+	/* mapping.parseAmountText: strconv.ParseFloat without hex floats and separators; undefined for what it rejects */
+	function parseAmountText(s) {
+		const t = trimSpace(s);
+		if (/[xX_]/.test(t)) return undefined;
+		const u = t.replace(',', '.').toLowerCase();
+		const m = /^([+-]?)(inf|infinity|nan)$/.exec(u);
+		if (m) return m[2] === 'nan' ? NaN : m[1] === '-' ? -Infinity : Infinity;
+		if (!/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/.test(u)) return undefined;
+		return Number(u);
 	}
 
 	function resolveBool(item, r) {
@@ -2487,6 +2537,8 @@
 			out.location.lng = e.location.lng;
 		}
 		out.price = { free: e.price.free, amount: e.price.amount };
+		if (e.price.advance !== undefined) out.price.advance = e.price.advance;
+		if (e.price.door !== undefined) out.price.door = e.price.door;
 		if (e.organizer) out.organizer = e.organizer;
 		if (e.url) out.url = e.url;
 		if (e.image) out.image = e.image;
