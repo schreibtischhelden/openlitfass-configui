@@ -1469,7 +1469,7 @@
 		return {
 			title: '', description: '', category: '', categories: [], date: '', startTime: '', endTime: '',
 			location: { name: '', address: '' }, price: { free: false, amount: null }, organizer: '', url: '', image: '',
-			ticketRequired: false, registrationRequired: false, familyFriendly: false, cancelled: false, place: '', sourceId: '',
+			ticketRequired: false, registrationRequired: false, familyFriendly: false, cancelled: false, postponed: false, soldOut: false, place: '', sourceId: '',
 		};
 	}
 
@@ -1494,7 +1494,9 @@
 		ev.ticketRequired = resolveBool(item, m.ticketRequired);
 		ev.registrationRequired = resolveBool(item, m.registrationRequired);
 		ev.familyFriendly = resolveBool(item, m.familyFriendly);
-		ev.cancelled = resolveBool(item, m.cancelled);
+		ev.postponed = resolveBool(item, m.postponed);
+		ev.soldOut = resolveBool(item, m.soldOut);
+		ev.cancelled = resolveBool(item, m.cancelled) || ev.postponed;
 		ev.sourceId = str('sourceId');
 		const start = m.start ? resolveTime(item, m.start, 'start', ctx, notes) : null;
 		if (start) {
@@ -2241,6 +2243,19 @@
 	const CANCEL_WORDS = '(?:abgesagt|entfällt|entfaellt|fällt aus|faellt aus|ausgefallen|verschoben|cancelled|canceled|postponed)';
 	let CANCEL_RE = null;
 
+	/* sources.markCancelledByTitle: the first marker that matches decides;
+	   "verschoben"/"postponed" also marks the event as postponed */
+	function markCancelledByTitle(e) {
+		for (const rx of cancelRegexps()) {
+			const m = rx.re.exec(e.title);
+			if (m && m[0] !== '') {
+				e.cancelled = true;
+				if (/verschoben|postponed/i.test(m[0])) e.postponed = true;
+				return;
+			}
+		}
+	}
+
 	function cancelRegexps() {
 		if (!CANCEL_RE) {
 			CANCEL_RE = [
@@ -2360,7 +2375,8 @@
 				row.dropped = 'after daysAhead (' + maxDate + ')';
 				return;
 			}
-			if (cancelRegexps().some((rx) => matchString(rx, e.title))) e.cancelled = true;
+			markCancelledByTitle(e);
+			if (e.postponed) e.cancelled = true;
 			e.image = keptImage(e.image, !!cfg.images);
 			if (e.place === '') e.place = cfg.place || '';
 			let names = e.categories && e.categories.length ? e.categories : [];
@@ -2478,6 +2494,8 @@
 		out.registrationRequired = e.registrationRequired;
 		out.familyFriendly = e.familyFriendly;
 		out.cancelled = e.cancelled;
+		if (e.postponed) out.postponed = true;
+		if (e.soldOut) out.soldOut = true;
 		if (e.place) out.place = e.place;
 		return out;
 	}
