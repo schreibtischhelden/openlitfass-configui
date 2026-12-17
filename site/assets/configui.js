@@ -1270,7 +1270,7 @@
 		{ name: 'link', key: 'url', placeholder: 'https://example.org/flohmarkt' },
 		{ name: 'image', key: 'image', placeholder: 'https://example.org/img/flohmarkt.jpg', hint: 'Optional: https URL of an image at its source. It is linked, not copied; visitors load it after a click or as they have set it.' },
 		{ name: 'place', key: 'place', datalist: 'cfg-instance-places', placeholder: 'antonplatz', hint: 'Optional: id or ref of a place in places.json.' },
-		{ name: 'marked_as', type: 'flags', flags: { 'Ticket required': 'ticketRequired', 'Registration required': 'registrationRequired', 'Family-friendly': 'familyFriendly', 'Cancelled': 'cancelled' } },
+		{ name: 'marked_as', type: 'flags', flags: { 'Ticket required': 'ticketRequired', 'Registration required': 'registrationRequired', 'Family-friendly': 'familyFriendly', 'Cancelled': 'cancelled', 'Postponed': 'postponed', 'Sold out': 'soldOut' } },
 		{ name: 'weekdays', key: 'repeat.weekdays', type: 'choices', hint: 'The days of the week on which the event takes place; needs From.' },
 		{ name: 'from', key: 'repeat.from', placeholder: '2026-10-01 or 10-01', hint: 'Start of the period: a date (YYYY-MM-DD) or, for a season that recurs every year, month and day (MM-DD).' },
 		{ name: 'until', key: 'repeat.until', placeholder: '2027-03-31 or 03-31', hint: 'End of the period, in the same form as From. Optional for a date.' },
@@ -1281,7 +1281,7 @@
 		{ name: 'amount_in_euros', type: 'meta', attrs: { step: '0.01', min: '0' } },
 	];
 	const DAY_LIST_NAME = /^[a-zäöüß][\wäöüß-]*$/i;
-	const INBOX_ORDER = ['title', 'date', 'startTime', 'endTime', 'category', 'description', 'location', 'organizer', 'url', 'image', 'price', 'ticketRequired', 'registrationRequired', 'familyFriendly', 'cancelled', 'place', 'repeat'];
+	const INBOX_ORDER = ['title', 'date', 'startTime', 'endTime', 'category', 'description', 'location', 'organizer', 'url', 'image', 'price', 'ticketRequired', 'registrationRequired', 'familyFriendly', 'cancelled', 'postponed', 'soldOut', 'place', 'repeat'];
 
 	function fileStem(name) {
 		return String(name || '').replace(/\.json$/i, '');
@@ -1435,8 +1435,8 @@
 		{ name: 'regex', key: 'regex', placeholder: '(\\d{1,2}:\\d{2})', hint: 'Go syntax. The group “value”, otherwise all groups joined, otherwise the whole match.' },
 	];
 	const EXTRACT_ORDER = ['selector', 'attr', 'html', 'all', 'skip', 'regex'];
-	const TARGETS = ['sourceId', 'title', 'description', 'category', 'organizer', 'url', 'image', 'locationName', 'locationAddress', 'locationLat', 'locationLng', 'placeRef', 'start', 'end', 'date', 'startTime', 'endTime', 'price', 'ticketRequired', 'registrationRequired', 'familyFriendly', 'cancelled'];
-	const BOOL_TARGETS = ['ticketRequired', 'registrationRequired', 'familyFriendly', 'cancelled'];
+	const TARGETS = ['sourceId', 'title', 'description', 'category', 'organizer', 'url', 'image', 'locationName', 'locationAddress', 'locationLat', 'locationLng', 'placeRef', 'start', 'end', 'date', 'startTime', 'endTime', 'price', 'ticketRequired', 'registrationRequired', 'familyFriendly', 'cancelled', 'postponed', 'soldOut'];
+	const BOOL_TARGETS = ['ticketRequired', 'registrationRequired', 'familyFriendly', 'cancelled', 'postponed', 'soldOut'];
 	const RULE = [
 		{ name: 'target_field', key: 'target' },
 		{ name: 'path', key: 'path', placeholder: 'location.title', hint: 'JSON: dot path into one item (tags.0 = first tag). RSS: tag name in lower case (content:encoded → encoded), attributes as tag@attribute (enclosure@url). HTML: a value name from above, or section.' },
@@ -1444,7 +1444,7 @@
 		{ name: 'regex', key: 'regex', hint: 'Extract part of the value (Go syntax).' },
 		{ name: 'format', key: 'format', placeholder: '2 Jan 2006 15:04|2 Jan 2006', hint: 'start and end only: Go time layout or RFC3339, RFC1123Z, RFC1123; several separated by |.' },
 		{ name: 'default', key: 'default', hint: 'Used when path or template yields nothing.' },
-		{ name: 'equals', key: 'equals', placeholder: 'cancelled|canceled', hint: 'Attributes (ticketRequired, registrationRequired, familyFriendly, cancelled) only: texts that count as true.' },
+		{ name: 'equals', key: 'equals', placeholder: 'cancelled|canceled', hint: 'Attributes (ticketRequired, registrationRequired, familyFriendly, cancelled, postponed, soldOut) only: texts that count as true, e.g. ausverkauft.' },
 	];
 	const RULE_ORDER = ['path', 'regex', 'format', 'default', 'template'];
 	const PRICE = [
@@ -1578,7 +1578,7 @@
 		const e = row.dropped ? row.event : row.kept;
 		const time = e.startTime ? e.startTime + (e.endTime ? '–' + e.endTime : '') : (e.date ? 'all day' : '');
 		const price = e.price.free ? 'free' : e.price.amount == null ? '' : String(e.price.amount).replace('.', ',') + ' €';
-		const flags = ['cancelled', 'ticketRequired', 'registrationRequired', 'familyFriendly'].filter((k) => e[k]).join(', ');
+		const flags = ['cancelled', 'postponed', 'soldOut', 'ticketRequired', 'registrationRequired', 'familyFriendly'].filter((k) => e[k]).join(', ');
 		const status = row.dropped ? el('td', { class: 'cfg-test-dropped', text: 'dropped: ' + row.dropped }) : el('td', { class: 'cfg-test-kept', text: 'kept' + (row.rule ? ' (category rule ' + row.rule + ')' : '') });
 		const details = el('details', {}, [
 			el('summary', { text: row.notes.length ? row.notes.length + (row.notes.length === 1 ? ' note' : ' notes') : 'details' }),

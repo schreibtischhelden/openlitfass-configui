@@ -1,5 +1,24 @@
 [
 	{
+		"name": "html: status attribute for sold out and postponed (peteredel.de)",
+		"config": {
+			"type": "html",
+			"itemSelector": "li.card-event",
+			"extract": {
+				"title": "h3",
+				"date": "time",
+				"status": { "attr": "data-status" }
+			},
+			"mapping": {
+				"title": { "path": "title" },
+				"date": { "path": "date" },
+				"soldOut": { "path": "status", "equals": "ausverkauft" },
+				"postponed": { "path": "status", "equals": "verschoben" }
+			}
+		},
+		"sample": "<ul><li class=\"card-event\" data-status=\"tickets-verfuegbar\"><h3>Kabarett</h3><time>2031-04-01</time></li><li class=\"card-event\" data-status=\"ausverkauft\"><h3>Rudelsingen</h3><time>2031-04-02</time></li><li class=\"card-event\" data-status=\"Verschoben\"><h3>Lesung</h3><time>2031-04-03</time></li><li class=\"card-event\" data-status=\"ausverkauft\"><h3>Konzert [ABGESAGT]</h3><time>2031-04-04</time></li><li class=\"card-event\"><h3>Neu-Zeit [VERSCHOBEN!]</h3><time>2031-04-05</time></li></ul>"
+	},
+	{
 		"name": "html: the example template, German months, all-day fallback, cancelled title",
 		"config": {
 			"type": "html",
