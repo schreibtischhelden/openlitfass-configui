@@ -1,0 +1,122 @@
+# instance.json
+
+The instance's name, texts, time zone and links. Save the file as
+`instance.json` in the instance directory; `serve` reads it at start-up, so
+restart it after a change. Details:
+[instance.json](https://docs.openlitfass.org/?page=configuration#instancejson).
+
+<div data-cfg-import></div>
+
+## Name and texts
+
+:::form
+Name* = ___
+Title = ___
+Short name = ___
+Description = [___]:2
+About = [___]:6
+:::
+
+## Address, region and colour
+
+:::form
+Base URL = ___:url
+User-Agent contact = ___
+Time zone = ___
+Language = ___
+Theme colour = ___
+:::
+
+## Links
+
+:::form
+Imprint URL = ___
+Privacy URL = ___
+Submit URL = ___
+Issues URL = ___:url
+Show version = [] show “openLitfass” and the version in the footer
+:::
+
+## Static pages and sitemap
+
+:::form
+Static pages = [] a page per event and a pre-rendered start page
+Sitemap = [] write sitemap.xml and robots.txt
+:::
+
+## Embedding
+
+:::form
+Embed = [] write embed.html, an event list for iframes on other websites
+:::
+
+Filters and the look are chosen by the embedding site in the URL. Details:
+[Embedding the calendar](https://docs.openlitfass.org/?page=embed).
+
+## Merging events from several sources
+
+:::form
+Fuzzy merge = [] also merge events whose titles are worded differently
+:::
+
+When the venue and an aggregator list the same event, openLitfass always
+merges events with the same date, start time and title. With the fuzzy
+merge it also merges differently worded titles at the same date and start
+time, such as "Sweeney Todd" and "Sweeney Todd: Kaisersaal-Spezial". It is
+off by default, because two events that only look alike could be merged.
+Earlier links to a merged-away event keep working. Details:
+[Differently worded titles](https://docs.openlitfass.org/?page=sources#differently-worded-titles).
+
+## Fetching sources
+
+:::form
+Fetch interval = ___:number
+Fetch timeout = ___:number
+Max events per source = ___:number
+Max connections = ___:number
+Max connections per client = ___:number
+HTTP cache = [x] keep responses and fetch only changes
+HTTP cache max MB = ___:number
+Allow private addresses = [] let sources reach loopback, private and link-local addresses
+:::
+
+Turn the HTTP cache off only if a source misbehaves with conditional
+requests. Its size limit, 256 MiB by default, rarely needs changing.
+Details:
+[HTTP cache](https://docs.openlitfass.org/?page=sources#http-cache).
+
+Allow private addresses only if a source is in your own network (an
+intranet calendar, a service in the same Compose project). It applies to
+all sources of the instance: while it is on, a redirect or a link in a
+publisher's feed can reach internal services too. Details:
+[Private and internal addresses](https://docs.openlitfass.org/?page=sources#private-and-internal-addresses).
+
+The limit of events per source rarely needs changing. The connection limit
+only matters for `serve`; behind a reverse proxy, set it at least as high
+as the proxy's connection pool. Details:
+[Limits per source](https://docs.openlitfass.org/?page=sources#limits-per-source),
+[Connection limit](https://docs.openlitfass.org/?page=setup#connection-limit).
+
+## Monitoring
+
+:::form
+Public healthz = [x] answer /healthz on the site's port
+Metrics = [x] serve /metrics on the metrics port
+Detailed status = [x] serve the detailed /healthz on the metrics port
+:::
+
+These only matter for `serve`. The metrics port exists only when
+`OL_METRICS_ADDR` is set on the server; its address is not part of this
+file. Switching off the public `/healthz` leaves the container image's
+health check working, but a reverse proxy or uptime monitor that asks the
+site's port needs another target. Details:
+[Switching endpoints off](https://docs.openlitfass.org/?page=monitoring#switching-endpoints-off).
+
+On the server, an `OL_` environment variable overrides the matching field
+of this file, so one Compose file or CI job can change a setting without
+editing it. Details:
+[precedence](https://docs.openlitfass.org/?page=configuration#precedence).
+
+## Result
+
+<div data-cfg-output></div>
