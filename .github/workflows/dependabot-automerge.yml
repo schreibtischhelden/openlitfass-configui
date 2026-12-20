@@ -21,7 +21,38 @@ jobs:
     steps:
       - id: metadata
         uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
-      - if: steps.metadata.outputs.update-type != 'version-update:semver-major'
+
+      # markdown-pages is pinned by git tag, for which fetch-metadata reports
+      # the new version as a commit SHA and every update as semver-major.
+      # For it, the versions come from the title ("Bump markdown-pages from
+      # v2.1.1 to v2.2.0"): auto-merge only for a newer version with the
+      # same major part. A title that does not match gets no auto-merge.
+      - id: decide
+        shell: bash
+        env:
+          DEPENDENCIES: ${{ steps.metadata.outputs.dependency-names }}
+          UPDATE_TYPE: ${{ steps.metadata.outputs.update-type }}
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          merge=false
+          if [ "$DEPENDENCIES" = markdown-pages ]; then
+            re='[Bb]ump markdown-pages from v?(([0-9]+)\.[0-9]+\.[0-9]+) to v?(([0-9]+)\.[0-9]+\.[0-9]+)( |$)'
+            if [[ $TITLE =~ $re ]]; then
+              from=${BASH_REMATCH[1]} to=${BASH_REMATCH[3]}
+              newest=$(printf '%s\n%s\n' "$from" "$to" | sort -V | tail -n 1)
+              if [ "${BASH_REMATCH[2]}" = "${BASH_REMATCH[4]}" ] && [ "$from" != "$to" ] && [ "$newest" = "$to" ]; then
+                merge=true
+              fi
+              echo "markdown-pages $from -> $to: merge=$merge"
+            else
+              echo "markdown-pages: versions not found in the title, no auto-merge"
+            fi
+          elif [ "$UPDATE_TYPE" != version-update:semver-major ]; then
+            merge=true
+          fi
+          echo "merge=$merge" >> "$GITHUB_OUTPUT"
+
+      - if: steps.decide.outputs.merge == 'true'
         run: gh pr merge --auto --merge "$PR_URL"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
