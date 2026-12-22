@@ -18,6 +18,7 @@ out=tests/sourcetest/out
 rm -rf "$out"
 mkdir -p "$out"
 
+# The parity tests also check the instance.json form (tests/instance).
 # Windows paths for Docker and file:// URLs in Git Bash
 winpath() { (cd "$1" && (pwd -W 2>/dev/null || pwd)); }
 
@@ -30,21 +31,27 @@ if [ -n "${1:-}" ]; then
   fi
   harness="$core/backend/internal/sources/zz_configui_parity_test.go"
   cp tests/sourcetest/parity_test.go "$harness"
-  trap 'rm -f "$harness"' EXIT
+  harness2="$core/backend/internal/settings/zz_configui_instance_test.go"
+  cp tests/instance/parity_test.go "$harness2"
+  trap 'rm -f "$harness" "$harness2"' EXIT
   run="go test -count=1 -run ^TestConfigUIParity\$ ./internal/sources/"
+  run2="go test -count=1 -run ^TestConfigUIInstanceParity\$ ./internal/settings/"
   if command -v go >/dev/null 2>&1; then
     (cd "$core/backend" && CONFIGUI_CASES="$root/tests/sourcetest/cases.json" CONFIGUI_EXPECTED="$root/$out/expected.json" $run)
+    (cd "$core/backend" && CONFIGUI_LIMITS="$root/tests/instance/limits.json" $run2)
   else
     version=$(sed -n 's/^go \([0-9]*\.[0-9]*\).*/\1/p' "$core/backend/go.mod")
     MSYS_NO_PATHCONV=1 docker run --rm \
-      -v "$(winpath "$core/backend"):/core" -v "$(winpath "$root/tests/sourcetest"):/tests" -w /core \
-      -e CONFIGUI_CASES=/tests/cases.json -e CONFIGUI_EXPECTED=/tests/out/expected.json \
-      "golang:$version" $run
+      -v "$(winpath "$core/backend"):/core" -v "$(winpath "$root/tests/sourcetest"):/tests" -v "$(winpath "$root/tests/instance"):/limits" -w /core \
+      -e CONFIGUI_CASES=/tests/cases.json -e CONFIGUI_EXPECTED=/tests/out/expected.json -e CONFIGUI_LIMITS=/limits/limits.json \
+      "golang:$version" sh -c "$run && $run2"
   fi
   { printf 'window.PARITY_CASES = '; cat tests/sourcetest/cases.json; printf ';\n'; } > "$out/cases.js"
   { printf 'window.PARITY_EXPECTED = '; cat "$out/expected.json"; printf ';\n'; } > "$out/expected.js"
   query="?parity=1"
 fi
+
+{ printf 'window.INSTANCE_LIMITS = '; cat tests/instance/limits.json; printf ';\n'; } > "$out/limits.js"
 
 chrome=${CHROME:-}
 if [ -z "$chrome" ]; then

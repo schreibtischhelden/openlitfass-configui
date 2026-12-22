@@ -306,4 +306,52 @@
 		// Assert
 		ok(r.warnings.some((w) => w.includes('OL_AUTH_X') && w.includes('never uses credentials')), JSON.stringify(r.warnings));
 	});
+
+	/* instance.json form: the serve limits (bounds and defaults are the core's,
+	   tests/instance/limits.json is checked against the core by the parity tests) */
+	const CFG = window.OLConfig;
+	const LIMITS = window.INSTANCE_LIMITS || [];
+	const instanceSpec = CFG.specs.instance;
+
+	test('serve limits: the form knows every limit of the core and nothing else', () => {
+		// Arrange
+		const want = LIMITS.map((l) => l.key).sort();
+		// Act
+		const got = CFG.serveLimits.map((l) => l.key).sort();
+		// Assert
+		ok(want.length === 8, 'limits.json has ' + want.length + ' limits');
+		eq(got, want);
+	});
+
+	test('serve limits: bounds and defaults of the form are those of the core', () => {
+		// Arrange
+		const byKey = {};
+		LIMITS.forEach((l) => { byKey[l.key] = l; });
+		// Act and assert
+		CFG.serveLimits.forEach((l) => {
+			const c = byKey[l.key];
+			eq([l.min, l.max, l.def], [c.min, c.max, c.default]);
+		});
+	});
+
+	test('serve limits: validation accepts the bounds and rejects values outside them', () => {
+		// Arrange and act
+		CFG.serveLimits.forEach((l) => {
+			const problems = (v) => instanceSpec.validate({ name: 'x', [l.key]: v }).filter((p) => p.indexOf(l.label) === 0);
+			// Assert
+			eq(problems(l.min), []);
+			eq(problems(l.max), []);
+			ok(problems(l.min - 1).length === 1, l.key + ': ' + (l.min - 1) + ' accepted');
+			ok(problems(l.max + 1).length === 1, l.key + ': ' + (l.max + 1) + ' accepted');
+			ok(problems(1.5).length === 1, l.key + ': 1.5 accepted');
+		});
+	});
+
+	test('log client addresses: truncated, full and off are valid, other values are not', () => {
+		// Arrange
+		const problems = (v) => instanceSpec.validate({ name: 'x', logClientIp: v }).filter((p) => p.indexOf('Log client addresses') === 0);
+		// Act and assert
+		['truncated', 'full', 'off'].forEach((v) => eq(problems(v), []));
+		ok(problems('some').length === 1, 'some accepted');
+	});
 })();
