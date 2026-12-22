@@ -125,14 +125,18 @@ CDN, not directly on the internet. Details:
 Public healthz = [x] answer /healthz on the site's port
 Metrics = [x] serve /metrics on the metrics port
 Detailed status = [x] serve the detailed /healthz on the metrics port
+Log format = {(text -> Text: key=value lines), json -> JSON: one object per line}
+Log level = {debug -> Debug: also details, (info -> Info: progress), warn -> Warn: problems only, error -> Error: failures only}
 :::
 
-These only matter for `serve`. The metrics port exists only when
+The endpoints only matter for `serve`; log format and level apply to
+`fetch`, `build-site` and `serve`. The metrics port exists only when
 `OL_METRICS_ADDR` is set on the server; its address is not part of this
 file. Switching off the public `/healthz` leaves the container image's
 health check working, but a reverse proxy or uptime monitor that asks the
 site's port needs another target. Details:
-[Switching endpoints off](https://docs.openlitfass.org/?page=monitoring#switching-endpoints-off).
+[Switching endpoints off](https://docs.openlitfass.org/?page=monitoring#switching-endpoints-off),
+[Logs](https://docs.openlitfass.org/?page=monitoring#logs).
 
 On the server, an `OL_` environment variable overrides the matching field
 of this file, so one Compose file or CI job can change a setting without

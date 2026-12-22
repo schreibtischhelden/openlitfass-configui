@@ -859,6 +859,9 @@
 		{ name: 'max_header_bytes', key: 'maxHeaderBytes', label: 'Max header bytes', env: 'OL_MAX_HEADER_BYTES', min: 1024, max: 16777216, def: 65536, what: 'Size limit of the request line and headers in bytes.' },
 	];
 	const LOG_CLIENT_IP = ['truncated', 'full', 'off'];
+	const LOG_FORMATS = ['text', 'json'];
+	const LOG_LEVELS = ['debug', 'info', 'warn', 'error'];
+	window.OLConfig.logChoices = { logFormat: LOG_FORMATS, logLevel: LOG_LEVELS };
 	window.OLConfig.serveLimits = SERVE_LIMITS;
 
 	INSTANCE.push(...SERVE_LIMITS.map((l) => ({
@@ -867,6 +870,12 @@
 	})), {
 		name: 'log_client_addresses', key: 'logClientIp',
 		hint: 'How serve writes client addresses to its log: truncated (the network, IPv4 /24 or IPv6 /48; the default and then left out of the file), full, or off (the log line gives only the count). Can be overridden on the server with OL_LOG_CLIENT_IP.',
+	}, {
+		name: 'log_format', key: 'logFormat',
+		hint: 'How fetch, build-site and serve write their log to stderr: text (key=value lines; the default and then left out of the file) or json (one JSON object per line, for a log collector). Can be overridden on the server with OL_LOG_FORMAT.',
+	}, {
+		name: 'log_level', key: 'logLevel',
+		hint: 'The least important lines that are logged: debug (also details such as page counts), info (progress; the default and then left out of the file), warn (likely misconfiguration, ignored or cut input) or error (failed sources, runs and builds, broken files). Can be overridden on the server with OL_LOG_LEVEL.',
 	});
 
 	SPECS.instance = {
@@ -893,11 +902,16 @@
 			// the core falls back to baseUrl, so the default is not written
 			if (obj.userAgentContact === obj.baseUrl) delete obj.userAgentContact;
 			if (obj.logClientIp === 'truncated') delete obj.logClientIp;
+			if (obj.logFormat === 'text') delete obj.logFormat;
+			if (obj.logLevel === 'info') delete obj.logLevel;
 			return obj;
 		},
 		load: (ctx, obj) => {
 			writeObject(ctx.main, INSTANCE, obj);
 			if (!obj.logClientIp) setValue(ctx.main, 'log_client_addresses', 'truncated');
+			// the core takes these in any case and with spaces; the selects want them plain
+			setValue(ctx.main, 'log_format', typeof obj.logFormat === 'string' ? obj.logFormat.trim().toLowerCase() : 'text');
+			setValue(ctx.main, 'log_level', typeof obj.logLevel === 'string' ? obj.logLevel.trim().toLowerCase() : 'info');
 			if (!ctx.auto) return;
 			const contact = typeof obj.userAgentContact === 'string' ? obj.userAgentContact : '';
 			if (contact && contact !== obj.baseUrl) ctx.auto.keep();
@@ -929,6 +943,8 @@
 				if (v !== undefined && !(Number.isInteger(v) && v >= l.min && v <= l.max)) p.push(l.label + ' must be a whole number from ' + l.min + ' to ' + l.max + '.');
 			});
 			if (obj.logClientIp !== undefined && LOG_CLIENT_IP.indexOf(obj.logClientIp) < 0) p.push('Log client addresses must be truncated, full or off.');
+			if (obj.logFormat !== undefined && LOG_FORMATS.indexOf(String(obj.logFormat).trim().toLowerCase()) < 0) p.push('Log format must be text or json.');
+			if (obj.logLevel !== undefined && LOG_LEVELS.indexOf(String(obj.logLevel).trim().toLowerCase()) < 0) p.push('Log level must be debug, info, warn or error.');
 			if (obj.userAgentContact && !/^(https?:\/\/|mailto:)[^\s()]+$/i.test(obj.userAgentContact)) p.push('User-Agent contact must be a URL (https://…) or a mailto: address, without spaces or brackets.');
 			return p;
 		},
