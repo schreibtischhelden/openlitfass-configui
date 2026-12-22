@@ -2552,6 +2552,29 @@
 		return out;
 	}
 
+	/* The core compiles the regexes of the mapping, the price rule and the
+	   filter rules before it reads an item (core #227), and a regex that is
+	   invalid in Go fails the source, even if no item reaches it. */
+	function checkRegexes(cfg) {
+		const bad = (where, src) => {
+			if (!src) return;
+			const rx = goRegexp(String(src));
+			if (rx.error && rx.error.kind === 'go') throw new SourceError(where + ': ' + rx.error.message);
+		};
+		const m = cfg.mapping || {};
+		Object.keys(m).forEach((field) => {
+			const rule = m[field];
+			if (!rule || typeof rule !== 'object') return;
+			bad('mapping ' + field + ': regex', rule.regex);
+			if (field === 'price') {
+				['amountRegex', 'advanceRegex', 'doorRegex'].forEach((k) => bad('mapping price: ' + k, rule[k]));
+			}
+		});
+		['include', 'exclude', 'categoryRules'].forEach((kind) => {
+			(Array.isArray(cfg[kind]) ? cfg[kind] : []).forEach((r) => bad(kind + ' “' + (r && r.regex) + '”', r && r.regex));
+		});
+	}
+
 	/* Runs cfg (a source file's content) against sample. opts: tz (IANA
 	   zone, default Europe/Berlin), now (ms), presets ({ name: preset }),
 	   window ({ from, to } in ms: drop iCal dates outside, as the core does;
@@ -2579,6 +2602,7 @@
 			}
 			const type = cfg.type || '';
 			result.type = type;
+			checkRegexes(cfg);
 			if (cfg.authEnv) {
 				result.warnings.push('The core fetches this source with the credentials from ' + cfg.authEnv + '; the test mode never fetches and never uses credentials. Paste a sample you fetched yourself with the publisher’s login.');
 			}

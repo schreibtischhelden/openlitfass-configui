@@ -175,11 +175,24 @@
 		eq(r.rows.map((x) => x.dropped), ['in the past', '', 'after daysAhead (2031-03-11)']);
 	});
 
+	test('run: a regex that is invalid in Go fails the source, like the core (core #227)', () => {
+		// Arrange
+		const bad = [
+			{ type: 'json', mapping: { title: { path: 't', regex: 'a(?=b)' } } },
+			{ type: 'json', mapping: { title: { path: 't' }, price: { doorPath: 'p', doorRegex: '(' } } },
+			{ type: 'json', mapping: { title: { path: 't' } }, include: [{ field: 'title', regex: '[' }] },
+		];
+		// Act and assert: also when no item reaches the rule
+		bad.forEach((cfg) => {
+			const r = ST.run(cfg, '[]', { now: Date.UTC(2031, 0, 1) });
+			ok(r.error !== '', JSON.stringify(cfg) + ' gave no error');
+		});
+	});
+
 	test('run: notes for values the mapping can’t read', () => {
-		const cfg = { type: 'json', mapping: { title: { path: 't', regex: 'a(?=b)' }, start: { path: 'd', format: '2.1.2006' } } };
+		const cfg = { type: 'json', mapping: { title: { path: 't', regex: 'x' }, start: { path: 'd', format: '2.1.2006' } } };
 		const r = ST.run(cfg, '[{"t":"x","d":"morgen"}]', { now: Date.UTC(2031, 0, 1) });
 		eq(r.rows[0].event.title, 'x');
-		ok(r.rows[0].notes.some((n) => /^title: the regex is invalid in Go/.test(n)), 'regex note');
 		ok(r.rows[0].notes.some((n) => /^start: “morgen” matches none of the formats “2.1.2006”/.test(n)), 'format note');
 	});
 
