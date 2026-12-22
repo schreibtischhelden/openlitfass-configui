@@ -845,6 +845,30 @@
 		{ name: 'detailed_status', key: 'detailedStatus', type: 'boolon', hint: 'The detailed /healthz (last fetch, errors, failed sources) on the metrics port, which exists only when OL_METRICS_ADDR is set on the server. With metrics off as well, serve does not open that port. On by default and then left out of the file. Can be overridden on the server with OL_DETAILED_STATUS.' },
 	];
 
+	/* The limits of serve's site port (core settings, openlitfass#226). The
+	   bounds are the core's: tests/instance/limits.json is checked against
+	   the core in the parity tests. */
+	const SERVE_LIMITS = [
+		{ name: 'header_timeout_seconds', key: 'headerTimeoutSeconds', label: 'Header timeout', env: 'OL_HEADER_TIMEOUT', min: 1, max: 86400, def: 10, what: 'Seconds a client has to send the request line and headers.' },
+		{ name: 'body_timeout_seconds', key: 'bodyTimeoutSeconds', label: 'Body timeout', env: 'OL_BODY_TIMEOUT', min: 1, max: 86400, def: 10, what: 'Seconds a client has to deliver a request body. The site takes no uploads, so this only ends requests that announce a body and do not send it.' },
+		{ name: 'idle_timeout_seconds', key: 'idleTimeoutSeconds', label: 'Idle timeout', env: 'OL_IDLE_TIMEOUT', min: 1, max: 86400, def: 180, what: 'Seconds a keep-alive connection may wait for its next request. Keep it above the idle timeout of your reverse proxy (usually 60 to 120 seconds).' },
+		{ name: 'stall_timeout_seconds', key: 'stallTimeoutSeconds', label: 'Stall timeout', env: 'OL_STALL_TIMEOUT', min: 1, max: 86400, def: 30, what: 'Seconds one write to a client may take; a client that stops reading is cut off after this time.' },
+		{ name: 'crowded_stall_timeout_seconds', key: 'crowdedStallTimeoutSeconds', label: 'Crowded stall timeout', env: 'OL_CROWDED_STALL_TIMEOUT', min: 1, max: 86400, def: 5, what: 'The stall timeout in seconds while the site’s port is crowded, so slots held by clients that do not read are free again sooner.' },
+		{ name: 'min_rate_grace_seconds', key: 'minRateGraceSeconds', label: 'Minimum rate grace', env: 'OL_MIN_RATE_GRACE', min: 1, max: 86400, def: 60, what: 'Seconds before the minimum rate applies to a response.' },
+		{ name: 'min_rate_bytes_per_second', key: 'minRateBytesPerSecond', label: 'Minimum rate', env: 'OL_MIN_RATE', min: 1, max: 1073741824, def: 8192, what: 'Bytes per second a response must average after the grace period; a slower client loses its download.' },
+		{ name: 'max_header_bytes', key: 'maxHeaderBytes', label: 'Max header bytes', env: 'OL_MAX_HEADER_BYTES', min: 1024, max: 16777216, def: 65536, what: 'Size limit of the request line and headers in bytes.' },
+	];
+	const LOG_CLIENT_IP = ['truncated', 'full', 'off'];
+	window.OLConfig.serveLimits = SERVE_LIMITS;
+
+	INSTANCE.push(...SERVE_LIMITS.map((l) => ({
+		name: l.name, key: l.key, type: 'int', attrs: { min: String(l.min), max: String(l.max) }, placeholder: String(l.def),
+		hint: l.what + ' Only matters for serve. Empty: the default, ' + l.def + '. Can be overridden on the server with ' + l.env + '.',
+	})), {
+		name: 'log_client_addresses', key: 'logClientIp',
+		hint: 'How serve writes client addresses to its log: truncated (the network, IPv4 /24 or IPv6 /48; the default and then left out of the file), full, or off (the log line gives only the count). Can be overridden on the server with OL_LOG_CLIENT_IP.',
+	});
+
 	SPECS.instance = {
 		file: 'instance.json',
 		keys: () => topKeys(INSTANCE),
@@ -868,10 +892,12 @@
 			const obj = readObject(ctx.main, INSTANCE);
 			// the core falls back to baseUrl, so the default is not written
 			if (obj.userAgentContact === obj.baseUrl) delete obj.userAgentContact;
+			if (obj.logClientIp === 'truncated') delete obj.logClientIp;
 			return obj;
 		},
 		load: (ctx, obj) => {
 			writeObject(ctx.main, INSTANCE, obj);
+			if (!obj.logClientIp) setValue(ctx.main, 'log_client_addresses', 'truncated');
 			if (!ctx.auto) return;
 			const contact = typeof obj.userAgentContact === 'string' ? obj.userAgentContact : '';
 			if (contact && contact !== obj.baseUrl) ctx.auto.keep();
@@ -898,6 +924,11 @@
 			if (obj.maxConnections !== undefined && !(obj.maxConnections >= 1)) p.push('Max connections must be a whole number of at least 1.');
 			if (obj.maxConnectionsPerClient !== undefined && !(obj.maxConnectionsPerClient >= 0)) p.push('Max connections per client must be a whole number of 0 or more.');
 			if (obj.httpCacheMaxMB !== undefined && !(obj.httpCacheMaxMB >= 1)) p.push('HTTP cache size limit must be a whole number of at least 1 MiB.');
+			SERVE_LIMITS.forEach((l) => {
+				const v = obj[l.key];
+				if (v !== undefined && !(Number.isInteger(v) && v >= l.min && v <= l.max)) p.push(l.label + ' must be a whole number from ' + l.min + ' to ' + l.max + '.');
+			});
+			if (obj.logClientIp !== undefined && LOG_CLIENT_IP.indexOf(obj.logClientIp) < 0) p.push('Log client addresses must be truncated, full or off.');
 			if (obj.userAgentContact && !/^(https?:\/\/|mailto:)[^\s()]+$/i.test(obj.userAgentContact)) p.push('User-Agent contact must be a URL (https://…) or a mailto: address, without spaces or brackets.');
 			return p;
 		},

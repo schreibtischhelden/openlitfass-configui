@@ -97,6 +97,28 @@ as the proxy's connection pool. Details:
 [Limits per source](https://docs.openlitfass.org/?page=sources#limits-per-source),
 [Connection limit](https://docs.openlitfass.org/?page=setup#connection-limit).
 
+## Serving
+
+:::form
+Header timeout seconds = ___:number
+Body timeout seconds = ___:number
+Idle timeout seconds = ___:number
+Stall timeout seconds = ___:number
+Crowded stall timeout seconds = ___:number
+Min rate grace seconds = ___:number
+Min rate bytes per second = ___:number
+Max header bytes = ___:number
+Log client addresses = {(truncated -> Truncated: the network only (IPv4 /24 or IPv6 /48)), full -> Full addresses, off -> Off: only the count}
+:::
+
+These limits only matter for `serve`; the defaults suit most instances. They
+bound how long a connection may take for each part of a request and
+response, so that slow or silent clients free their place in the
+connection limit above. `serve` is meant to run behind a reverse proxy or
+CDN, not directly on the internet. Details:
+[Limits of serve](https://docs.openlitfass.org/?page=configuration#limits-of-serve),
+[Run behind a reverse proxy](https://docs.openlitfass.org/?page=setup#run-behind-a-reverse-proxy).
+
 ## Monitoring
 
 :::form
