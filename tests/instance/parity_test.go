@@ -5,8 +5,8 @@ package settings_test
 // this file into backend/internal/settings/ of an openlitfass checkout and
 // runs it there: for every limit in $CONFIGUI_LIMITS it checks that the core
 // accepts the field name, accepts the bounds, rejects values just outside
-// them and uses the default the form shows; and that logClientIp takes
-// exactly the values the form offers.
+// them and uses the default the form shows; and that logClientIp, logFormat
+// and logLevel take exactly the values the form offers, with its defaults.
 
 import (
 	"bytes"
@@ -124,4 +124,28 @@ func TestConfigUIInstanceParity(t *testing.T) {
 			t.Errorf("default %q, the form says truncated", def.LogClientIP.Value)
 		}
 	})
+	for _, c := range []struct {
+		key, def string
+		values   []string
+		get      func(settings.Settings) string
+	}{
+		{"logFormat", "text", []string{"text", "json"}, func(s settings.Settings) string { return s.LogFormat.Value }},
+		{"logLevel", "info", []string{"debug", "info", "warn", "error"}, func(s settings.Settings) string { return s.LogLevel.Value }},
+	} {
+		t.Run(c.key, func(t *testing.T) {
+			clearConfigUIEnv(t)
+			for _, v := range c.values {
+				s, err := resolveFile(t, fmt.Sprintf(`{"%s": %q}`, c.key, v))
+				if err != nil || c.get(s) != v {
+					t.Errorf("%s: %v, resolves to %q", v, err, c.get(s))
+				}
+			}
+			if _, err := resolveFile(t, fmt.Sprintf(`{"%s": "bogus"}`, c.key)); err == nil || !strings.Contains(err.Error(), c.key) {
+				t.Errorf("bogus: error = %v, want one naming %s", err, c.key)
+			}
+			if def, _ := resolveFile(t, "{}"); c.get(def) != c.def {
+				t.Errorf("default %q, the form says %s", c.get(def), c.def)
+			}
+		})
+	}
 }

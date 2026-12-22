@@ -354,4 +354,20 @@
 		['truncated', 'full', 'off'].forEach((v) => eq(problems(v), []));
 		ok(problems('some').length === 1, 'some accepted');
 	});
+
+	/* The values are those tests/instance/parity_test.go checks against the core. */
+	[
+		['logFormat', 'Log format', ['text', 'json']],
+		['logLevel', 'Log level', ['debug', 'info', 'warn', 'error']],
+	].forEach(([key, label, values]) => {
+		test(label.toLowerCase() + ': the form offers the values of the core and validates them', () => {
+			// Arrange
+			const problems = (v) => instanceSpec.validate({ name: 'x', [key]: v }).filter((p) => p.indexOf(label + ' ') === 0);
+			// Act and assert
+			eq(CFG.logChoices[key], values);
+			values.forEach((v) => eq(problems(v), []));
+			ok(problems('loud').length === 1, 'loud accepted');
+			eq(problems(' ' + values[1].toUpperCase()), []);
+		});
+	});
 })();
