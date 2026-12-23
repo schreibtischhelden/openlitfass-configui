@@ -319,7 +319,7 @@
 		// Act
 		const got = CFG.serveLimits.map((l) => l.key).sort();
 		// Assert
-		ok(want.length === 8, 'limits.json has ' + want.length + ' limits');
+		ok(want.length === 9, 'limits.json has ' + want.length + ' limits');
 		eq(got, want);
 	});
 

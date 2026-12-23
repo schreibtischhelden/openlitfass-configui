@@ -845,7 +845,8 @@
 		{ name: 'detailed_status', key: 'detailedStatus', type: 'boolon', hint: 'The detailed /healthz (last fetch, errors, failed sources) on the metrics port, which exists only when OL_METRICS_ADDR is set on the server. With metrics off as well, serve does not open that port. On by default and then left out of the file. Can be overridden on the server with OL_DETAILED_STATUS.' },
 	];
 
-	/* The limits of serve's site port (core settings, openlitfass#226). The
+	/* The limits of serve's site port and its shutdown delay (core settings,
+	   openlitfass#226, #343). The
 	   bounds are the core's: tests/instance/limits.json is checked against
 	   the core in the parity tests. */
 	const SERVE_LIMITS = [
@@ -857,6 +858,7 @@
 		{ name: 'min_rate_grace_seconds', key: 'minRateGraceSeconds', label: 'Minimum rate grace', env: 'OL_MIN_RATE_GRACE', min: 1, max: 86400, def: 60, what: 'Seconds before the minimum rate applies to a response.' },
 		{ name: 'min_rate_bytes_per_second', key: 'minRateBytesPerSecond', label: 'Minimum rate', env: 'OL_MIN_RATE', min: 1, max: 1073741824, def: 8192, what: 'Bytes per second a response must average after the grace period; a slower client loses its download.' },
 		{ name: 'max_header_bytes', key: 'maxHeaderBytes', label: 'Max header bytes', env: 'OL_MAX_HEADER_BYTES', min: 1024, max: 16777216, def: 65536, what: 'Size limit of the request line and headers in bytes.' },
+		{ name: 'shutdown_delay_seconds', key: 'shutdownDelaySeconds', label: 'Shutdown delay', env: 'OL_SHUTDOWN_DELAY', min: 0, max: 60, def: 0, what: 'Seconds the site keeps serving after a stop signal while /healthz already answers 503, so that a load balancer can take serve out first. About the probe interval times the failure threshold plus one or two seconds; the delay and up to 8 seconds for open requests must fit into the stop timeout of the container (docker stop: 10 seconds).' },
 	];
 	const LOG_CLIENT_IP = ['truncated', 'full', 'off'];
 	const LOG_FORMATS = ['text', 'json'];

@@ -50,6 +50,9 @@ func clearConfigUIEnv(t *testing.T) {
 
 func effective(s settings.Settings, key string) int {
 	l := s.Serve()
+	if key == "shutdownDelaySeconds" {
+		return int(s.ShutdownDelay.Value / time.Second)
+	}
 	switch key {
 	case "headerTimeoutSeconds":
 		return int(l.HeaderTimeout / time.Second)
