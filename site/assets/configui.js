@@ -60,6 +60,16 @@
 			.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 	}
 
+	/* one name per line, because source categories may contain commas; the
+	   line "" stands for the empty name */
+	function splitLines(text) {
+		return String(text).split('\n').map((line) => line.trim()).filter(Boolean).map((line) => (line === '""' ? '' : line));
+	}
+
+	function joinLines(list) {
+		return list.map((name) => (name === '' ? '""' : name)).join('\n');
+	}
+
 	function isEmpty(value) {
 		return value === undefined || value === null || value === ''
 			|| (Array.isArray(value) && !value.length)
@@ -131,9 +141,16 @@
 		}
 	}
 
+	/* the value as typed, for keys where surrounding spaces matter */
+	function getRawValue(root, name) {
+		const f = field(root, name);
+		return f ? f.value : undefined;
+	}
+
 	/* A field descriptor maps one form field to a JSON key:
 	     { name, key, type, hint, placeholder, attrs, datalist }
-	   type: text (default), int, number, list (comma-separated), icon,
+	   type: text (default), raw (not trimmed), int, number,
+	   list (comma-separated), lines (one per line), icon,
 	   bool (single checkbox), boolon (single checkbox for a key that defaults
 	   to true: written only as false), choices (checkbox group -> array),
 	   flags (checkbox group -> one Boolean per option), meta (not in JSON). */
@@ -142,13 +159,14 @@
 		const obj = {};
 		descs.forEach((d) => {
 			if (d.type === 'meta') return;
-			const raw = getValue(root, d.name);
+			const raw = d.type === 'raw' ? getRawValue(root, d.name) : getValue(root, d.name);
 			if (raw === undefined) return;
 			let value;
 			switch (d.type) {
 				case 'int': value = raw === '' ? undefined : parseInt(raw, 10); break;
 				case 'number': value = raw === '' ? undefined : Number(raw); break;
 				case 'list': value = splitList(raw); break;
+				case 'lines': value = splitLines(raw); break;
 				case 'intlist': value = splitList(raw).map((n) => parseInt(n, 10)).filter((n) => !isNaN(n)); break;
 				case 'icon': value = parseIcon(raw).paths; break;
 				case 'bool': value = raw.length ? true : undefined; break;
@@ -176,6 +194,7 @@
 			switch (d.type) {
 				case 'list':
 				case 'intlist': setValue(root, d.name, Array.isArray(value) ? value.join(', ') : value); break;
+				case 'lines': setValue(root, d.name, Array.isArray(value) ? joinLines(value) : value); break;
 				case 'icon': setValue(root, d.name, Array.isArray(value) ? value.join('\n') : value); break;
 				case 'bool': setValue(root, d.name, value === true ? fields(root, d.name).map((c) => c.value) : []); break;
 				case 'boolon': setValue(root, d.name, value === false ? [] : fields(root, d.name).map((c) => c.value)); break;
@@ -958,6 +977,7 @@
 		{ name: 'category_name', key: 'name', placeholder: 'Kultur', hint: 'As it appears in events and in the filter.' },
 		{ name: 'icon', key: 'icon', type: 'icon', placeholder: '<svg …>…</svg>  or  M12 21a9 9 0 0 1 0 -18…', hint: 'SVG path data, one path per line, drawn in a 24 × 24 box. Or paste a whole <svg>.' },
 		{ name: 'group', key: 'group', datalist: 'cfg-categories', hint: 'Optional: another category this one belongs to (one level deep).' },
+		{ name: 'family-friendly', key: 'familyFriendly', type: 'bool', hint: 'Every event that has this category is marked as family-friendly.' },
 	];
 	const CATEGORIES_TOP = [
 		{ name: 'fallback_category', key: 'fallback', datalist: 'cfg-categories', placeholder: 'Unkategorisiert', hint: 'For events without a category. Must be one of the categories above.' },
@@ -972,6 +992,7 @@
 				{ label: 'Icon', render: (c) => iconPreview(c.icon) },
 				{ label: 'Name', render: (c) => c.name },
 				{ label: 'Group', render: (c) => c.group || '' },
+				{ label: 'Family-friendly', render: (c) => (c.familyFriendly ? 'yes' : '') },
 			];
 			if (WS.active()) columns.push({ label: 'Used in', render: (c) => usedIn(WS.categoryRefs(), c.name) });
 			ctx.list = listEditor(ctx, {
@@ -1311,10 +1332,13 @@
 		{ name: 'date', key: 'date', hint: 'Required for a single event; leave it empty for a recurring one.' },
 		{ name: 'start_time', key: 'startTime', hint: 'Without a start time the event is all-day.' },
 		{ name: 'end_time', key: 'endTime' },
-		{ name: 'category', key: 'category', datalist: 'cfg-instance-categories', placeholder: 'Markt', hint: 'One of the instance’s categories.' },
+		{ name: 'category', key: 'category', datalist: 'cfg-instance-categories', placeholder: 'Markt', hint: 'The main category: one of the instance’s categories.' },
+		{ name: 'further_categories', key: 'categories', type: 'lines', placeholder: 'Kultur', hint: 'Optional: further categories of the instance, one per line.' },
 		{ name: 'description', key: 'description', placeholder: 'Trödel, Bücher und Kuchen.' },
 		{ name: 'location_name', key: 'location.name', placeholder: 'Antonplatz' },
 		{ name: 'location_address', key: 'location.address', placeholder: 'Antonplatz, 13086 Berlin' },
+		{ name: 'location_latitude', key: 'location.lat', type: 'number', placeholder: '52.553', attrs: { step: 'any', min: '-90', max: '90' } },
+		{ name: 'location_longitude', key: 'location.lng', type: 'number', placeholder: '13.462', attrs: { step: 'any', min: '-180', max: '180' }, hint: 'Optional: coordinates of the venue, both or neither. They are used by area filters and shown on a map.' },
 		{ name: 'organizer', key: 'organizer', placeholder: 'Kiezinitiative' },
 		{ name: 'link', key: 'url', placeholder: 'https://example.org/flohmarkt' },
 		{ name: 'image', key: 'image', placeholder: 'https://example.org/img/flohmarkt.jpg', hint: 'Optional: https URL of an image at its source. It is linked, not copied; visitors load it after a click or as they have set it.' },
@@ -1326,13 +1350,22 @@
 		{ name: 'additional_dates', key: 'repeat.dates', type: 'list', placeholder: '2027-05-06, 12-25, easter+1', hint: 'Comma-separated extra days, also without weekdays.' },
 		{ name: 'except', key: 'repeat.except', type: 'list', placeholder: 'feiertage, 12-24, 12-31', hint: 'Comma-separated days without the event; day lists from holidays.json work too.' },
 		{ name: 'days_ahead', key: 'repeat.daysAhead', type: 'int', placeholder: '60', attrs: { min: '1' }, hint: 'How far ahead occurrences are generated. Default: 60.' },
-		{ name: 'price', type: 'meta' },
-		{ name: 'amount_in_euros', type: 'meta', attrs: { step: '0.01', min: '0' }, hint: 'A price without a kind, shown as “12 €”. Leave it empty when you give advance or door prices.' },
-		{ name: 'advance_in_euros', type: 'meta', attrs: { step: '0.01', min: '0' }, hint: 'Advance-sale price (Vorverkauf), shown as “VVK 11,34 €”.' },
-		{ name: 'door_in_euros', type: 'meta', attrs: { step: '0.01', min: '0' }, hint: 'Box-office price (Abendkasse), shown as “AK 15 €”.' },
+		{ name: 'price', type: 'meta', fills: ['price.free'] },
+		{ name: 'amount_in_euros', type: 'meta', fills: ['price.amount'], attrs: { step: '0.01', min: '0' }, hint: 'A price without a kind, shown as “12 €”. Leave it empty when you give advance or door prices.' },
+		{ name: 'advance_in_euros', type: 'meta', fills: ['price.advance'], attrs: { step: '0.01', min: '0' }, hint: 'Advance-sale price (Vorverkauf), shown as “VVK 11,34 €”.' },
+		{ name: 'door_in_euros', type: 'meta', fills: ['price.door'], attrs: { step: '0.01', min: '0' }, hint: 'Box-office price (Abendkasse), shown as “AK 15 €”.' },
 	];
 	const DAY_LIST_NAME = /^[a-zäöüß][\wäöüß-]*$/i;
-	const INBOX_ORDER = ['title', 'date', 'startTime', 'endTime', 'category', 'description', 'location', 'organizer', 'url', 'image', 'price', 'ticketRequired', 'registrationRequired', 'familyFriendly', 'cancelled', 'postponed', 'soldOut', 'place', 'repeat'];
+	const INBOX_ORDER = ['title', 'date', 'startTime', 'endTime', 'category', 'categories', 'description', 'location', 'organizer', 'url', 'image', 'price', 'ticketRequired', 'registrationRequired', 'familyFriendly', 'cancelled', 'postponed', 'soldOut', 'place', 'repeat'];
+
+	/* the venue's coordinates: both or neither, within the range of the globe */
+	function coordinateProblems(location) {
+		const { lat, lng } = location || {};
+		if (lat === undefined && lng === undefined) return [];
+		if (lat === undefined || lng === undefined) return ['Location: give both latitude and longitude, or neither.'];
+		if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return ['Location: latitude must be between -90 and 90, longitude between -180 and 180.'];
+		return [];
+	}
 
 	function fileStem(name) {
 		return String(name || '').replace(/\.json$/i, '');
@@ -1410,6 +1443,7 @@
 			if (obj.date && !RE.date.test(obj.date)) p.push('The date must be YYYY-MM-DD.');
 			['startTime', 'endTime'].forEach((key) => { if (obj[key] && !RE.time.test(obj[key])) p.push(key + ' must be HH:MM.'); });
 			if (obj.endTime && !obj.startTime) p.push('An end time needs a start time.');
+			p.push(...coordinateProblems(obj.location));
 			if (obj.price && obj.price.free === false && getValue(ctx.main, 'price') === 'paid') {
 				const pr = obj.price;
 				const labelled = pr.advance !== undefined || pr.door !== undefined;
@@ -1433,9 +1467,9 @@
 				});
 				if (!r.weekdays && !r.dates) p.push('A recurring event needs weekdays or additional dates.');
 			}
-			return p.concat(refProblems(
-				obj.category ? [{ where: 'Category', value: obj.category }] : [],
-				obj.place ? [{ where: 'Place', value: obj.place }] : []));
+			const catRefs = obj.category ? [{ where: 'Category', value: obj.category }] : [];
+			(obj.categories || []).forEach((name) => catRefs.push({ where: 'Further categories', value: name }));
+			return p.concat(refProblems(catRefs, obj.place ? [{ where: 'Place', value: obj.place }] : []));
 		},
 	};
 
@@ -1469,7 +1503,14 @@
 	const SOURCE_FILTERS = [
 		{ name: 'days_ahead', key: 'daysAhead', type: 'int', attrs: { min: '1' }, placeholder: '60', hint: 'Keep only events up to N days ahead. wcs: request window (default 30); ical: recurrences are expanded this far (default 180).' },
 		{ name: 'place', key: 'place', datalist: 'cfg-instance-places', placeholder: 'brotfabrik', hint: 'Link every event to this place of places.json (id or ref); for sources with a single venue.' },
-		{ name: 'allowed_categories', key: 'categories', type: 'list', datalist: 'cfg-instance-categories', placeholder: 'Kultur, Markt', hint: 'Comma-separated allowlist, applied after the category map. Empty: keep all.' },
+		{ name: 'category_separator', key: 'categorySeparator', type: 'raw', placeholder: ', ', attrs: { spellcheck: 'false', autocomplete: 'off' }, hint: 'Splits the source’s category value into several, e.g. “, ” (spaces count). Empty: one category per event.' },
+		{ name: 'deny_categories', key: 'categoryFilter.deny', type: 'lines', placeholder: 'Ausstellung', hint: 'One category of the source per line. Events with one of them are dropped, unless they also have an allowed one. Matched case-insensitively.' },
+		{ name: 'deny_events_without_a_category', type: 'meta', hint: 'Drops events for which the source gives no category, unless allowed.' },
+		{ name: 'allow_categories', key: 'categoryFilter.allow', type: 'lines', placeholder: 'Führungen', hint: 'Takes an event back that “Deny” would drop. One per line.' },
+		{ name: 'include_categories', key: 'categoryFilter.include', type: 'lines', hint: 'Of an event’s categories, only these are kept (it is not dropped). One per line; empty: keep all.' },
+		{ name: 'exclude_categories', key: 'categoryFilter.exclude', type: 'lines', placeholder: 'Kinder', hint: 'These categories are removed from the event (it is not dropped). One per line.' },
+		{ name: 'family-friendly_categories', type: 'meta', fills: ['categoryAttributes.*.familyFriendly'], placeholder: 'Kinder', hint: 'Events that have one of these categories of the source are marked as family-friendly. One per line.' },
+		{ name: 'timeout_seconds', key: 'timeoutSeconds', type: 'int', attrs: { min: '1', max: '180' }, placeholder: '20', hint: 'Time limit for fetching this source, for pages that render slowly. Empty: the default, 20; at most 180.' },
 		{ name: 'area_latitude', key: 'area.lat', type: 'number', placeholder: '52.553', attrs: { step: 'any', min: '-90', max: '90' } },
 		{ name: 'area_longitude', key: 'area.lng', type: 'number', placeholder: '13.462', attrs: { step: 'any', min: '-180', max: '180' } },
 		{ name: 'area_radius_km', key: 'area.radiusKm', type: 'number', placeholder: '2', attrs: { step: 'any', min: '0' }, hint: 'Keep only events within this radius around the point. An event counts with its own coordinates, else with those of its place in places.json; events without coordinates are dropped. Applied by the fetch run, not by the test below.' },
@@ -1545,7 +1586,59 @@
 		{ name: 'field', key: 'field' },
 		{ name: 'pattern', key: 'regex', placeholder: '(?i)weißensee|1308[68]', hint: 'Go syntax; (?i) makes it case-insensitive.' },
 	];
-	const SOURCE_ORDER = ['name', 'label', 'homepage', 'priority', 'preset', 'params', 'type', 'url', 'disabled', 'ignoreRobots', 'ignoreTdm', 'ignoreNoindex', 'permission', 'authEnv', 'itemsPath', 'nextPath', 'maxPages', 'itemSelector', 'sectionSelector', 'extract', 'mapping', 'daysAhead', 'categories', 'include', 'exclude', 'area', 'wcsTypeIds', 'organizer', 'locationDefault', 'icalUTCAs', 'categoryMap', 'categoryRules', 'familyFriendly', 'place', 'images'];
+	const SOURCE_ORDER = ['name', 'label', 'homepage', 'priority', 'preset', 'params', 'type', 'url', 'disabled', 'ignoreRobots', 'ignoreTdm', 'ignoreNoindex', 'permission', 'authEnv', 'itemsPath', 'nextPath', 'maxPages', 'itemSelector', 'sectionSelector', 'extract', 'mapping', 'daysAhead', 'categories', 'categorySeparator', 'categoryFilter', 'categoryAttributes', 'timeoutSeconds', 'include', 'exclude', 'area', 'wcsTypeIds', 'organizer', 'locationDefault', 'icalUTCAs', 'categoryMap', 'categoryRules', 'familyFriendly', 'place', 'images'];
+
+	/* "categories" is deprecated in favour of categoryFilter; its field is only
+	   shown for a file that has the key, so that the values stay editable */
+	const DEPRECATED = [
+		{ name: 'allowed_categories', key: 'categories', type: 'list', datalist: 'cfg-instance-categories', hint: 'Deprecated: the core logs a warning. Use the category filter above instead. Comma-separated allowlist, applied after the category map.' },
+	];
+
+	/* source categories that categoryAttributes marks as family-friendly */
+	function familyFriendlyNames(attributes) {
+		return Object.keys(attributes || {}).filter((name) => (attributes[name] || {}).familyFriendly);
+	}
+
+	/* categoryAttributes with familyFriendly set for exactly the given names;
+	   other entries of the loaded file are kept */
+	function categoryAttributes(loaded, names) {
+		const out = {};
+		Object.keys(loaded).forEach((name) => {
+			const attrs = Object.assign({}, loaded[name]);
+			if (attrs.familyFriendly && names.indexOf(name) < 0) {
+				delete attrs.familyFriendly;
+				if (!Object.keys(attrs).length) return;
+			}
+			out[name] = attrs;
+		});
+		names.forEach((name) => { out[name] = Object.assign({}, out[name], { familyFriendly: true }); });
+		return out;
+	}
+
+	/* the parts of the source filters that no field descriptor expresses */
+	function categorySettings(ctx, obj) {
+		if (getValue(ctx.main, 'deny_events_without_a_category').length) {
+			const deny = getPath(obj, 'categoryFilter.deny') || [];
+			setPath(obj, 'categoryFilter.deny', deny.indexOf('') < 0 ? [''].concat(deny) : deny);
+		}
+		const attributes = categoryAttributes(ctx.categoryAttributes, splitLines(getValue(ctx.main, 'family-friendly_categories')));
+		if (!isEmpty(attributes)) obj.categoryAttributes = attributes;
+		return obj;
+	}
+
+	function loadCategorySettings(ctx, obj) {
+		const deny = getPath(obj, 'categoryFilter.deny');
+		const denyNone = Array.isArray(deny) && deny.indexOf('') >= 0;
+		const box = fields(ctx.main, 'deny_events_without_a_category');
+		setValue(ctx.main, 'deny_events_without_a_category', denyNone ? box.map((c) => c.value) : []);
+		if (denyNone) setValue(ctx.main, 'deny_categories', joinLines(deny.filter((name) => name !== '')));
+		ctx.categoryAttributes = obj.categoryAttributes || {};
+		setValue(ctx.main, 'family-friendly_categories', joinLines(familyFriendlyNames(obj.categoryAttributes)));
+		ctx.showDeprecated(Array.isArray(obj.categories));
+	}
+
+	/* built from the presets of the core, not from field descriptors */
+	const PRESET_FIELDS = [{ name: 'preset', type: 'meta', fills: ['preset', 'params'] }];
 
 	// the example instance's templates (sources/*.example.json)
 	const SOURCE_TEMPLATES = {
@@ -1779,7 +1872,11 @@
 			const all = [];
 			[SOURCE_COMMON, SOURCE_BY_TYPE.ical, SOURCE_BY_TYPE.wcs, SOURCE_BY_TYPE.json, SOURCE_BY_TYPE.html, SOURCE_FILTERS].forEach((list) => list.forEach((d) => { if (all.indexOf(d) < 0) all.push(d); }));
 			ctx.allFields = all;
+			ctx.categoryAttributes = {};
 			instanceDatalists();
+			decorate(ctx.main, DEPRECATED);
+			ctx.showDeprecated = (show) => showSection(ctx.main, 'allowed-categories-deprecated', !show);
+			ctx.showDeprecated(false);
 			decorate(ctx.main, all.concat([{ name: 'file_name', hint: 'Without .json. The file name is the source name unless “Source name” is set; keep it stable.' }]));
 			ctx.extract = listEditor(ctx, {
 				anchor: 'value_name', descs: EXTRACT, key: 'name',
@@ -1925,7 +2022,8 @@
 		build: (ctx) => {
 			const preset = presetName(ctx);
 			if (preset) {
-				const obj = readObject(ctx.main, SOURCE_COMMON.filter((d) => d.key !== 'type' && d.key !== 'url').concat(SOURCE_FILTERS));
+				const obj = readObject(ctx.main, SOURCE_COMMON.filter((d) => d.key !== 'type' && d.key !== 'url').concat(SOURCE_FILTERS, DEPRECATED));
+				categorySettings(ctx, obj);
 				obj.preset = preset;
 				const params = {};
 				Object.keys(ctx.presetParams).forEach((key) => {
@@ -1936,7 +2034,8 @@
 				return ordered(sourceFilters(ctx, obj), SOURCE_ORDER);
 			}
 			const type = sourceType(ctx);
-			const obj = readObject(ctx.main, sourceFields(type));
+			const obj = readObject(ctx.main, sourceFields(type).concat(DEPRECATED));
+			categorySettings(ctx, obj);
 			obj.type = type;
 			if (type === 'html') {
 				const extract = {};
@@ -1976,7 +2075,8 @@
 			}
 			setValue(ctx.main, 'preset', preset || 'none');
 			writeObject(ctx.main, ctx.allFields, preset ? {} : obj);
-			writeObject(ctx.main, SOURCE_COMMON.filter((d) => d.key !== 'type' && d.key !== 'url').concat(SOURCE_FILTERS), obj);
+			writeObject(ctx.main, SOURCE_COMMON.filter((d) => d.key !== 'type' && d.key !== 'url').concat(SOURCE_FILTERS, DEPRECATED), obj);
+			loadCategorySettings(ctx, obj);
 			if (preset || TYPES.indexOf(obj.type) < 0) setValue(ctx.main, 'type', 'ical');
 			ctx.renderPresetParams();
 			if (preset) {
@@ -2020,6 +2120,7 @@
 			if (/\.example$/i.test(stem)) p.push('Files ending in .example.json are templates and are not loaded.');
 			if ((obj.ignoreRobots || obj.ignoreTdm || obj.ignoreNoindex) && !obj.permission) p.push('An Ignore box is ticked: record in Permission who allowed it and when.');
 			p.push(...authEnvProblems(obj));
+			if (obj.categories) p.push('“Allowed categories” is deprecated: use the category filter instead.');
 			if (obj.preset) {
 				const preset = ctx.presets[obj.preset];
 				if (!preset && ctx.presetsLoaded) p.push('The core of this config UI has no preset “' + obj.preset + '”; check the name or the core version.');
@@ -2098,6 +2199,51 @@
 		if (mapping.placeRef && mapping.placeRef.default) placeRefs.push({ where: 'Field mapping, placeRef default', value: mapping.placeRef.default });
 		return refProblems(catRefs, placeRefs);
 	}
+
+	/* ---------- the fields each kind of file has a form for ---------- */
+
+	/* per kind, groups of field descriptors on a page: `prefix` is the JSON
+	   path the keys are below ("*" for every list entry or map key),
+	   `mapKeys` are fields that name an entry of a map rather than a key of
+	   it, `rename` translates a key. tests/fields/fields.js compares this
+	   with the core's config structs. */
+	/* the rule fields that apply to a target; the listEditor's check rejects
+	   the others */
+	function ruleKeys(target) {
+		if (BOOL_TARGETS.indexOf(target) >= 0) return ['target', 'path', 'equals'];
+		const keys = ['target', 'path', 'template', 'regex', 'default'];
+		return target === 'start' || target === 'end' ? keys.concat('format') : keys;
+	}
+	const ruleGroups = TARGETS.filter((target) => target !== 'price').map((target) => ({
+		page: 'source',
+		prefix: 'mapping.' + target + '.',
+		descs: RULE.filter((d) => ruleKeys(target).indexOf(d.key) >= 0),
+		mapKeys: ['target'],
+	}));
+	window.OLConfig.forms = {
+		instance: [{ page: 'instance', descs: INSTANCE }],
+		categories: [
+			{ page: 'categories', descs: CATEGORIES_TOP },
+			{ page: 'categories', prefix: 'categories.*.', descs: CATEGORY },
+		],
+		places: [
+			{ page: 'places', descs: PLACES_TOP },
+			{ page: 'places', prefix: 'types.*.', descs: PLACE_TYPE },
+			{ page: 'places', prefix: 'places.*.', descs: PLACE },
+		],
+		holidays: [{ page: 'holidays', descs: DAY_LIST, mapKeys: ['name'], rename: { days: '*' } }],
+		inbox: [{ page: 'inbox', descs: INBOX }],
+		source: [
+			{ page: 'source', descs: PRESET_FIELDS.concat(SOURCE_COMMON, SOURCE_BY_TYPE.wcs, SOURCE_BY_TYPE.ical, SOURCE_BY_TYPE.json, SOURCE_BY_TYPE.html, SOURCE_FILTERS, DEPRECATED) },
+			{ page: 'source', prefix: 'extract.*.', descs: EXTRACT, mapKeys: ['name'] },
+			...ruleGroups,
+			{ page: 'source', prefix: 'mapping.price.', descs: PRICE },
+			{ page: 'source', prefix: 'categoryMap', descs: CATEGORY_MAP, rename: { from: '', to: '' } },
+			{ page: 'source', prefix: 'categoryRules.*.', descs: CATEGORY_RULE },
+			{ page: 'source', prefix: 'include.*.', descs: MATCH, mapKeys: ['kind'] },
+			{ page: 'source', prefix: 'exclude.*.', descs: MATCH, mapKeys: ['kind'] },
+		],
+	};
 
 	/* ---------- pages (site/<name>.md and site/<name>.html) ---------- */
 
