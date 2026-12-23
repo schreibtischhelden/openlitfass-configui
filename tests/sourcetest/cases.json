@@ -361,5 +361,30 @@
 		"timezone": "Europe/London",
 		"config": { "type": "json", "mapping": { "title": { "path": "t" }, "start": { "path": "d", "format": "2006-01-02 15:04 MST|2006-01-02 15:04" } } },
 		"sample": "[{\"t\":\"bst\",\"d\":\"2031-07-01 10:00 BST\"},{\"t\":\"cet\",\"d\":\"2031-07-01 10:00 CET\"},{\"t\":\"plain\",\"d\":\"2031-07-01 10:00\"},{\"t\":\"utc\",\"d\":\"2031-07-01 10:00 UTC\"},{\"t\":\"gmt+2\",\"d\":\"2031-07-01 10:00 GMT+2\"}]"
+	},
+	{
+		"name": "json: freePath with an amount path",
+		"config": { "type": "json", "mapping": { "title": { "path": "t" }, "date": { "path": "d" }, "price": { "amountPath": "p", "freePath": "f" } } },
+		"sample": "[{\"t\":\"free false, no amount\",\"d\":\"2031-05-01\",\"f\":false},{\"t\":\"free true with amount\",\"d\":\"2031-05-02\",\"f\":true,\"p\":5,\"i\":\"5 €\"},{\"t\":\"free false with amount\",\"d\":\"2031-05-03\",\"f\":false,\"p\":5,\"i\":\"5 €\"},{\"t\":\"free path missing\",\"d\":\"2031-05-04\"},{\"t\":\"free path null\",\"d\":\"2031-05-05\",\"f\":null},{\"t\":\"free false, amount 0\",\"d\":\"2031-05-06\",\"f\":false,\"p\":0,\"i\":\"Eintritt frei\"},{\"t\":\"free string no\",\"d\":\"2031-05-07\",\"f\":\"no\",\"v\":\"0\"},{\"t\":\"labelled prices\",\"d\":\"2031-05-08\",\"f\":false,\"v\":\"8\",\"a\":\"10\"}]"
+	},
+	{
+		"name": "json: freePath with an amount regex",
+		"config": { "type": "json", "mapping": { "title": { "path": "t" }, "date": { "path": "d" }, "price": { "amountPath": "i", "amountRegex": "(?i)(frei)|(\\d+)\\s*€", "freePath": "f" } } },
+		"sample": "[{\"t\":\"free false, no amount\",\"d\":\"2031-05-01\",\"f\":false},{\"t\":\"free true with amount\",\"d\":\"2031-05-02\",\"f\":true,\"p\":5,\"i\":\"5 €\"},{\"t\":\"free false with amount\",\"d\":\"2031-05-03\",\"f\":false,\"p\":5,\"i\":\"5 €\"},{\"t\":\"free path missing\",\"d\":\"2031-05-04\"},{\"t\":\"free path null\",\"d\":\"2031-05-05\",\"f\":null},{\"t\":\"free false, amount 0\",\"d\":\"2031-05-06\",\"f\":false,\"p\":0,\"i\":\"Eintritt frei\"},{\"t\":\"free string no\",\"d\":\"2031-05-07\",\"f\":\"no\",\"v\":\"0\"},{\"t\":\"labelled prices\",\"d\":\"2031-05-08\",\"f\":false,\"v\":\"8\",\"a\":\"10\"}]"
+	},
+	{
+		"name": "json: freePath with unknownIfMissing",
+		"config": { "type": "json", "mapping": { "title": { "path": "t" }, "date": { "path": "d" }, "price": { "amountPath": "p", "freePath": "f", "unknownIfMissing": true } } },
+		"sample": "[{\"t\":\"free false, no amount\",\"d\":\"2031-05-01\",\"f\":false},{\"t\":\"free true with amount\",\"d\":\"2031-05-02\",\"f\":true,\"p\":5,\"i\":\"5 €\"},{\"t\":\"free false with amount\",\"d\":\"2031-05-03\",\"f\":false,\"p\":5,\"i\":\"5 €\"},{\"t\":\"free path missing\",\"d\":\"2031-05-04\"},{\"t\":\"free path null\",\"d\":\"2031-05-05\",\"f\":null},{\"t\":\"free false, amount 0\",\"d\":\"2031-05-06\",\"f\":false,\"p\":0,\"i\":\"Eintritt frei\"},{\"t\":\"free string no\",\"d\":\"2031-05-07\",\"f\":\"no\",\"v\":\"0\"},{\"t\":\"labelled prices\",\"d\":\"2031-05-08\",\"f\":false,\"v\":\"8\",\"a\":\"10\"}]"
+	},
+	{
+		"name": "json: freePath with no amount path",
+		"config": { "type": "json", "mapping": { "title": { "path": "t" }, "date": { "path": "d" }, "price": { "freePath": "f" } } },
+		"sample": "[{\"t\":\"free false, no amount\",\"d\":\"2031-05-01\",\"f\":false},{\"t\":\"free true with amount\",\"d\":\"2031-05-02\",\"f\":true,\"p\":5,\"i\":\"5 €\"},{\"t\":\"free false with amount\",\"d\":\"2031-05-03\",\"f\":false,\"p\":5,\"i\":\"5 €\"},{\"t\":\"free path missing\",\"d\":\"2031-05-04\"},{\"t\":\"free path null\",\"d\":\"2031-05-05\",\"f\":null},{\"t\":\"free false, amount 0\",\"d\":\"2031-05-06\",\"f\":false,\"p\":0,\"i\":\"Eintritt frei\"},{\"t\":\"free string no\",\"d\":\"2031-05-07\",\"f\":\"no\",\"v\":\"0\"},{\"t\":\"labelled prices\",\"d\":\"2031-05-08\",\"f\":false,\"v\":\"8\",\"a\":\"10\"}]"
+	},
+	{
+		"name": "json: freePath with advance and door paths",
+		"config": { "type": "json", "mapping": { "title": { "path": "t" }, "date": { "path": "d" }, "price": { "advancePath": "v", "doorPath": "a", "freePath": "f" } } },
+		"sample": "[{\"t\":\"free false, no amount\",\"d\":\"2031-05-01\",\"f\":false},{\"t\":\"free true with amount\",\"d\":\"2031-05-02\",\"f\":true,\"p\":5,\"i\":\"5 €\"},{\"t\":\"free false with amount\",\"d\":\"2031-05-03\",\"f\":false,\"p\":5,\"i\":\"5 €\"},{\"t\":\"free path missing\",\"d\":\"2031-05-04\"},{\"t\":\"free path null\",\"d\":\"2031-05-05\",\"f\":null},{\"t\":\"free false, amount 0\",\"d\":\"2031-05-06\",\"f\":false,\"p\":0,\"i\":\"Eintritt frei\"},{\"t\":\"free string no\",\"d\":\"2031-05-07\",\"f\":\"no\",\"v\":\"0\"},{\"t\":\"labelled prices\",\"d\":\"2031-05-08\",\"f\":false,\"v\":\"8\",\"a\":\"10\"}]"
 	}
 ]

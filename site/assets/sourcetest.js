@@ -1373,10 +1373,19 @@
 		return null;
 	}
 
+	/* mapping.PriceRule.resolve: freePath takes precedence over every amount;
+	   where it resolves and isn't true, a free result becomes "price unknown" */
 	function resolvePrice(item, r, notes) {
 		r = r || {};
+		if (r.freePath && getBool(item, r.freePath)) return { free: true, amount: null };
+		const p = r.advancePath || r.doorPath ? resolveLabelledPrice(item, r, notes) : resolveAmountPrice(item, r, notes);
+		if (p.free && r.freePath && getPath(item, r.freePath) !== undefined) return { free: false, amount: null };
+		return p;
+	}
+
+	/* mapping.PriceRule.resolveAmount: the price without a kind */
+	function resolveAmountPrice(item, r, notes) {
 		const unknown = { free: false, amount: null };
-		if (r.advancePath || r.doorPath) return resolveLabelledPrice(item, r, notes);
 		if (r.amountRegex && r.amountPath) {
 			const rx = goRegexp(r.amountRegex);
 			if (rx.error) {
@@ -1390,10 +1399,6 @@
 			return { free: false, amount: amount };
 		}
 		if (r.unknownIfMissing && r.amountPath && getString(item, r.amountPath) === '') return unknown;
-		if (r.freePath) {
-			if (getBool(item, r.freePath)) return { free: true, amount: null };
-			return { free: false, amount: getFloat(item, r.amountPath || '') };
-		}
 		if (!r.amountPath) return { free: true, amount: null };
 		const amount = getFloat(item, r.amountPath);
 		if (amount === 0) return { free: true, amount: null };
@@ -1402,14 +1407,12 @@
 
 	/* mapping.PriceRule.resolveLabelled: advance (Vorverkauf) and door (Abendkasse) win over amountPath */
 	function resolveLabelledPrice(item, r, notes) {
-		if (r.freePath && getBool(item, r.freePath)) return { free: true, amount: null };
 		const adv = labelledAmount(item, r.advancePath, r.advanceRegex, 'advance', notes);
 		const door = labelledAmount(item, r.doorPath, r.doorRegex, 'door', notes);
 		const p = { free: false, amount: null };
 		if (adv !== undefined && adv > 0) p.advance = adv;
 		if (door !== undefined && door > 0) p.door = door;
 		if (p.advance !== undefined || p.door !== undefined) return p;
-		if (r.freePath && getPath(item, r.freePath) !== undefined) return { free: false, amount: null };
 		if (adv === 0 || door === 0) return { free: true, amount: null };
 		if (r.unknownIfMissing) return { free: false, amount: null };
 		return { free: true, amount: null };
