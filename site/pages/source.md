@@ -76,6 +76,55 @@ Source disabled = [] skip this source
 Timeout seconds = ___:number
 :::
 
+## Several requests
+
+For pages that need more than one request, for example a widget that lists
+the event ids on one page and loads the entries from another address. Most
+sources need none of this; leave it empty. It works with every type.
+Details: [Steps](https://docs.openlitfass.org/?page=source-types#steps).
+
+### Steps
+
+Each step fetches a page before the main request and collects variables
+from it. The steps run in the order of the list. Choose the type and the
+URL, add the variables, then add the step.
+
+:::form
+Step type = {(html -> HTML page), json -> JSON response}
+Step URL* = ___
+[[ Add step ]]
+:::
+
+#### Variables of the step
+
+:::form
+Variable name* = ___
+Variable selector = ___
+Variable attribute = ___
+Variable path = ___
+Variable regex = ___
+Variable split = ___
+[[ Add variable ]]
+:::
+
+### Repeat the main request
+
+One request per value of a variable, or per batch of values. The events of
+all requests are combined; repeats are dropped.
+
+:::form
+Repeat for = ___
+Query parameter = ___
+Batch size = ___:number
+:::
+
+### Limits of the requests
+
+:::form
+Maximum requests = ___:number
+Seconds between requests = ___:number
+:::
+
 ## Options for iCalendar and WCS
 
 :::form

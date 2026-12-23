@@ -297,6 +297,7 @@
 			if (to < 0 || to >= items.length) return;
 			items.splice(to, 0, items.splice(from, 1)[0]);
 			if (editing === from) editing = to;
+			else if (editing === to) editing = from;
 			changed();
 		}
 
@@ -356,10 +357,12 @@
 		form.addEventListener('mdp:form-submit', (event) => {
 			event.stopPropagation();
 			const previous = editing >= 0 ? items[editing] : {};
-			const item = readObject(form, opts.descs);
+			let item = readObject(form, opts.descs);
 			// keys this form does not know (from an imported file) are kept
 			const known = topKeys(opts.descs);
 			Object.keys(previous).forEach((key) => { if (known.indexOf(key) < 0) item[key] = previous[key]; });
+			// adds what the form itself does not hold
+			if (opts.finish) item = opts.finish(item, previous);
 			const clash = opts.key ? items.findIndex((other, i) => i !== editing && other[opts.key] === item[opts.key]) : -1;
 			if (clash >= 0) {
 				message.textContent = 'There is already an entry “' + item[opts.key] + '”.';
@@ -1586,7 +1589,195 @@
 		{ name: 'field', key: 'field' },
 		{ name: 'pattern', key: 'regex', placeholder: '(?i)weißensee|1308[68]', hint: 'Go syntax; (?i) makes it case-insensitive.' },
 	];
-	const SOURCE_ORDER = ['name', 'label', 'homepage', 'priority', 'preset', 'params', 'type', 'url', 'disabled', 'ignoreRobots', 'ignoreTdm', 'ignoreNoindex', 'permission', 'authEnv', 'itemsPath', 'nextPath', 'maxPages', 'itemSelector', 'sectionSelector', 'extract', 'mapping', 'daysAhead', 'categories', 'categorySeparator', 'categoryFilter', 'categoryAttributes', 'timeoutSeconds', 'include', 'exclude', 'area', 'wcsTypeIds', 'organizer', 'locationDefault', 'icalUTCAs', 'categoryMap', 'categoryRules', 'familyFriendly', 'place', 'images'];
+	const SOURCE_ORDER = ['name', 'label', 'homepage', 'priority', 'preset', 'params', 'type', 'url', 'disabled', 'ignoreRobots', 'ignoreTdm', 'ignoreNoindex', 'permission', 'authEnv', 'itemsPath', 'nextPath', 'maxPages', 'itemSelector', 'sectionSelector', 'extract', 'mapping', 'steps', 'forEach', 'maxRequests', 'requestDelaySeconds', 'daysAhead', 'categories', 'categorySeparator', 'categoryFilter', 'categoryAttributes', 'timeoutSeconds', 'include', 'exclude', 'area', 'wcsTypeIds', 'organizer', 'locationDefault', 'icalUTCAs', 'categoryMap', 'categoryRules', 'familyFriendly', 'place', 'images'];
+
+	/* several requests: preparatory steps and a repeated main request (core:
+	   config.Step, config.ForEach, sources/steps.go) */
+	const STEP = [
+		{ name: 'step_type', key: 'type', hint: 'How the step’s response is read: an HTML page with CSS selectors, or JSON with dot paths.' },
+		{ name: 'step_url', key: 'url', placeholder: 'https://example.org/list?from={today}&to={until}', attrs: { autocomplete: 'off', spellcheck: 'false' }, hint: 'The page to read. {today} and {until} are the window of “Days ahead” (default 30 days); {name} is the first value of a variable of an earlier step.' },
+	];
+	const COLLECT = [
+		{ name: 'variable_name', key: 'name', placeholder: 'ids', attrs: { autocomplete: 'off', spellcheck: 'false' }, hint: 'Used as {name} in later URLs and in “Repeat for”: letters, digits and “_”. “months” is built in.' },
+		{ name: 'variable_selector', key: 'selector', placeholder: '[data-idents]', attrs: { autocomplete: 'off', spellcheck: 'false' }, hint: 'HTML steps: CSS selector, matched against the whole page. Every match is collected.' },
+		{ name: 'variable_attribute', key: 'attr', placeholder: 'data-idents', attrs: { autocomplete: 'off', spellcheck: 'false' }, hint: 'HTML steps: an attribute instead of the text; relative href and src values are resolved.' },
+		{ name: 'variable_path', key: 'path', placeholder: 'data.*.id', attrs: { autocomplete: 'off', spellcheck: 'false' }, hint: 'JSON steps: dot path; “*” stands for every element of an array.' },
+		{ name: 'variable_regex', key: 'regex', type: 'raw', attrs: { autocomplete: 'off', spellcheck: 'false' }, hint: 'Narrows each value (Go syntax); a value without a match is dropped.' },
+		{ name: 'variable_split', key: 'split', type: 'raw', placeholder: ',', attrs: { autocomplete: 'off', spellcheck: 'false' }, hint: 'Splits each value further, e.g. “,” for “a,b,c”.' },
+	];
+	const STEP_ORDER = ['type', 'url', 'collect'];
+	const COLLECT_ORDER = ['selector', 'attr', 'path', 'regex', 'split'];
+	const SOURCE_FOREACH = [
+		{ name: 'repeat_for', key: 'forEach.var', placeholder: 'ids', datalist: 'cfg-step-variables', attrs: { autocomplete: 'off', spellcheck: 'false' }, hint: 'A variable collected by a step, or “months”: the months of the “Days ahead” window. Empty: one main request.' },
+		{ name: 'query_parameter', key: 'forEach.param', placeholder: 'object[]', attrs: { autocomplete: 'off', spellcheck: 'false' }, hint: 'Adds the values to the URL as this query parameter. Empty: the URL needs {item} (for months: {item} or {year}, {month}, {month2}).' },
+		{ name: 'batch_size', key: 'forEach.batch', type: 'int', attrs: { min: '1' }, placeholder: '1', hint: 'Values per request when a query parameter is set. Default: 1.' },
+	];
+	const SOURCE_LIMITS = [
+		{ name: 'maximum_requests', key: 'maxRequests', type: 'int', attrs: { min: '1' }, placeholder: '20', hint: 'Cap on the main requests of one run; further values are skipped. Default: 20.' },
+		{ name: 'seconds_between_requests', key: 'requestDelaySeconds', type: 'int', attrs: { min: '0' }, placeholder: '0', hint: 'Minimum time between the starts of two requests, e.g. for a Crawl-delay. With it, “Timeout seconds” limits each request.' },
+	];
+	const BUILTIN_VARIABLES = ['today', 'until', 'months'];
+	const WHOLE_PLACEHOLDER = /^\{[A-Za-z0-9_]+\}$/;
+
+	const collectRules = (collect) => Object.keys(collect || {}).map((name) => Object.assign({ name: name }, collect[name]));
+
+	function collectMap(rules) {
+		const out = {};
+		rules.forEach((r) => {
+			const rule = ordered(Object.assign({}, r), COLLECT_ORDER);
+			delete rule.name;
+			out[r.name] = rule;
+		});
+		return out;
+	}
+
+	function unknownPlaceholders(url, known) {
+		return (String(url).match(/\{[A-Za-z0-9_]+\}/g) || []).filter((m) => known.indexOf(m.slice(1, -1)) < 0);
+	}
+
+	function placeholderProblem(what, url, known) {
+		const unknown = unknownPlaceholders(url, known);
+		if (!unknown.length) return '';
+		const month = unknown.some((m) => m === '{year}' || m === '{month}' || m === '{month2}');
+		return what + ': unknown placeholder ' + unknown.join(', ') + (month ? ' ({year}, {month} and {month2} need “Repeat for” months without a query parameter).' : '.');
+	}
+
+	function goRegexProblem(src) {
+		const test = window.OLSourceTest;
+		if (!src || !test) return '';
+		const result = test.internals.goRegexp(src);
+		return result.error && result.error.kind === 'go' ? result.error.message : '';
+	}
+
+	/* what the core rejects in one step on its own */
+	function stepProblems(step) {
+		const p = [];
+		const type = step.type || 'html';
+		if (type !== 'html' && type !== 'json') p.push('unknown step type “' + type + '”.');
+		if (!step.url) p.push('the URL is required.');
+		else if (!WHOLE_PLACEHOLDER.test(step.url) && !RE.url.test(step.url)) p.push('the URL must start with https:// (or http://).');
+		const names = Object.keys(step.collect || {});
+		if (!names.length) p.push('it needs at least one variable.');
+		names.forEach((name) => {
+			const rule = step.collect[name] || {};
+			if (name === 'months') p.push('“months” is built in; choose another variable name.');
+			if (type === 'html' && !rule.selector) p.push('variable “' + name + '”: the selector is required.');
+			if (type === 'json' && !rule.path) p.push('variable “' + name + '”: the path is required.');
+			const regex = goRegexProblem(rule.regex);
+			if (regex) p.push('variable “' + name + '”: invalid regex (' + regex + ').');
+		});
+		return p;
+	}
+
+	/* steps, forEach and the placeholders of the URLs, as the core checks them
+	   when it fetches */
+	function requestProblems(obj) {
+		const p = [];
+		const known = BUILTIN_VARIABLES.slice();
+		(Array.isArray(obj.steps) ? obj.steps : []).forEach((step, i) => {
+			const what = 'Step ' + (i + 1);
+			stepProblems(step).forEach((problem) => p.push(what + ': ' + problem));
+			const unknown = placeholderProblem(what + ' URL', step.url || '', known);
+			if (unknown) p.push(unknown);
+			Object.keys(step.collect || {}).forEach((name) => { if (known.indexOf(name) < 0) known.push(name); });
+		});
+		const each = obj.forEach;
+		const url = obj.url || '';
+		const inUrl = known.slice();
+		if (each) {
+			if (!each.var) p.push('Repeat the main request: give the variable in “Repeat for”.');
+			else if (known.indexOf(each.var) < 0) p.push('Repeat the main request: no step collects “' + each.var + '”.');
+			if (!each.param) {
+				const months = each.var === 'months';
+				if (url.indexOf('{item}') < 0 && !(months && url.indexOf('{year}') >= 0)) {
+					p.push('Repeat the main request: without a query parameter the URL needs ' + (months ? '{year} or {item}.' : '{item}.'));
+				}
+				inUrl.push('item');
+				if (months) inUrl.push('year', 'month', 'month2');
+			}
+		}
+		const unknown = placeholderProblem('URL', url, inUrl);
+		if (unknown) p.push(unknown);
+		return p;
+	}
+	window.OLConfig.requests = { problems: requestProblems, stepProblems: stepProblems, collectRules: collectRules, collectMap: collectMap };
+
+	/* the list editor of the steps with a nested one for the variables of the
+	   step being written. The nested form is a sibling, not a child, so the
+	   step's button and list move below it. */
+	function stepEditors(ctx) {
+		const stepForm = formOf(ctx.main, 'step_url');
+		const ruleForm = formOf(ctx.main, 'variable_name');
+		if (!stepForm || !ruleForm) return;
+		const variables = () => {
+			const names = ctx.steps.items().reduce((all, step) => all.concat(Object.keys(step.collect || {})), ['months']);
+			datalist('cfg-step-variables', names.filter((name, i) => names.indexOf(name) === i));
+		};
+		/* only the fields the step type reads */
+		const showFields = () => {
+			const json = getValue(stepForm, 'step_type') === 'json';
+			[['variable_selector', json], ['variable_attribute', json], ['variable_path', !json]].forEach((pair) => {
+				const input = field(ruleForm, pair[0]);
+				[input, input.labels[0], document.getElementById(input.getAttribute('aria-describedby'))].forEach((node) => { if (node) node.hidden = pair[1]; });
+			});
+		};
+		const fill = (rules) => {
+			ctx.collect.set(rules);
+			ctx.stepDirty = false;
+		};
+		ctx.collect = listEditor(ctx, {
+			anchor: 'variable_name', descs: COLLECT, key: 'name',
+			empty: 'No variables yet. A step needs at least one.',
+			columns: [
+				{ label: 'Variable', render: (r) => el('code', { text: r.name }) },
+				{ label: 'Rule', render: (r) => COLLECT_ORDER.filter((k) => r[k] !== undefined).map((k) => k + ': ' + r[k]).join(' · ') },
+			],
+			check: (r) => (/^\w+$/.test(r.name || '') && r.name !== 'months' ? '' : 'Use letters, digits and “_” for the name; “months” is built in.'),
+			onChange: () => { ctx.stepDirty = true; },
+		});
+		ctx.steps = listEditor(ctx, {
+			anchor: 'step_url', descs: STEP, key: null,
+			label: (s) => (s.type || 'html') + ' step ' + short(s.url, 60),
+			empty: 'No steps: the source fetches its URL directly.',
+			columns: [
+				{ label: 'Type', render: (s) => s.type || 'html' },
+				{ label: 'URL', render: (s) => el('span', { class: 'cfg-wrap', text: s.url || '' }) },
+				{ label: 'Variables', render: (s) => Object.keys(s.collect || {}).join(', ') },
+			],
+			finish: (item, previous) => {
+				// "html" is the default: written only if the step said so
+				if (!('type' in previous) && item.type === 'html') delete item.type;
+				if (!item.type && previous.type && !getValue(stepForm, 'step_type')) item.type = previous.type;
+				item.collect = collectMap(ctx.collect.items());
+				return ordered(item, STEP_ORDER);
+			},
+			check: (step) => stepProblems(step).map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join(' '),
+			onEdit: (step) => {
+				if (!step.type) setValue(stepForm, 'step_type', 'html');
+				fill(collectRules(step.collect));
+				showFields();
+			},
+			onReset: () => {
+				fill([]);
+				setTimeout(showFields);
+			},
+			onChange: variables,
+		});
+
+		const submit = stepForm.querySelector('button[type="submit"]');
+		const cancel = submit.nextElementSibling;
+		const message = stepForm.querySelector('.cfg-message');
+		const list = stepForm.nextElementSibling;
+		submit.setAttribute('form', stepForm.id);
+		submit.className = 'cfg-button cfg-primary';
+		const actions = el('p', { class: 'cfg-actions' }, [submit, cancel]);
+		const ruleList = ruleForm.nextElementSibling;
+		ruleList.after(actions, message, list);
+
+		field(stepForm, 'step_type').addEventListener('change', showFields);
+		showFields();
+		variables();
+	}
 
 	/* "categories" is deprecated in favour of categoryFilter; its field is only
 	   shown for a file that has the key, so that the values stay editable */
@@ -1670,7 +1861,7 @@
 
 	// keys a preset-based file keeps as they are: the preset provides them,
 	// the file may override them, the preset form doesn't edit them
-	const PRESET_KEEP = ['type', 'url', 'itemsPath', 'nextPath', 'maxPages', 'itemSelector', 'sectionSelector', 'extract', 'mapping', 'wcsTypeIds', 'organizer', 'locationDefault', 'icalUTCAs', 'familyFriendly'];
+	const PRESET_KEEP = ['type', 'url', 'itemsPath', 'nextPath', 'maxPages', 'itemSelector', 'sectionSelector', 'extract', 'mapping', 'wcsTypeIds', 'organizer', 'locationDefault', 'icalUTCAs', 'familyFriendly', 'steps', 'forEach'];
 
 	/* the presets shipped with the core, copied into assets/presets/ when the
 	   site is assembled (scripts/assemble.sh) */
@@ -1697,6 +1888,8 @@
 	   preset provides type, address and the type's options. */
 	function showSections(main, type, preset) {
 		showSection(main, 'type-and-address', !!preset);
+		showSection(main, 'steps', !!preset);
+		showSection(main, 'repeat-the-main-request', !!preset);
 		Object.keys(SOURCE_SECTIONS).forEach((id) => showSection(main, id, !!preset || SOURCE_SECTIONS[id].indexOf(type) < 0));
 	}
 
@@ -1870,9 +2063,10 @@
 		drop: ['status'],
 		init: (ctx) => {
 			const all = [];
-			[SOURCE_COMMON, SOURCE_BY_TYPE.ical, SOURCE_BY_TYPE.wcs, SOURCE_BY_TYPE.json, SOURCE_BY_TYPE.html, SOURCE_FILTERS].forEach((list) => list.forEach((d) => { if (all.indexOf(d) < 0) all.push(d); }));
+			[SOURCE_COMMON, SOURCE_BY_TYPE.ical, SOURCE_BY_TYPE.wcs, SOURCE_BY_TYPE.json, SOURCE_BY_TYPE.html, SOURCE_FILTERS, SOURCE_FOREACH, SOURCE_LIMITS].forEach((list) => list.forEach((d) => { if (all.indexOf(d) < 0) all.push(d); }));
 			ctx.allFields = all;
 			ctx.categoryAttributes = {};
+			ctx.forEach = {};
 			instanceDatalists();
 			decorate(ctx.main, DEPRECATED);
 			ctx.showDeprecated = (show) => showSection(ctx.main, 'allowed-categories-deprecated', !show);
@@ -1935,6 +2129,7 @@
 					{ label: 'Regex', render: (m) => el('code', { text: m.regex || '' }) },
 				],
 			});
+			stepEditors(ctx);
 			ctx.auto = autoFill(ctx.main, 'label', 'file_name', () => slug(getValue(ctx.main, 'label')));
 			const sync = () => showSections(ctx.main, sourceType(ctx), presetName(ctx));
 			ctx.syncSections = sync;
@@ -2006,7 +2201,7 @@
 			typeSelect.form.addEventListener('reset', () => setTimeout(sync));
 			const bar = el('p', { class: 'cfg-template' }, [button('Fill in the example for this type', () => {
 				const type = sourceType(ctx);
-				if (getValue(ctx.main, 'url') && !window.confirm('Replace the current fields with the example for “' + type + '”?')) return;
+				if ((getValue(ctx.main, 'url') || ctx.steps.items().length) && !window.confirm('Replace the current fields with the example for “' + type + '”?')) return;
 				ctx.load(JSON.parse(JSON.stringify(SOURCE_TEMPLATES[type])));
 				setValue(ctx.main, 'file_name', '');
 				ctx.auto.reset();
@@ -2022,7 +2217,7 @@
 		build: (ctx) => {
 			const preset = presetName(ctx);
 			if (preset) {
-				const obj = readObject(ctx.main, SOURCE_COMMON.filter((d) => d.key !== 'type' && d.key !== 'url').concat(SOURCE_FILTERS, DEPRECATED));
+				const obj = readObject(ctx.main, SOURCE_COMMON.filter((d) => d.key !== 'type' && d.key !== 'url').concat(SOURCE_FILTERS, SOURCE_LIMITS, DEPRECATED));
 				categorySettings(ctx, obj);
 				obj.preset = preset;
 				const params = {};
@@ -2034,9 +2229,13 @@
 				return ordered(sourceFilters(ctx, obj), SOURCE_ORDER);
 			}
 			const type = sourceType(ctx);
-			const obj = readObject(ctx.main, sourceFields(type).concat(DEPRECATED));
+			const obj = readObject(ctx.main, sourceFields(type).concat(SOURCE_FOREACH, SOURCE_LIMITS, DEPRECATED));
 			categorySettings(ctx, obj);
 			obj.type = type;
+			const steps = ctx.steps.items();
+			if (steps.length) obj.steps = steps;
+			// keys of a loaded forEach the form does not know
+			Object.keys(ctx.forEach).filter((key) => ['var', 'param', 'batch'].indexOf(key) < 0).forEach((key) => { setPath(obj, 'forEach.' + key, ctx.forEach[key]); });
 			if (type === 'html') {
 				const extract = {};
 				ctx.extract.items().forEach((x) => {
@@ -2064,6 +2263,9 @@
 			const preset = typeof obj.preset === 'string' ? obj.preset : '';
 			ctx.presetParams = Object.assign({}, obj.params || {});
 			ctx.presetKept = [];
+			ctx.forEach = (!preset && obj.forEach) || {};
+			ctx.collect.set([]);
+			ctx.steps.set(preset ? [] : (Array.isArray(obj.steps) ? obj.steps : []).map((step) => Object.assign({}, step)));
 			if (preset) {
 				if (!ctx.presets[preset]) ctx.presetOption(preset, preset);
 				PRESET_KEEP.forEach((key) => {
@@ -2075,7 +2277,7 @@
 			}
 			setValue(ctx.main, 'preset', preset || 'none');
 			writeObject(ctx.main, ctx.allFields, preset ? {} : obj);
-			writeObject(ctx.main, SOURCE_COMMON.filter((d) => d.key !== 'type' && d.key !== 'url').concat(SOURCE_FILTERS, DEPRECATED), obj);
+			writeObject(ctx.main, SOURCE_COMMON.filter((d) => d.key !== 'type' && d.key !== 'url').concat(SOURCE_FILTERS, SOURCE_LIMITS, DEPRECATED), obj);
 			loadCategorySettings(ctx, obj);
 			if (preset || TYPES.indexOf(obj.type) < 0) setValue(ctx.main, 'type', 'ical');
 			ctx.renderPresetParams();
@@ -2136,7 +2338,9 @@
 				return p.concat(sourceRefProblems(obj));
 			}
 			if (!obj.url) p.push('The URL is required.');
-			else if (!RE.url.test(obj.url)) p.push('The URL must start with https:// (or http://).');
+			else if (!WHOLE_PLACEHOLDER.test(obj.url) && !RE.url.test(obj.url)) p.push('The URL must start with https:// (or http://).');
+			p.push(...requestProblems(obj));
+			if (ctx.stepDirty && ctx.collect.items().length) p.push('The variables below “Steps” are not part of the file yet: press “Add step” or “Save changes”.');
 			if (obj.homepage && !RE.url.test(obj.homepage)) p.push('The homepage must be an absolute URL.');
 			if (obj.type === 'wcs' && !obj.wcsTypeIds) p.push('wcs: without type IDs the plugin also returns its demo classes.');
 			if (obj.type === 'wcs' && obj.url && /admin-ajax/.test(obj.url)) p.push('wcs: the URL is the site’s base URL, not the admin-ajax.php endpoint.');
@@ -2234,7 +2438,9 @@
 		holidays: [{ page: 'holidays', descs: DAY_LIST, mapKeys: ['name'], rename: { days: '*' } }],
 		inbox: [{ page: 'inbox', descs: INBOX }],
 		source: [
-			{ page: 'source', descs: PRESET_FIELDS.concat(SOURCE_COMMON, SOURCE_BY_TYPE.wcs, SOURCE_BY_TYPE.ical, SOURCE_BY_TYPE.json, SOURCE_BY_TYPE.html, SOURCE_FILTERS, DEPRECATED) },
+			{ page: 'source', descs: PRESET_FIELDS.concat(SOURCE_COMMON, SOURCE_BY_TYPE.wcs, SOURCE_BY_TYPE.ical, SOURCE_BY_TYPE.json, SOURCE_BY_TYPE.html, SOURCE_FILTERS, SOURCE_FOREACH, SOURCE_LIMITS, DEPRECATED) },
+			{ page: 'source', prefix: 'steps.*.', descs: STEP },
+			{ page: 'source', prefix: 'steps.*.collect.*.', descs: COLLECT, mapKeys: ['name'] },
 			{ page: 'source', prefix: 'extract.*.', descs: EXTRACT, mapKeys: ['name'] },
 			...ruleGroups,
 			{ page: 'source', prefix: 'mapping.price.', descs: PRICE },

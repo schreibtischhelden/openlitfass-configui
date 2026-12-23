@@ -14,10 +14,6 @@
 	const WITHOUT_INPUT = {
 		source: Object.assign({
 			status: 'written by fetch',
-			steps: 'openlitfass-configui#90',
-			forEach: 'openlitfass-configui#90',
-			maxRequests: 'openlitfass-configui#90',
-			requestDelaySeconds: 'openlitfass-configui#90',
 		}, ...RULE_TARGETS.map((t) => ({ ['mapping.' + t + '.format']: 'the core parses only start and end with a format' }))),
 		inbox: {
 			id: 'ignored: the id comes from the file name',

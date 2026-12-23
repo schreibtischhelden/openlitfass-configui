@@ -294,6 +294,7 @@ main form button[type="submit"] { justify-self: start; margin-top: .8rem; }
 .cfg-list td { vertical-align: middle; }
 .cfg-row-actions { white-space: nowrap; text-align: right; }
 .cfg-empty { color: var(--muted); font-style: italic; }
+.cfg-wrap { display: inline-block; min-width: 12rem; overflow-wrap: anywhere; }
 
 .cfg-icon { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
 .cfg-icon-preview { display: flex; align-items: center; gap: .6rem; color: var(--muted); font-size: .85rem; }
