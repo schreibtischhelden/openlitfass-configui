@@ -1,0 +1,117 @@
+/* Field parity: every field of the core's config structs (window.CORE_FIELDS,
+   written by walk_test.go) has an input in a form, or is listed below with
+   the reason why it has none. The inputs are the field descriptors of
+   configui.js (window.OLConfig.forms) whose label is in a :::form block of
+   the page (window.CONFIG_PAGES). */
+(function () {
+	'use strict';
+
+	const { test, eq } = window.T;
+
+	/* field paths without an input, each with its reason; a path covers the
+	   fields below it */
+	const RULE_TARGETS = ['sourceId', 'title', 'description', 'category', 'organizer', 'url', 'image', 'locationName', 'locationAddress', 'locationLat', 'locationLng', 'placeRef', 'date', 'startTime', 'endTime'];
+	const WITHOUT_INPUT = {
+		source: Object.assign({
+			status: 'written by fetch',
+			steps: 'openlitfass-configui#90',
+			forEach: 'openlitfass-configui#90',
+			maxRequests: 'openlitfass-configui#90',
+			requestDelaySeconds: 'openlitfass-configui#90',
+		}, ...RULE_TARGETS.map((t) => ({ ['mapping.' + t + '.format']: 'the core parses only start and end with a format' }))),
+		inbox: {
+			id: 'ignored: the id comes from the file name',
+			lastSeen: 'ignored by the core',
+			source: 'set by the core',
+			sources: 'set by the core',
+			aliases: 'set by the core',
+			placeId: 'set by the core',
+			imported: 'set by the core',
+		},
+		places: {
+			'places.*.hoursRules': 'output of the site build',
+			'places.*.hoursView': 'output of the site build',
+			holidayDates: 'output of the site build',
+		},
+	};
+
+	/* the field names of a page's :::form blocks, as markdown-pages.js builds
+	   them from the labels */
+	function formNames(markdown) {
+		const names = new Set();
+		(markdown.replace(/\r/g, '').match(/^:::form$[\s\S]*?^:::$/gm) || []).forEach((block) => {
+			block.split('\n').forEach((line) => {
+				const match = /^([^=[:]+?)\*?\s*=/.exec(line);
+				if (match) names.add(match[1].trim().toLowerCase().replace(/\s+/g, '_'));
+			});
+		});
+		return names;
+	}
+
+	/* the field paths the forms of one kind of file offer */
+	function offered(groups) {
+		const paths = new Set();
+		const missing = [];
+		groups.forEach((group) => {
+			const names = formNames(window.CONFIG_PAGES[group.page]);
+			group.descs.forEach((d) => {
+				if (!names.has(d.name)) {
+					missing.push(group.page + '.md has no field “' + d.name + '”');
+					return;
+				}
+				let keys;
+				if (d.type === 'meta') keys = d.fills || [];
+				else if (d.type === 'flags') keys = Object.values(d.flags);
+				else keys = [d.key || d.name];
+				keys.filter((key) => (group.mapKeys || []).indexOf(key) < 0).forEach((key) => {
+					const renamed = group.rename && key in group.rename ? group.rename[key] : key;
+					paths.add((group.prefix || '') + renamed.replace(/^origin\.[^.]+\./, 'origin.*.'));
+				});
+			});
+		});
+		return { paths: paths, missing: missing };
+	}
+
+	const covers = (list, path) => list.some((entry) => path === entry || path.indexOf(entry + '.') === 0);
+
+	if (!window.CORE_FIELDS) return;
+
+	const forms = window.OLConfig.forms;
+
+	test('fields: every kind of file of the core has a form', () => {
+		eq(Object.keys(forms).sort(), Object.keys(window.CORE_FIELDS).sort());
+	});
+
+	Object.keys(forms).forEach((kind) => {
+		const core = window.CORE_FIELDS[kind] || [];
+		const skipped = Object.keys(WITHOUT_INPUT[kind] || {});
+
+		test('fields: ' + kind + ': every form field is on its page', () => {
+			eq(offered(forms[kind]).missing, []);
+		});
+
+		test('fields: ' + kind + ': every core field has an input or a reason for none', () => {
+			// Arrange
+			const paths = offered(forms[kind]).paths;
+			// Act
+			const gaps = core.filter((path) => !paths.has(path) && !covers(skipped, path));
+			// Assert
+			eq(gaps, []);
+		});
+
+		test('fields: ' + kind + ': the list of fields without input is current', () => {
+			// Arrange
+			const paths = Array.from(offered(forms[kind]).paths);
+			// Act
+			const gone = skipped.filter((entry) => !core.some((path) => covers([entry], path)));
+			const offeredAnyway = skipped.filter((entry) => paths.some((path) => covers([entry], path)));
+			// Assert
+			eq(gone, []);
+			eq(offeredAnyway, []);
+		});
+
+		test('fields: ' + kind + ': the forms offer no field the core does not have', () => {
+			eq(Array.from(offered(forms[kind]).paths).filter((path) => core.indexOf(path) < 0), []);
+		});
+	});
+})();

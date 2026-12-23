@@ -47,6 +47,8 @@ scripts/
   renderer-ref.sh      prints the markdown-pages.js release pinned in package.json
   test.sh              tests of the source test mode (headless Chrome, Go)
 tests/sourcetest/      unit tests, parity cases and the Go harness
+tests/instance/        parity of the instance.json limits with the core
+tests/fields/          every field of the core has an input in a form
 package.json           pins the markdown-pages.js release (not an npm package)
 .github/
   dependabot.yml       updates that pin and the actions
@@ -86,6 +88,11 @@ mode must give the same events. Without an argument only the unit tests
 run. It needs Chrome or Chromium (`CHROME=<path>`) and Go, or Docker for the
 official Go image. When the core changes how it reads sources, change
 `sourcetest.js` to match; the check on pull requests fails until it does.
+
+With a checkout, the tests also collect the fields of the core's config
+structs and fail when a form offers no input for one of them. A field that
+deliberately has none goes into the list in `tests/fields/fields.js`, with
+the reason.
 
 ## Publishing
 

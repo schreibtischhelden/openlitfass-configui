@@ -70,6 +70,12 @@ Priority = ___:number
 Source disabled = [] skip this source
 :::
 
+## Fetching
+
+:::form
+Timeout seconds = ___:number
+:::
+
 ## Options for iCalendar and WCS
 
 :::form
@@ -103,8 +109,9 @@ Max pages = ___:number
 The URL is the other instance's site, for example
 `https://nachbarkiez.example.org`. The source takes over the events of that
 instance's own sources, not those it took over from a third instance, and
-no field mapping is needed: the categories are the same in every instance.
-Give it a negative priority, so that your own sources win when both report
+no field mapping is needed. Each instance has its own `categories.json`:
+where the other instance names a category differently, translate it in the
+*Category map* below. Give it a negative priority, so that your own sources win when both report
 an event, and keep only the events near you with an area under *Filters*
 (or an include rule on the location, for example the postcodes
 `\b1308[68]\b`). Details:
@@ -175,11 +182,33 @@ place in places.json; events without coordinates are dropped. Details:
 :::form
 Days ahead = ___:number
 Place = ___
-Allowed categories = ___
 Area latitude = ___:number
 Area longitude = ___:number
 Area radius km = ___:number
 Event images = [] keep the images the source provides
+:::
+
+### Category filter
+
+Decide by the source's own category names, before the category map
+translates them: which events to take and which of their categories to
+keep. One name per line.
+Details: [Category filter](https://docs.openlitfass.org/?page=categories#filtering-by-category).
+
+:::form
+Category separator = ___
+Deny categories = [___]:3
+Deny events without a category = [] drop events the source files under no category
+Allow categories = [___]:2
+Include categories = [___]:2
+Exclude categories = [___]:2
+Family-friendly categories = [___]:2
+:::
+
+### Allowed categories (deprecated)
+
+:::form
+Allowed categories = ___
 :::
 
 ### Category map

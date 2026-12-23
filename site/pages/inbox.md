@@ -15,6 +15,7 @@ Date = ___:date
 Start time = ___:time
 End time = ___:time
 Category = ___
+Further categories = [___]:2
 Description = [___]:4
 Organizer = ___
 Link = ___:url
@@ -26,6 +27,8 @@ Image = ___:url
 :::form
 Location name = ___
 Location address = ___
+Location latitude = ___:number
+Location longitude = ___:number
 Place = ___
 :::
 
