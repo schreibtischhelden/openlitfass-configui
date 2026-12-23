@@ -1473,7 +1473,7 @@
 		return !/[\0-\x7f]/.test(host.replace(/[A-Za-z0-9\-._~!$&'()*+,;=:[\]<>"]|%25|%[89a-fA-F][0-9a-fA-F]/g, ''));
 	}
 
-	/* mapping.SafeURL: the value, trimmed, if it is an absolute http or
+	/* textclean.SafeURL: the value, trimmed, if it is an absolute http or
 	   https URL with a host and without userinfo, or a mailto address where
 	   allowed; else ''. Follows what Go's url.Parse rejects closely, not in
 	   every detail. */

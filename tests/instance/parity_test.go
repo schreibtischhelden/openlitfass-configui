@@ -36,7 +36,7 @@ func resolveFile(t *testing.T, doc string) (settings.Settings, error) {
 	if err := dec.Decode(&c); err != nil {
 		t.Fatalf("instance.json %s: %v", doc, err)
 	}
-	return settings.ResolveSettings(c, settings.Flags{})
+	return settings.Resolve(c, settings.Flags{})
 }
 
 func clearConfigUIEnv(t *testing.T) {
