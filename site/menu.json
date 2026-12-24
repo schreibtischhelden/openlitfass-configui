@@ -8,6 +8,7 @@
 		{ "title": "Inbox event", "page": "inbox" },
 		{ "title": "Source", "page": "source" },
 		{ "title": "Pages", "page": "pages" },
-		{ "title": "Imprint and privacy", "page": "legal" }
+		{ "title": "Imprint and privacy", "page": "legal" },
+		{ "title": "Docker Compose", "page": "compose" }
 	]
 }

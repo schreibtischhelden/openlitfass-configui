@@ -1,0 +1,45 @@
+{
+	"offered": [
+		{ "env": "OL_STATIC_PAGES", "type": "bool", "def": "false" },
+		{ "env": "OL_SITEMAP_GENERATOR", "type": "bool", "def": "false" },
+		{ "env": "OL_EMBED", "type": "bool", "def": "false" },
+		{ "env": "OL_LANGUAGE", "type": "language", "def": "en" },
+		{ "env": "OL_LANGUAGES", "type": "languages", "def": "", "choices": ["de", "en"] },
+		{ "env": "OL_FETCH_INTERVAL", "type": "duration", "def": "6h", "min": 0, "max": 31536000 },
+		{ "env": "OL_USER_AGENT_CONTACT", "type": "text", "def": "" },
+		{ "env": "OL_HTTP_CACHE", "type": "bool", "def": "true" },
+		{ "env": "OL_ALLOW_PRIVATE_ADDRESSES", "type": "bool", "def": "false" },
+		{ "env": "OL_MAX_CONNECTIONS", "type": "int", "def": "256", "min": 1, "max": 1000000 },
+		{ "env": "OL_MAX_CONNECTIONS_PER_CLIENT", "type": "int", "def": "16", "min": 0, "max": 1000000 },
+		{ "env": "OL_SHUTDOWN_DELAY", "type": "duration", "def": "0s", "min": 0, "max": 60 },
+		{ "env": "OL_LOG_CLIENT_IP", "type": "choice", "def": "truncated", "choices": ["truncated", "full", "off"] },
+		{ "env": "OL_LOG_FORMAT", "type": "choice", "def": "text", "choices": ["text", "json"] },
+		{ "env": "OL_LOG_LEVEL", "type": "choice", "def": "info", "choices": ["debug", "info", "warn", "error"] },
+		{ "env": "OL_UPDATE_CHECK", "type": "bool", "def": "true" }
+	],
+	"generated": {
+		"OL_METRICS_ADDR": "written for the metrics port",
+		"OL_AUTH_": "prefix of the credential variables"
+	},
+	"notOffered": {
+		"OL_INSTANCE_DIR": "the image uses /instance",
+		"OL_WEB_DIR": "the image has the front end built in",
+		"OL_PUBLIC_DIR": "the default is inside /instance",
+		"OL_LISTEN_ADDR": "the image listens on 8080, the generator maps the port",
+		"OL_HEALTH_ADDR": "the image's HEALTHCHECK relies on the default",
+		"OL_FETCH_TIMEOUT": "instance.json fetchTimeoutMinutes",
+		"OL_HTTP_CACHE_MAX_MB": "instance.json httpCacheMaxMB",
+		"OL_MAX_EVENTS_PER_SOURCE": "instance.json maxEventsPerSource",
+		"OL_PUBLIC_HEALTHZ": "instance.json publicHealthz",
+		"OL_METRICS": "instance.json metrics",
+		"OL_DETAILED_STATUS": "instance.json detailedStatus",
+		"OL_HEADER_TIMEOUT": "instance.json headerTimeoutSeconds",
+		"OL_BODY_TIMEOUT": "instance.json bodyTimeoutSeconds",
+		"OL_IDLE_TIMEOUT": "instance.json idleTimeoutSeconds",
+		"OL_STALL_TIMEOUT": "instance.json stallTimeoutSeconds",
+		"OL_CROWDED_STALL_TIMEOUT": "instance.json crowdedStallTimeoutSeconds",
+		"OL_MIN_RATE_GRACE": "instance.json minRateGraceSeconds",
+		"OL_MIN_RATE": "instance.json minRateBytesPerSecond",
+		"OL_MAX_HEADER_BYTES": "instance.json maxHeaderBytes"
+	}
+}

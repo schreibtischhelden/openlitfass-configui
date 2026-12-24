@@ -3432,6 +3432,9 @@
 		render();
 	}
 
+	/* helpers for the pages with a script of their own (composegen.js) */
+	window.OLConfig.ui = { el: el, button: button, getValue: getValue, setValue: setValue, decorate: decorate, downloadBlob: downloadBlob, draftPrefix: DRAFT_PREFIX };
+
 	/* ---------- start ---------- */
 
 	document.addEventListener('mdp:rendered', (event) => {

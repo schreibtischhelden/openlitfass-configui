@@ -8,6 +8,10 @@
 # (tests/fields) and checks that the forms offer each of them, and checks
 # the migrated instances of tests/migrations/cases.json with the core.
 #
+# The compose generator (tests/compose) is checked the same way: its unit
+# tests, `docker compose config` on the files it writes and, with a core
+# checkout, the parity of its OL_ variables.
+#
 #   scripts/test.sh                  unit tests
 #   scripts/test.sh ../openlitfass   unit and parity tests
 #
@@ -37,14 +41,16 @@ if [ -n "${1:-}" ]; then
   cp tests/sourcetest/parity_test.go "$harness"
   harness2="$core/backend/internal/settings/zz_configui_instance_test.go"
   cp tests/instance/parity_test.go "$harness2"
+  harness7="$core/backend/internal/settings/zz_configui_compose_test.go"
+  cp tests/compose/parity_test.go "$harness7"
   # walk_test.go is used by two packages: the types are partly unexported
   harness3="$core/backend/internal/sources/zz_configui_fields_test.go"
   harness4="$core/backend/internal/sources/zz_configui_walk_test.go"
   harness5="$core/backend/internal/categories/zz_configui_fields_test.go"
   harness6="$core/backend/internal/categories/zz_configui_walk_test.go"
-  harness7="$core/backend/internal/instance/zz_configui_migrations_test.go"
-  trap 'rm -f "$harness" "$harness2" "$harness3" "$harness4" "$harness5" "$harness6" "$harness7"' EXIT
-  cp tests/migrations/parity_test.go "$harness7"
+  harness8="$core/backend/internal/instance/zz_configui_migrations_test.go"
+  trap 'rm -f "$harness" "$harness2" "$harness3" "$harness4" "$harness5" "$harness6" "$harness7" "$harness8"' EXIT
+  cp tests/migrations/parity_test.go "$harness8"
   cp tests/fields/sources_test.go "$harness3"
   cp tests/fields/walk_test.go "$harness4"
   cp tests/fields/categories_test.go "$harness5"
@@ -52,21 +58,24 @@ if [ -n "${1:-}" ]; then
   printf 'window.CORE_FIELDS = {};\n' > "$out/fields.js"
   run="go test -count=1 -run ^TestConfigUIParity\$ ./internal/sources/"
   run2="go test -count=1 -run ^TestConfigUIInstanceParity\$ ./internal/settings/"
+  run4="go test -count=1 -run ^TestConfigUIComposeParity\$ ./internal/settings/"
   run3="go test -count=1 -run ^TestConfigUIFields\$ ./internal/sources/ ./internal/categories/"
-  run4="go test -count=1 -run ^TestConfigUIMigrations\$ ./internal/instance/"
+  run5="go test -count=1 -run ^TestConfigUIMigrations\$ ./internal/instance/"
   if command -v go >/dev/null 2>&1; then
     (cd "$core/backend" && CONFIGUI_CASES="$root/tests/sourcetest/cases.json" CONFIGUI_EXPECTED="$root/$out/expected.json" $run)
     (cd "$core/backend" && CONFIGUI_LIMITS="$root/tests/instance/limits.json" $run2)
+    (cd "$core/backend" && CONFIGUI_VARIABLES="$root/tests/compose/variables.json" $run4)
     (cd "$core/backend" && CONFIGUI_FIELDS="$root/$out/fields.js" $run3)
-    (cd "$core/backend" && CONFIGUI_MIGRATIONS="$root/tests/migrations/cases.json" $run4)
+    (cd "$core/backend" && CONFIGUI_MIGRATIONS="$root/tests/migrations/cases.json" $run5)
   else
     version=$(sed -n 's/^go \([0-9]*\.[0-9]*\).*/\1/p' "$core/backend/go.mod")
     MSYS_NO_PATHCONV=1 docker run --rm \
-      -v "$(winpath "$core/backend"):/core" -v "$(winpath "$root/tests/sourcetest"):/tests" -v "$(winpath "$root/tests/instance"):/limits" -v "$(winpath "$root/tests/migrations"):/migrations" -w /core \
+      -v "$(winpath "$core/backend"):/core" -v "$(winpath "$root/tests/sourcetest"):/tests" -v "$(winpath "$root/tests/instance"):/limits" -v "$(winpath "$root/tests/migrations"):/migrations" -v "$(winpath "$root/tests/compose"):/compose" -w /core \
       -e CONFIGUI_FIELDS=/tests/out/fields.js \
       -e CONFIGUI_CASES=/tests/cases.json -e CONFIGUI_EXPECTED=/tests/out/expected.json -e CONFIGUI_LIMITS=/limits/limits.json \
       -e CONFIGUI_MIGRATIONS=/migrations/cases.json \
-      "golang:$version" sh -c "$run && $run2 && $run3 && $run4"
+      -e CONFIGUI_VARIABLES=/compose/variables.json \
+      "golang:$version" sh -c "$run && $run2 && $run3 && $run4 && $run5"
   fi
   { printf 'window.PARITY_CASES = '; cat tests/sourcetest/cases.json; printf ';\n'; } > "$out/cases.js"
   { printf 'window.PARITY_EXPECTED = '; cat "$out/expected.json"; printf ';\n'; } > "$out/expected.js"
@@ -80,6 +89,24 @@ if [ -n "${1:-}" ]; then
       printf '`;\n'
     done
   } > "$out/pages.js"
+fi
+
+# the files the compose generator must write (tests/compose)
+{
+  printf 'window.COMPOSE_VARIABLES = '; cat tests/compose/variables.json; printf ';\nwindow.COMPOSE_FILES = {};\n'
+  for file in tests/compose/*.yaml; do
+    printf 'window.COMPOSE_FILES["%s"] = `' "$(basename "$file" .yaml)"
+    sed -e 's/\r//' -e 's/\\/\\\\/g' -e 's/`/\\`/g' -e 's/\$/\\$/g' "$file"
+    printf '`;\n'
+  done
+} > "$out/compose.js"
+# Compose checks them against the Compose specification
+if docker compose version >/dev/null 2>&1; then
+  for file in tests/compose/*.yaml; do
+    MSYS_NO_PATHCONV=1 OL_AUTH_ONE=x docker compose -f "$(winpath tests/compose)/$(basename "$file")" config -q
+  done
+else
+  echo "test.sh: no docker compose, the generated files are not checked against the Compose specification" >&2
 fi
 
 { printf 'window.INSTANCE_LIMITS = '; cat tests/instance/limits.json; printf ';\n'; } > "$out/limits.js"
