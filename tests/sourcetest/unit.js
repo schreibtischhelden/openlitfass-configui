@@ -26,6 +26,27 @@
 		return I.localParts(I.toInstant(p, TZ), TZ).join(' ');
 	}
 
+	test('events over several days: kept while the last day is ahead, with a note', () => {
+		// Arrange
+		const cfg = { type: 'json', mapping: { title: { path: 't' }, dateRange: { path: 'r' } } };
+		const sample = JSON.stringify([{ t: 'running', r: '1. Mai 2031 – 30. Juni 2031' }, { t: 'over', r: '1. Mai 2031 – 2. Mai 2031' }]);
+		// Act
+		const rows = ST.run(cfg, sample, { now: Date.UTC(2031, 5, 1) }).rows;
+		// Assert
+		eq(rows.map((r) => [r.event.date, r.lastDay, r.dropped]), [['2031-05-01', '2031-06-30', ''], ['2031-05-01', '2031-05-02', 'in the past']]);
+		ok(rows[0].notes.some((n) => n.indexOf('several days, to 2031-06-30') >= 0), rows[0].notes.join(' '));
+	});
+
+	test('events over several days: an end after midnight stays on one day', () => {
+		// Arrange
+		const cfg = { type: 'json', mapping: { title: { path: 't' }, start: { path: 's' }, end: { path: 'e' } } };
+		const sample = JSON.stringify([{ t: 'party', s: '2031-05-01T22:00:00+02:00', e: '2031-05-02T03:00:00+02:00' }, { t: 'fair', s: '2031-05-01T10:00:00+02:00', e: '2031-05-03T00:00:00+02:00' }]);
+		// Act
+		const rows = ST.run(cfg, sample, { now: Date.UTC(2031, 0, 1) }).rows;
+		// Assert
+		eq(rows.map((r) => r.lastDay), ['', '2031-05-02']);
+	});
+
 	test('formatFloat: like Go’s %v', () => {
 		// Arrange
 		const cases = [[1234567, '1.234567e+06'], [123456, '123456'], [1e6, '1e+06'], [1e21, '1e+21'], [0.5, '0.5'], [0.00001, '1e-05'], [0.0001, '0.0001'], [-3.5, '-3.5'], [100, '100'], [12.5, '12.5']];

@@ -76,6 +76,19 @@ Source disabled = [] skip this source
 Timeout seconds = ___:number
 :::
 
+## Opening hours
+
+For a source with one venue that lists exhibitions, festivals or other
+events over several days: the core makes one event per opening day, with
+that day's hours. The hours of the event (field mapping `hours`) go first,
+then those of its place in places.json, then these. Without any, every day
+is an all-day event. Details:
+[Sources](https://docs.openlitfass.org/?page=sources).
+
+:::form
+Opening hours = ___
+:::
+
 ## Several requests
 
 For pages that need more than one request, for example a widget that lists
@@ -194,8 +207,17 @@ How one item of the source becomes an event: one rule per target field.
 An event needs at least a title and a date. Details:
 [Field mapping](https://docs.openlitfass.org/?page=field-mapping).
 
+For an event over several days, use one of these: `dateRange` reads both
+days from one value such as `5. Dezember 2026 – 15. Januar 2027` (or a
+single date), and sets the date over `start` and `date`; `endDate` is the
+last day of an event starting on `date` or `start`; an `end` on a later
+day, at least 24 hours after a timed start, does the same. `hours` reads
+the event's own opening hours in OpenStreetMap `opening_hours` syntax, for
+example `Tu-Su 11:00-18:00; PH off`. `dateRange` and `hours` take no
+`format`.
+
 :::form
-Target field* = {(title), sourceId, description, category, organizer, url, image, locationName, locationAddress, locationLat, locationLng, placeRef, start, end, date, startTime, endTime, ticketRequired, registrationRequired, familyFriendly, cancelled, postponed, soldOut}
+Target field* = {(title), sourceId, description, category, organizer, url, image, locationName, locationAddress, locationLat, locationLng, placeRef, start, end, date, startTime, endTime, dateRange, endDate, hours, ticketRequired, registrationRequired, familyFriendly, cancelled, postponed, soldOut}
 Path = ___
 Template = ___
 Regex = ___
@@ -309,9 +331,11 @@ the filters keep. Nothing is fetched or sent.
 
 The test mode does in the browser what the core does in Go, including Go's
 regex syntax and time formats, and is checked against the core. It shows
-only the first date of a repeating iCalendar event (RRULE), makes none of
-the requests of `steps` and `forEach`, doesn't apply the area and doesn't
-cover WCS and openLitfass sources. It never uses credentials: for a source
+only the first date of a repeating iCalendar event (RRULE) and only the
+first day of an HTML, JSON or RSS event over several days, neither checks
+nor applies opening hours, makes none of the requests of `steps` and
+`forEach`, doesn't apply the area and doesn't cover WCS and openLitfass
+sources. It never uses credentials: for a source
 with a credentials variable, paste a sample you fetched yourself with the
 publisher's login.
 
