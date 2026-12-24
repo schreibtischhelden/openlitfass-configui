@@ -355,6 +355,34 @@
 		ok(problems('some').length === 1, 'some accepted');
 	});
 
+	/* The languages are those tests/instance/languages.json lists, checked
+	   against the core by the parity tests. */
+	const LANGUAGES = window.INSTANCE_LANGUAGES || {};
+	const languageProblems = (fields) => instanceSpec.validate(Object.assign({ name: 'x' }, fields))
+		.filter((p) => p.indexOf('Language') === 0 || p.indexOf('Further languages') === 0);
+
+	test('languages: the form offers the interface languages and default of the core', () => {
+		// Act and assert
+		eq(CFG.languages.shipped, LANGUAGES.interface);
+		eq(CFG.languages.default, LANGUAGES.default);
+	});
+
+	test('languages: validation takes the language tags the core takes', () => {
+		// Act and assert
+		LANGUAGES.validTags.forEach((v) => eq(languageProblems({ language: v }), []));
+		LANGUAGES.invalidTags.forEach((v) => ok(languageProblems({ language: v }).length === 1, v + ' accepted'));
+	});
+
+	test('languages: further languages must have texts and differ from the language', () => {
+		// Act and assert
+		eq(languageProblems({ language: 'de', languages: ['en'] }), []);
+		eq(languageProblems({ languages: ['de'] }), []);
+		eq(languageProblems({ language: 'de-AT', languages: ['de'] }).length, 1);
+		eq(languageProblems({ languages: ['en'] }).length, 1);
+		eq(languageProblems({ languages: ['fr'] }).length, 1);
+		eq(languageProblems({ language: 'fr', languages: ['de', 'de'] }).length, 1);
+	});
+
 	/* The values are those tests/instance/parity_test.go checks against the core. */
 	[
 		['logFormat', 'Log format', ['text', 'json']],
