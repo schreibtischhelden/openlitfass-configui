@@ -30,6 +30,7 @@ site/
   assets/
     setup.js           renderer options and saved theme, before rendering
     shell.js           navigation, menu toggle, theme switch
+    migrations.js      migrations: one step per core version with a new format
     workspace.js       the loaded instance: read, check, rename, ZIP
     repo.js            load from a git repository: presets, plugin loader
     hosts/<type>.js    one plugin per hosting API (github, forgejo, gitlab)
@@ -49,6 +50,7 @@ scripts/
   renderer-ref.sh      prints the markdown-pages.js release pinned in package.json
   test.sh              tests of the source test mode (headless Chrome, Go)
 tests/sourcetest/      unit tests, parity cases and the Go harness
+tests/migrations/      instances before and after each migration step
 tests/instance/        parity of the instance.json limits and languages with the core
 tests/fields/          every field of the core has an input in a form
 package.json           pins the markdown-pages.js release (not an npm package)
@@ -100,6 +102,16 @@ With a checkout, the tests also collect the fields of the core's config
 structs and fail when a form offers no input for one of them. A field that
 deliberately has none goes into the list in `tests/fields/fields.js`, with
 the reason.
+
+## Migrations
+
+`schemaVersion` in `instance.json` names the core version whose format the
+whole instance follows, the theme included (missing: 0.15.0). The core only
+checks it and stops when it does not fit. When a core release changes the
+format, append a step to `STEPS` in `site/assets/migrations.js` and a case
+to `tests/migrations/cases.json`; the parity tests fail while the core asks
+for a version without a step. Steps are never removed, so that an instance
+can jump several versions. Publish the config UI together with that release.
 
 ## Publishing
 

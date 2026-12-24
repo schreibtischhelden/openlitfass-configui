@@ -20,8 +20,8 @@
 		{ id: 'gitlab', label: 'GitLab', type: 'gitlab' },
 		{ id: 'forgejo', label: 'Forgejo / Gitea', type: 'forgejo' },
 	];
-	const WANTED = /^(?:(?:instance|categories|places|holidays)\.json|(?:sources|inbox)\/[^/]+\.json|site\/[^/]+\.(?:md|html)|site\/custom-script\.js)$/i;
-	const FOLDERS = ['sources', 'inbox', 'site'];
+	const WANTED = /^(?:(?:instance|categories|places|holidays)\.json|(?:sources|inbox)\/[^/]+\.json|site\/[^/]+\.(?:md|html)|site\/custom-script\.js|site\/css\/theme\.css)$/i;
+	const FOLDERS = ['sources', 'inbox', 'site', 'site/css'];
 	const SEGMENT = /^[A-Za-z0-9_.-]+$/;
 	const PARALLEL = 6;
 

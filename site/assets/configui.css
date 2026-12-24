@@ -373,6 +373,10 @@ main form button[type="submit"] { justify-self: start; margin-top: .8rem; }
 .cfg-workspace form.cfg-repo .cfg-actions { margin: .4rem 0 0; }
 .cfg-workspace form.cfg-repo .cfg-actions button { margin-top: 0; }
 .cfg-workspace .cfg-list { max-height: 22rem; overflow-y: auto; }
+.cfg-migration { margin: 0 0 1rem; padding: .8rem 1rem; background: var(--surface); border: 1px solid var(--warn-border); border-radius: 8px; }
+.cfg-migration h3 { margin: 0 0 .4rem; }
+.cfg-migration h4 { margin: .8rem 0 .2rem; }
+.cfg-migration ul:not(.cfg-warnings) { margin: .2rem 0 .4rem; padding-left: 1.3rem; overflow-wrap: anywhere; }
 .cfg-problems-head { margin: .6rem 0 .2rem; font-weight: 600; }
 .cfg-ok { color: var(--muted); }
 .cfg-muted { color: var(--muted); }

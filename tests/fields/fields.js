@@ -25,7 +25,7 @@
 			imported: 'set by the core',
 		},
 		instance: {
-			schemaVersion: 'written by the migrations (configui#97), also for new files; remove this entry there',
+			schemaVersion: 'written by the instance form (new files) and the migrations, never typed in',
 		},
 		places: {
 			'places.*.hoursRules': 'output of the site build',
