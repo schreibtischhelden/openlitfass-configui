@@ -10,8 +10,9 @@
    parts where Go and JavaScript differ: RE2 regex syntax, Go time layouts,
    Go's number formatting and HTML entity decoding. tests/ checks it against
    the core's Go code (scripts/test.sh). Not re-implemented: the expansion
-   of iCalendar RRULEs (only the first date is shown) and the requests of
-   "steps" and "forEach".
+   of iCalendar RRULEs (only the first date is shown), the split of a mapped
+   event over several days into its opening days (only the first day is
+   shown), opening_hours and the requests of "steps" and "forEach".
 
    Needs a browser DOM (DOMParser); exposed as window.OLSourceTest. */
 (function () {
@@ -1540,6 +1541,103 @@
 		};
 	}
 
+	/* ---------- mapping/daterange.go ---------- */
+
+	const ISO_DATE = '(\\d{4})-(\\d{2})-(\\d{2})';
+	const NUMERIC_DATE = '(\\d{1,2})\\.\\s?(\\d{1,2})\\.((?:\\s?\\d{4}|\\d{2})\\b)?';
+	const NAMED_DATE = '(\\d{1,2})\\.?\\s?(januar|jänner|jan|februar|feb|märz|maerz|mär|mrz|april|apr|mai|juni|jun|juli|jul|august|aug|september|sept|sep|oktober|okt|november|nov|dezember|dez)\\b\\.?(?:\\s?(\\d{4})\\b)?';
+	const BARE_DAY = '(\\d{1,2})\\.';
+	const RANGE_SEP = '(?:,?\\s*(?:um\\s+)?\\d{1,2}[:.]\\d{2}(?:\\s*Uhr)?)?\\s*(?:–|—|-|/|\\bbis(?:\\s+zum)?\\b|\\bto\\b)\\s*(?:(?:montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonnabend|sonntag|mo|di|mi|do|fr|sa|so)\\b\\.?,?\\s*)?';
+	const FULL_DATE = '(?:' + ISO_DATE + '|' + NUMERIC_DATE + '|' + NAMED_DATE + ')';
+	// groups: start 1-9 (ISO, numeric, named), 10 bare day, end 11-19
+	const RANGE_PATTERN = '(?i)\\b(?:' + ISO_DATE + '|' + NUMERIC_DATE + '|' + NAMED_DATE + '|' + BARE_DAY + ')' + RANGE_SEP + FULL_DATE;
+	const SINGLE_PATTERN = '(?i)\\b' + FULL_DATE;
+
+	/* a date as written from the nine groups of FULL_DATE: month and year are
+	   0 when missing */
+	function readDate(g) {
+		const n = (s) => Number(trimSpace(s || '')) || 0;
+		if (g[0]) return { day: n(g[2]), month: n(g[1]), year: n(g[0]) };
+		if (g[3]) {
+			const year = n(g[5]);
+			return { day: n(g[3]), month: n(g[4]), year: trimSpace(g[5] || '').length === 2 ? year + 2000 : year };
+		}
+		const name = GERMAN_MONTHS[String(g[7] || '').toLowerCase()];
+		return { day: n(g[6]), month: SHORT_MONTHS.indexOf(name) + 1, year: n(g[8]) };
+	}
+
+	const validDate = (d, year) => d.month >= 1 && d.month <= 12 && d.day >= 1 && d.day <= daysIn(d.month, year);
+	const before = (a, b) => a.month * 100 + a.day < b.month * 100 + b.day;
+	const isoDay = (d, year) => pad(year, 4) + '-' + pad(d.month, 2) + '-' + pad(d.day, 2);
+
+	/* mapping.ParseDateRange: the first date range in s, else the first single
+	   date, as { first, last }, or null */
+	function parseDateRange(s, ctx) {
+		const text = cleanText(s);
+		let start;
+		let end;
+		let g = mustRegexp(RANGE_PATTERN).re.exec(text);
+		if (g) {
+			start = g[10] ? { day: Number(g[10]), month: 0, year: 0 } : readDate(g.slice(1, 10));
+			end = readDate(g.slice(11, 20));
+		} else {
+			g = mustRegexp(SINGLE_PATTERN).re.exec(text);
+			if (!g) return null;
+			start = readDate(g.slice(1, 10));
+			end = Object.assign({}, start);
+		}
+		if (!start.month) start.month = end.month;
+		if (!end.year) {
+			end.year = start.year;
+			if (!end.year) {
+				if (!validDate(end, 2000)) return null; // a leap year, so 29 February counts
+				const wall = { month: end.month, day: end.day, hour: 0, min: 0, sec: 0 };
+				end.year = wallAt(inferYear({ wall: wall }, ctx.tz, ctx.now), ctx.tz).year;
+			} else if (before(end, start)) {
+				end.year++;
+			}
+		}
+		if (!start.year) start.year = before(end, start) ? end.year - 1 : end.year;
+		if (!validDate(start, start.year)) return null;
+		const first = isoDay(start, start.year);
+		// A reversed or impossible end leaves the start alone.
+		let last = validDate(end, end.year) ? isoDay(end, end.year) : first;
+		if (last < first) last = first;
+		return { first: first, last: last };
+	}
+
+	/* mapping.Rules.LastDay: the last day of an event over several days, or ''.
+	   Notes on values that don't parse are left to buildEvent. */
+	function lastDay(item, m, ev, ctx) {
+		const date = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ev.date);
+		if (!date || !validDate({ month: Number(date[2]), day: Number(date[3]) }, Number(date[1]))) return '';
+		const later = (last) => (last > ev.date ? last : '');
+		const read = (field) => resolveString(item, m[field] || {}, field, []);
+		const range = read('dateRange');
+		if (range) {
+			const r = parseDateRange(range, ctx);
+			if (r && r.last > ev.date) return r.last;
+		}
+		const time = (field) => (m[field] ? resolveTime(item, m[field], field, ctx, []) : null);
+		if (m.endDate && m.endDate.format) {
+			const end = time('endDate');
+			if (end) return later(localParts(end.ms, ctx.tz)[0]);
+		} else {
+			const s = read('endDate');
+			const r = s ? parseDateRange(s, ctx) : null;
+			if (r) return later(r.first);
+		}
+		const start = time('start');
+		const end = start && time('end');
+		if (!end || end.ms <= start.ms) return '';
+		let ms = end.ms;
+		if (start.clock && end.clock) {
+			if (ms - start.ms < 86400000) return '';
+			ms -= 1; // an end at midnight belongs to the day before
+		}
+		return later(localParts(ms, ctx.tz)[0]);
+	}
+
 	/* mapping.BuildEvent */
 	function buildEvent(item, m, ctx) {
 		m = m || {};
@@ -1578,9 +1676,17 @@
 			ev.startTime = str('startTime');
 			ev.endTime = str('endTime');
 		}
+		const range = str('dateRange');
+		if (range) {
+			const r = parseDateRange(range, ctx);
+			if (r) ev.date = r.first;
+			else notes.push('dateRange: “' + range + '” holds no date the core can read.');
+		}
+		const last = lastDay(item, m, ev, ctx);
+		if (last) notes.push('Runs over several days, to ' + last + ': the core makes one event per opening day from today on (hours of the event, its place or the source); the test mode shows only the first day.');
 		if (!ev.title) notes.push('No title.');
 		if (!ev.date) notes.push('No date: the event can’t be shown.');
-		return { event: ev, notes: notes };
+		return { event: ev, notes: notes, lastDay: last };
 	}
 
 	/* ---------- htmlsel ---------- */
@@ -2224,6 +2330,7 @@
 			const values = {};
 			Object.keys(v).forEach((name) => { values[name] = v[name].map((p) => p.value).join(' | '); });
 			const days = outside ? [ev] : splitDays(ev, occ, length, start.allDay, ctx);
+			if (days[0] && days[0] !== ev) notes.push('Runs over several days: the core shows only the opening days, with their hours (place or source); the test mode applies no opening hours.');
 			days.forEach((e) => rows.push({ item: values, event: e, notes: notes.slice(), outside: outside }));
 		});
 		return rows;
@@ -2281,7 +2388,7 @@
 		} else {
 			if (length < 86400000) return [ev];
 			firstDay = wallAt(start, ctx.tz);
-			lastDay = wallAt(start + length - 1e-6, ctx.tz);
+			lastDay = wallAt(start + length - 1, ctx.tz);
 		}
 		const day = (w) => pad(w.year, 4) + '-' + pad(w.month, 2) + '-' + pad(w.day, 2);
 		const fromDay = localParts(ctx.from, ctx.tz)[0];
@@ -2434,7 +2541,8 @@
 				row.dropped = 'outside the iCalendar fetch window (today and the next ' + (cfg.daysAhead > 0 ? cfg.daysAhead : 180) + ' days)';
 				return;
 			}
-			if (e.date !== '' && e.date < today) {
+			// an event over several days stays as long as its last day is ahead
+			if (e.date !== '' && (row.lastDay || e.date) < today) {
 				row.dropped = 'in the past';
 				return;
 			}
@@ -2630,7 +2738,7 @@
 				const items = type === 'html' ? htmlItems(sample, cfg, result) : type === 'json' ? jsonItems(sample, cfg) : rssItems(sample);
 				result.rows = items.map((item) => {
 					const built = buildEvent(item, cfg.mapping, ctx);
-					return { item: item, event: built.event, notes: built.notes };
+					return { item: item, event: built.event, notes: built.notes, lastDay: built.lastDay };
 				});
 			} else if (type === 'ical') {
 				if (opts.window) {
@@ -2666,7 +2774,7 @@
 		internals: {
 			goRegexp: goRegexp, regexValue: regexValue, parseLayout: parseLayout, toInstant: toInstant, localParts: localParts,
 			inferYear: inferYear, formatFloat: formatFloat, cleanText: cleanText, cleanMultiline: cleanMultiline, unescapeHTML: unescapeHTML,
-			parseSelector: parseSelector, renderTemplate: renderTemplate, germanMonthsToEnglish: germanMonthsToEnglish, wallToInstant: wallToInstant,
+			parseSelector: parseSelector, parseDateRange: parseDateRange, renderTemplate: renderTemplate, germanMonthsToEnglish: germanMonthsToEnglish, wallToInstant: wallToInstant,
 			parseJSONKeepNumbers: parseJSONKeepNumbers, getString: getString, getFloat: getFloat, getBool: getBool, safeURL: safeURL,
 			goParseFloat: goParseFloat, parseGeo: parseGeo, resolveCoords: resolveCoords,
 		},
