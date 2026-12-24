@@ -10,11 +10,11 @@
 
 	/* field paths without an input, each with its reason; a path covers the
 	   fields below it */
-	const RULE_TARGETS = ['sourceId', 'title', 'description', 'category', 'organizer', 'url', 'image', 'locationName', 'locationAddress', 'locationLat', 'locationLng', 'placeRef', 'date', 'startTime', 'endTime'];
+	const RULE_TARGETS = ['sourceId', 'title', 'description', 'category', 'organizer', 'url', 'image', 'locationName', 'locationAddress', 'locationLat', 'locationLng', 'placeRef', 'date', 'startTime', 'endTime', 'dateRange', 'hours'];
 	const WITHOUT_INPUT = {
 		source: Object.assign({
 			status: 'written by fetch',
-		}, ...RULE_TARGETS.map((t) => ({ ['mapping.' + t + '.format']: 'the core parses only start and end with a format' }))),
+		}, ...RULE_TARGETS.map((t) => ({ ['mapping.' + t + '.format']: 'the core parses only start, end and endDate with a format' }))),
 		inbox: {
 			id: 'ignored: the id comes from the file name',
 			lastSeen: 'ignored by the core',
@@ -24,9 +24,13 @@
 			placeId: 'set by the core',
 			imported: 'set by the core',
 		},
+		instance: {
+			languages: 'its input comes with configui#96; remove this entry there',
+		},
 		places: {
 			'places.*.hoursRules': 'output of the site build',
 			'places.*.hoursView': 'output of the site build',
+			'places.*.hoursViews': 'output of the site build',
 			holidayDates: 'output of the site build',
 		},
 	};

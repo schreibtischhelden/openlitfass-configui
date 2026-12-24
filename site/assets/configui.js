@@ -1484,6 +1484,7 @@
 		'options-for-icalendar-and-wcs': ['ical', 'wcs'],
 		'options-for-icalendar': ['ical'],
 		'options-for-wcs': ['wcs'],
+		'opening-hours': ['ical', 'rss', 'json', 'html'],
 		'options-for-json': ['json'],
 		'options-for-html': ['html'],
 		'field-mapping': ['rss', 'json', 'html'],
@@ -1519,6 +1520,12 @@
 		{ name: 'area_radius_km', key: 'area.radiusKm', type: 'number', placeholder: '2', attrs: { step: 'any', min: '0' }, hint: 'Keep only events within this radius around the point. An event counts with its own coordinates, else with those of its place in places.json; events without coordinates are dropped. Applied by the fetch run, not by the test below.' },
 		{ name: 'event_images', key: 'images', type: 'bool', hint: 'Keep the event images the source provides (iCal IMAGE/ATTACH, mapping “image”). Off by default because licences vary; only https URLs are kept, and the image is linked, never copied.' },
 	];
+	/* the venue's opening hours, read by the types of the 'opening-hours'
+	   section (and by presets) */
+	const SOURCE_HOURS = [
+		{ name: 'opening_hours', key: 'hours', placeholder: 'Tu-Su 11:00-18:00; PH off', attrs: { maxlength: '2000', spellcheck: 'false' }, hint: 'The venue’s opening hours in OpenStreetMap opening_hours syntax, the same as on the Places page: weekdays (Mo-Fr, Sa,Su, PH), times (09:00-18:00), seasons (Apr-Sep …) and exceptions (Dec 24-26 off), rules separated by “;”. Used for events over several days where neither the event nor its place has hours. An invalid value makes the source fail; PH needs the day list of the public holidays in places.json.' },
+	];
+	const hasHours = (type) => SOURCE_SECTIONS['opening-hours'].indexOf(type) >= 0;
 	const SOURCE_BY_TYPE = {
 		ical: [
 			{ name: 'organizer', key: 'organizer', placeholder: 'Beispiel-Bühne', hint: 'ical: used when an event has no ORGANIZER. wcs: organiser of every event.' },
@@ -1553,14 +1560,15 @@
 		{ name: 'regex', key: 'regex', placeholder: '(\\d{1,2}:\\d{2})', hint: 'Go syntax. The group “value”, otherwise all groups joined, otherwise the whole match.' },
 	];
 	const EXTRACT_ORDER = ['selector', 'attr', 'html', 'all', 'skip', 'regex'];
-	const TARGETS = ['sourceId', 'title', 'description', 'category', 'organizer', 'url', 'image', 'locationName', 'locationAddress', 'locationLat', 'locationLng', 'placeRef', 'start', 'end', 'date', 'startTime', 'endTime', 'price', 'ticketRequired', 'registrationRequired', 'familyFriendly', 'cancelled', 'postponed', 'soldOut'];
+	const TARGETS = ['sourceId', 'title', 'description', 'category', 'organizer', 'url', 'image', 'locationName', 'locationAddress', 'locationLat', 'locationLng', 'placeRef', 'start', 'end', 'date', 'startTime', 'endTime', 'dateRange', 'endDate', 'hours', 'price', 'ticketRequired', 'registrationRequired', 'familyFriendly', 'cancelled', 'postponed', 'soldOut'];
+	const FORMAT_TARGETS = ['start', 'end', 'endDate'];
 	const BOOL_TARGETS = ['ticketRequired', 'registrationRequired', 'familyFriendly', 'cancelled', 'postponed', 'soldOut'];
 	const RULE = [
 		{ name: 'target_field', key: 'target' },
 		{ name: 'path', key: 'path', placeholder: 'location.title', hint: 'JSON: dot path into one item (tags.0 = first tag). RSS: tag name in lower case (content:encoded → encoded), attributes as tag@attribute (enclosure@url). HTML: a value name from above, or section.' },
 		{ name: 'template', key: 'template', placeholder: '{street}, {zip} {city}', hint: 'Instead of a path: combine several values; {a|b} takes the first non-empty one.' },
 		{ name: 'regex', key: 'regex', hint: 'Extract part of the value (Go syntax).' },
-		{ name: 'format', key: 'format', placeholder: '2 Jan 2006 15:04|2 Jan 2006', hint: 'start and end only: Go time layout or RFC3339, RFC1123Z, RFC1123; several separated by |.' },
+		{ name: 'format', key: 'format', placeholder: '2 Jan 2006 15:04|2 Jan 2006', hint: 'start, end and endDate only: Go time layout or RFC3339, RFC1123Z, RFC1123; several separated by |. endDate also reads ISO and German dates without one.' },
 		{ name: 'default', key: 'default', hint: 'Used when path or template yields nothing.' },
 		{ name: 'equals', key: 'equals', placeholder: 'cancelled|canceled', hint: 'Attributes (ticketRequired, registrationRequired, familyFriendly, cancelled, postponed, soldOut) only: texts that count as true, e.g. ausverkauft.' },
 	];
@@ -1589,7 +1597,7 @@
 		{ name: 'field', key: 'field' },
 		{ name: 'pattern', key: 'regex', placeholder: '(?i)weißensee|1308[68]', hint: 'Go syntax; (?i) makes it case-insensitive.' },
 	];
-	const SOURCE_ORDER = ['name', 'label', 'homepage', 'priority', 'preset', 'params', 'type', 'url', 'disabled', 'ignoreRobots', 'ignoreTdm', 'ignoreNoindex', 'permission', 'authEnv', 'itemsPath', 'nextPath', 'maxPages', 'itemSelector', 'sectionSelector', 'extract', 'mapping', 'steps', 'forEach', 'maxRequests', 'requestDelaySeconds', 'daysAhead', 'categories', 'categorySeparator', 'categoryFilter', 'categoryAttributes', 'timeoutSeconds', 'include', 'exclude', 'area', 'wcsTypeIds', 'organizer', 'locationDefault', 'icalUTCAs', 'categoryMap', 'categoryRules', 'familyFriendly', 'place', 'images'];
+	const SOURCE_ORDER = ['name', 'label', 'homepage', 'priority', 'preset', 'params', 'type', 'url', 'disabled', 'ignoreRobots', 'ignoreTdm', 'ignoreNoindex', 'permission', 'authEnv', 'itemsPath', 'nextPath', 'maxPages', 'itemSelector', 'sectionSelector', 'extract', 'mapping', 'steps', 'forEach', 'maxRequests', 'requestDelaySeconds', 'daysAhead', 'categories', 'categorySeparator', 'categoryFilter', 'categoryAttributes', 'timeoutSeconds', 'include', 'exclude', 'area', 'wcsTypeIds', 'organizer', 'locationDefault', 'icalUTCAs', 'categoryMap', 'categoryRules', 'familyFriendly', 'place', 'hours', 'images'];
 
 	/* several requests: preparatory steps and a repeated main request (core:
 	   config.Step, config.ForEach, sources/steps.go) */
@@ -1890,7 +1898,11 @@
 		showSection(main, 'type-and-address', !!preset);
 		showSection(main, 'steps', !!preset);
 		showSection(main, 'repeat-the-main-request', !!preset);
-		Object.keys(SOURCE_SECTIONS).forEach((id) => showSection(main, id, !!preset || SOURCE_SECTIONS[id].indexOf(type) < 0));
+		Object.keys(SOURCE_SECTIONS).forEach((id) => {
+			// a preset sets the type; its file may still name the opening hours
+			const hidden = preset ? id !== 'opening-hours' : SOURCE_SECTIONS[id].indexOf(type) < 0;
+			showSection(main, id, hidden);
+		});
 	}
 
 	/* include/exclude rules and the category map, for every source */
@@ -2063,7 +2075,7 @@
 		drop: ['status'],
 		init: (ctx) => {
 			const all = [];
-			[SOURCE_COMMON, SOURCE_BY_TYPE.ical, SOURCE_BY_TYPE.wcs, SOURCE_BY_TYPE.json, SOURCE_BY_TYPE.html, SOURCE_FILTERS, SOURCE_FOREACH, SOURCE_LIMITS].forEach((list) => list.forEach((d) => { if (all.indexOf(d) < 0) all.push(d); }));
+			[SOURCE_COMMON, SOURCE_BY_TYPE.ical, SOURCE_BY_TYPE.wcs, SOURCE_BY_TYPE.json, SOURCE_BY_TYPE.html, SOURCE_HOURS, SOURCE_FILTERS, SOURCE_FOREACH, SOURCE_LIMITS].forEach((list) => list.forEach((d) => { if (all.indexOf(d) < 0) all.push(d); }));
 			ctx.allFields = all;
 			ctx.categoryAttributes = {};
 			ctx.forEach = {};
@@ -2084,7 +2096,7 @@
 			});
 			ctx.rules = listEditor(ctx, {
 				anchor: 'target_field', descs: RULE, key: 'target',
-				empty: 'No rules yet. An event needs at least a title and a date (start, or date).',
+				empty: 'No rules yet. An event needs at least a title and a date (start, date or dateRange).',
 				columns: [
 					{ label: 'Field', render: (r) => el('code', { text: r.target }) },
 					{ label: 'Rule', render: (r) => ['path', 'template', 'regex', 'format', 'default', 'equals'].filter((k) => r[k] !== undefined).map((k) => k + ': ' + r[k]).join(' · ') },
@@ -2094,7 +2106,7 @@
 					const bool = BOOL_TARGETS.indexOf(r.target) >= 0;
 					if (bool && (r.template || r.regex || r.format || r.default)) return 'Attributes only take a path and “equals”.';
 					if (!bool && r.equals) return '“equals” is only for attributes.';
-					if (r.format && ['start', 'end'].indexOf(r.target) < 0) return '“format” is only for start and end.';
+					if (r.format && FORMAT_TARGETS.indexOf(r.target) < 0) return '“format” is only for start, end and endDate.';
 					if (!r.path && !r.template && !r.default) return 'Give a path, a template or a default.';
 					return '';
 				},
@@ -2217,7 +2229,7 @@
 		build: (ctx) => {
 			const preset = presetName(ctx);
 			if (preset) {
-				const obj = readObject(ctx.main, SOURCE_COMMON.filter((d) => d.key !== 'type' && d.key !== 'url').concat(SOURCE_FILTERS, SOURCE_LIMITS, DEPRECATED));
+				const obj = readObject(ctx.main, SOURCE_COMMON.filter((d) => d.key !== 'type' && d.key !== 'url').concat(SOURCE_HOURS, SOURCE_FILTERS, SOURCE_LIMITS, DEPRECATED));
 				categorySettings(ctx, obj);
 				obj.preset = preset;
 				const params = {};
@@ -2229,7 +2241,7 @@
 				return ordered(sourceFilters(ctx, obj), SOURCE_ORDER);
 			}
 			const type = sourceType(ctx);
-			const obj = readObject(ctx.main, sourceFields(type).concat(SOURCE_FOREACH, SOURCE_LIMITS, DEPRECATED));
+			const obj = readObject(ctx.main, sourceFields(type).concat(hasHours(type) ? SOURCE_HOURS : [], SOURCE_FOREACH, SOURCE_LIMITS, DEPRECATED));
 			categorySettings(ctx, obj);
 			obj.type = type;
 			const steps = ctx.steps.items();
@@ -2277,7 +2289,7 @@
 			}
 			setValue(ctx.main, 'preset', preset || 'none');
 			writeObject(ctx.main, ctx.allFields, preset ? {} : obj);
-			writeObject(ctx.main, SOURCE_COMMON.filter((d) => d.key !== 'type' && d.key !== 'url').concat(SOURCE_FILTERS, SOURCE_LIMITS, DEPRECATED), obj);
+			writeObject(ctx.main, SOURCE_COMMON.filter((d) => d.key !== 'type' && d.key !== 'url').concat(SOURCE_HOURS, SOURCE_FILTERS, SOURCE_LIMITS, DEPRECATED), obj);
 			loadCategorySettings(ctx, obj);
 			if (preset || TYPES.indexOf(obj.type) < 0) setValue(ctx.main, 'type', 'ical');
 			ctx.renderPresetParams();
@@ -2359,7 +2371,7 @@
 				if (!m.title) p.push('The field mapping needs a rule for title.');
 				const pr = m.price || {};
 				if (pr.amountPath && (pr.advancePath || pr.doorPath)) p.push('Price: an amount path next to an advance or door path is ignored; the core uses only the advance and door prices and logs a warning. Clear one of them.');
-				if (!m.start && !m.date) p.push('The field mapping needs a rule for start (or date).');
+				if (!m.start && !m.date && !m.dateRange) p.push('The field mapping needs a rule for start (or date, or dateRange).');
 				if (obj.type === 'rss' && m.start && m.start.path === 'pubdate') p.push('rss: pubDate is often the date of the post, not of the event. Check a few entries against the website.');
 				if (obj.type === 'html' && obj.extract) {
 					const names = Object.keys(obj.extract).concat(obj.sectionSelector ? ['section'] : []);
@@ -2416,7 +2428,7 @@
 	function ruleKeys(target) {
 		if (BOOL_TARGETS.indexOf(target) >= 0) return ['target', 'path', 'equals'];
 		const keys = ['target', 'path', 'template', 'regex', 'default'];
-		return target === 'start' || target === 'end' ? keys.concat('format') : keys;
+		return FORMAT_TARGETS.indexOf(target) >= 0 ? keys.concat('format') : keys;
 	}
 	const ruleGroups = TARGETS.filter((target) => target !== 'price').map((target) => ({
 		page: 'source',
@@ -2438,7 +2450,7 @@
 		holidays: [{ page: 'holidays', descs: DAY_LIST, mapKeys: ['name'], rename: { days: '*' } }],
 		inbox: [{ page: 'inbox', descs: INBOX }],
 		source: [
-			{ page: 'source', descs: PRESET_FIELDS.concat(SOURCE_COMMON, SOURCE_BY_TYPE.wcs, SOURCE_BY_TYPE.ical, SOURCE_BY_TYPE.json, SOURCE_BY_TYPE.html, SOURCE_FILTERS, SOURCE_FOREACH, SOURCE_LIMITS, DEPRECATED) },
+			{ page: 'source', descs: PRESET_FIELDS.concat(SOURCE_COMMON, SOURCE_BY_TYPE.wcs, SOURCE_BY_TYPE.ical, SOURCE_BY_TYPE.json, SOURCE_BY_TYPE.html, SOURCE_HOURS, SOURCE_FILTERS, SOURCE_FOREACH, SOURCE_LIMITS, DEPRECATED) },
 			{ page: 'source', prefix: 'steps.*.', descs: STEP },
 			{ page: 'source', prefix: 'steps.*.collect.*.', descs: COLLECT, mapKeys: ['name'] },
 			{ page: 'source', prefix: 'extract.*.', descs: EXTRACT, mapKeys: ['name'] },
