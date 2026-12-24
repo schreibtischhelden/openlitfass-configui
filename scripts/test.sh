@@ -65,6 +65,16 @@ if [ -n "${1:-}" ]; then
   { printf 'window.PARITY_CASES = '; cat tests/sourcetest/cases.json; printf ';\n'; } > "$out/cases.js"
   { printf 'window.PARITY_EXPECTED = '; cat "$out/expected.json"; printf ';\n'; } > "$out/expected.js"
   query="?parity=1"
+  # the colour tokens and the stylesheets that use them (tests/theme)
+  js_text() { sed -e 's/\\/\\\\/g' -e 's/`/\\`/g' -e 's/\$/\\$/g' "$@"; }
+  {
+    printf 'window.CORE_TOKENS = `'; js_text "$core/web/css/tokens.css"
+    printf '`;\nwindow.CORE_STYLES = `'
+    for file in "$core"/web/css/*.css; do
+      case $file in */tokens.css|*/theme.css) ;; *) js_text "$file" ;; esac
+    done
+    printf '`;\n'
+  } > "$out/tokens.js"
   # the pages, whose :::form blocks name the inputs
   {
     printf 'window.CONFIG_PAGES = {};\n'

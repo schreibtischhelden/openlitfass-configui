@@ -1,7 +1,7 @@
 /* openLitfass config: the loaded instance ("workspace"). The configuration
    files of one instance (JSON), its pages (site/<name>.md and the
-   HTML made from it, site/<name>.html) and site/custom-script.js are
-   read from a folder, single files, a ZIP or a git repository
+   HTML made from it, site/<name>.html), site/css/theme.css and
+   site/custom-script.js are read from a folder, single files, a ZIP or a git repository
    (assets/repo.js) and kept in localStorage as text, so that every page of
    the config UI can edit them and the whole set can be downloaded again as
    a ZIP. Files that are not changed are written back byte for byte.
@@ -18,6 +18,7 @@
 	const PAGE_PATH = /^site\/([^/]+)\.md$/i;
 	const HTML_PATH = /^site\/([^/]+)\.html$/i;
 	const CUSTOM_SCRIPT = 'site/custom-script.js';
+	const THEME_CSS = 'site/css/theme.css';
 	const listeners = [];
 
 	/* the text of a page of the instance: site/<name>.md */
@@ -34,7 +35,7 @@
 
 	/* files that are kept as text, not parsed as JSON */
 	function isText(path) {
-		return isPage(path) || isHtmlPage(path) || path === CUSTOM_SCRIPT;
+		return isPage(path) || isHtmlPage(path) || path === CUSTOM_SCRIPT || path === THEME_CSS;
 	}
 
 	/* site/<name>.md -> site/<name>.html */
@@ -101,6 +102,7 @@
 		if (isPage(rel)) return PAGES_DIR + rel.slice(PAGES_DIR.length).replace(/\.md$/i, '') + '.md';
 		if (isHtmlPage(rel)) return 'site/' + rel.slice(5).replace(/\.html$/i, '') + '.html';
 		if (rel.toLowerCase() === CUSTOM_SCRIPT) return CUSTOM_SCRIPT;
+		if (rel.toLowerCase() === THEME_CSS) return THEME_CSS;
 		if (rel.indexOf('/') >= 0 || !/\.json$/i.test(rel)) return '';
 		const obj = parse(text);
 		if (!obj) return '';
@@ -115,7 +117,7 @@
 		const top = tops[0];
 		if (!top || tops.some((t) => t !== top)) return (p) => p;
 		// paths that already have the instance layout keep it
-		if (paths.every((p) => /^(sources|inbox)\/[^/]+$/i.test(p) || /^site\/[^/]+$/i.test(p))) return (p) => p;
+		if (paths.every((p) => /^(sources|inbox)\/[^/]+$/i.test(p) || /^site\/(css\/)?[^/]+$/i.test(p))) return (p) => p;
 		return (p) => p.slice(top.length + 1);
 	}
 
@@ -166,7 +168,7 @@
 		for (const c of candidates) {
 			const rel = strip(c.path.replace(/\\/g, '/'));
 			if (/(^|\/)\./.test(rel)) continue;
-			const page = isText(rel) || rel.toLowerCase() === CUSTOM_SCRIPT;
+			const page = isText(rel) || [CUSTOM_SCRIPT, THEME_CSS].indexOf(rel.toLowerCase()) >= 0;
 			if (!page && !/\.json$/i.test(rel)) continue;
 			const possible = page || ROOT_FILES.indexOf(rel) >= 0 || /^(sources|inbox)\/[^/]+$/i.test(rel) || rel.indexOf('/') < 0;
 			if (!possible) continue;
@@ -455,6 +457,7 @@
 		isHtmlPage: isHtmlPage,
 		htmlPath: htmlPath,
 		CUSTOM_SCRIPT: CUSTOM_SCRIPT,
+		THEME_CSS: THEME_CSS,
 		move: move,
 		remove: remove,
 		clear: clear,

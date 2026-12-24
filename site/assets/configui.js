@@ -3078,7 +3078,7 @@
 
 	/* ---------- start page: load, check and download the instance ---------- */
 
-	const EDIT_PAGES = { 'instance.json': 'instance', 'categories.json': 'categories', 'places.json': 'places', 'holidays.json': 'holidays', 'sources/': 'source', 'inbox/': 'inbox' };
+	const EDIT_PAGES = { 'instance.json': 'instance', 'categories.json': 'categories', 'places.json': 'places', 'holidays.json': 'holidays', 'site/css/theme.css': 'theme', 'sources/': 'source', 'inbox/': 'inbox' };
 
 	function editLink(path) {
 		if (EDIT_PAGES[path]) return '?page=' + EDIT_PAGES[path];
@@ -3340,6 +3340,9 @@
 		box.append(content, status, folderInput, filesInput);
 		render();
 	}
+
+	/* for the pages with a script of their own (assets/themeform.js) */
+	window.OLConfig.ui = { el: el, button: button, downloadBlob: downloadBlob, downloadZip: downloadZip };
 
 	/* ---------- start ---------- */
 

@@ -39,8 +39,8 @@ back: download the ZIP and commit the files yourself.
 The files stay in this browser until you unload them; nothing is uploaded.
 Only the configuration and the pages are read: `instance.json`,
 `categories.json`, `places.json`, `holidays.json`, `sources/*.json`,
-`inbox/*.json`, the pages `site/*.md` and `site/*.html`, and
-`site/custom-script.js` (only to know whether the pages load it).
+`inbox/*.json`, the pages `site/*.md` and `site/*.html`, the theme
+`site/css/theme.css`, and `site/custom-script.js` (only to know whether the pages load it).
 
 <div data-cfg-workspace></div>
 
@@ -53,6 +53,7 @@ Only the configuration and the pages are read: `instance.json`,
 <a href="?page=holidays"><strong>holidays.json</strong>Named day lists, such as holidays, for recurring inbox events.</a>
 <a href="?page=inbox"><strong>Inbox event</strong>A single or recurring event added by hand.</a>
 <a href="?page=source"><strong>Source</strong>An iCalendar, RSS, JSON, HTML or WordPress source with its field mapping and filters, or a preset of the core.</a>
+<a href="?page=theme"><strong>Theme</strong>All colours of the site for light and dark mode, with a preview and a contrast check.</a>
 <a href="?page=pages"><strong>Pages</strong>Pages in Markdown, such as the imprint and the privacy policy, with a preview.</a>
 <a href="?page=legal"><strong>Imprint and privacy</strong>German templates for the imprint and the privacy policy, built from a few fields.</a>
 </div>
@@ -73,6 +74,7 @@ Only the configuration and the pages are read: `instance.json`,
 | `holidays.json` | the instance directory |
 | an inbox event | `inbox/<name>.json` |
 | a source | `sources/<name>.json` |
+| the theme | `site/css/theme.css` |
 | a page | `site/<name>.html`, its text next to it in `site/<name>.md` |
 
 The next `fetch` or `serve` run picks the files up. Changes to

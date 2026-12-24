@@ -38,6 +38,8 @@ site/
     img/               icons
     lib/               JSZip (loaded only for ZIP files), with its licence
     iconpicker.js      icon picker with German search words
+    theme.js           colour roles, contrast, reading and writing theme.css
+    themeform.js       the Theme page: inputs, preview, contrast table
     sourcetest.js      test mode of the source page: the core's evaluation in JS
     icons/             Tabler Icons index (outline, no brands), with its licence
 scripts/
@@ -49,6 +51,7 @@ scripts/
 tests/sourcetest/      unit tests, parity cases and the Go harness
 tests/instance/        parity of the instance.json limits with the core
 tests/fields/          every field of the core has an input in a form
+tests/theme/           colours of the theme form; parity with the core's tokens.css
 package.json           pins the markdown-pages.js release (not an npm package)
 .github/
   dependabot.yml       updates that pin and the actions
@@ -93,6 +96,10 @@ With a checkout, the tests also collect the fields of the core's config
 structs and fail when a form offers no input for one of them. A field that
 deliberately has none goes into the list in `tests/fields/fields.js`, with
 the reason.
+
+The colours are compared in the same way: a colour token that the core's
+`web/css/tokens.css` gains, drops or changes makes the tests fail until
+`site/assets/theme.js` follows (its header says what to add).
 
 ## Publishing
 
