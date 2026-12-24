@@ -723,11 +723,21 @@
 		return v === undefined ? '' : formatV(v);
 	}
 
-	/* strconv.ParseFloat; 0 for what it rejects */
+	/* the names strconv.ParseFloat reads: "nan" without a sign, "inf" and
+	   "infinity" with or without one, in any case; else undefined */
+	function goSpecialFloat(s) {
+		const m = /^(?:nan|([+-]?)inf(?:inity)?)$/i.exec(s);
+		if (!m) return undefined;
+		return m[1] === undefined ? NaN : m[1] === '-' ? -Infinity : Infinity;
+	}
+
+	/* strconv.ParseFloat; 0 for what it rejects, but ±Infinity beyond the
+	   float64 range */
 	function parseGoFloat(s) {
+		const special = goSpecialFloat(s);
+		if (special !== undefined) return special;
+		if (GO_HEX_FLOAT.test(s)) return goParseFloat(s);
 		const t = s.toLowerCase();
-		const m = /^([+-]?)(inf|infinity|nan)$/.exec(t);
-		if (m) return m[2] === 'nan' ? NaN : m[1] === '-' ? -Infinity : Infinity;
 		if (!/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/.test(t)) return 0;
 		return Number(s);
 	}
@@ -1394,13 +1404,16 @@
 			}
 			const v = regexValue(rx, getString(item, r.amountPath));
 			if (v === '') return r.unknownIfMissing ? unknown : { free: true, amount: null };
-			const amount = parseGoFloat(v.replace(',', '.'));
-			if (amount === 0) return { free: true, amount: null };
-			return { free: false, amount: amount };
+			return amountPrice(parseGoFloat(v.replace(',', '.')));
 		}
 		if (r.unknownIfMissing && r.amountPath && getString(item, r.amountPath) === '') return unknown;
 		if (!r.amountPath) return { free: true, amount: null };
-		const amount = getFloat(item, r.amountPath);
+		return amountPrice(getFloat(item, r.amountPath));
+	}
+
+	/* mapping.amountPrice: 0 is free, a non-finite number is no amount (unknown) */
+	function amountPrice(amount) {
+		if (!Number.isFinite(amount)) return { free: false, amount: null };
 		if (amount === 0) return { free: true, amount: null };
 		return { free: false, amount: amount };
 	}
@@ -1410,15 +1423,16 @@
 		const adv = labelledAmount(item, r.advancePath, r.advanceRegex, 'advance', notes);
 		const door = labelledAmount(item, r.doorPath, r.doorRegex, 'door', notes);
 		const p = { free: false, amount: null };
-		if (adv !== undefined && adv > 0) p.advance = adv;
-		if (door !== undefined && door > 0) p.door = door;
+		if (adv > 0) p.advance = adv;
+		if (door > 0) p.door = door;
 		if (p.advance !== undefined || p.door !== undefined) return p;
 		if (adv === 0 || door === 0) return { free: true, amount: null };
-		if (r.unknownIfMissing) return { free: false, amount: null };
+		if (r.unknownIfMissing || adv === null || door === null) return { free: false, amount: null };
 		return { free: true, amount: null };
 	}
 
-	/* mapping.labelledAmount; undefined = not found */
+	/* mapping.labelledAmount; undefined = not found, null = a non-finite
+	   number, which is no amount but makes the price unknown */
 	function labelledAmount(item, path, regex, kind, notes) {
 		if (!path) return undefined;
 		let v;
@@ -1438,7 +1452,7 @@
 			else if (raw instanceof JSONNumber) v = Number(raw.text);
 			else if (typeof raw === 'string') v = parseAmountText(raw);
 		}
-		return v !== undefined && Number.isFinite(v) ? v : undefined;
+		return v === undefined || Number.isFinite(v) ? v : null;
 	}
 
 	/* mapping.parseAmountText: strconv.ParseFloat without hex floats and separators; undefined for what it rejects */
@@ -1446,8 +1460,8 @@
 		const t = trimSpace(s);
 		if (/[xX_]/.test(t)) return undefined;
 		const u = t.replace(',', '.').toLowerCase();
-		const m = /^([+-]?)(inf|infinity|nan)$/.exec(u);
-		if (m) return m[2] === 'nan' ? NaN : m[1] === '-' ? -Infinity : Infinity;
+		const special = goSpecialFloat(u);
+		if (special !== undefined) return special;
 		if (!/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/.test(u)) return undefined;
 		return Number(u);
 	}
