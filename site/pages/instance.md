@@ -2,7 +2,8 @@
 
 The instance's name, texts, time zone and links. Save the file as
 `instance.json` in the instance directory; `serve` reads it at start-up, so
-restart it after a change. Details:
+restart it after a change. The field `schemaVersion` (the openLitfass
+version whose format the instance follows) is filled in for you. Details:
 [instance.json](https://docs.openlitfass.org/?page=configuration#instancejson).
 
 <div data-cfg-import></div>

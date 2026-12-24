@@ -2,7 +2,7 @@
    the parity tests: every case of cases.json through the test mode,
    compared with what the core's Go code made of it. The result goes to
    <pre id="log"> and to data-result on <body> ("pass" or "fail"). */
-(function () {
+(async function () {
 	'use strict';
 
 	const T = window.T;
@@ -17,14 +17,15 @@
 		lines.push((ok ? 'ok   ' : 'FAIL ') + name + (detail ? '\n     ' + detail.split('\n').join('\n     ') : ''));
 	}
 
-	T.tests.forEach((t) => {
+	// one after the other: some share the loaded instance
+	for (const t of T.tests) {
 		try {
-			t.fn();
+			await t.fn();
 			report(true, t.name);
 		} catch (e) {
 			report(false, t.name, e instanceof T.Failure ? e.message : String(e && e.stack || e));
 		}
-	});
+	}
 
 	const wantParity = /[?&]parity=1/.test(window.location.search);
 	const cases = window.PARITY_CASES;

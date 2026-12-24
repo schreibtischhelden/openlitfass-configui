@@ -25,6 +25,7 @@
 			imported: 'set by the core',
 		},
 		instance: {
+			schemaVersion: 'written by the instance form (new files) and the migrations, never typed in',
 			languages: 'its input comes with configui#96; remove this entry there',
 		},
 		places: {

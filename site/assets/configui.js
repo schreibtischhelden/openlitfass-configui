@@ -14,6 +14,7 @@
 	const REPO_KEY = 'ol-config-repo';
 	const TABLER_URL = 'https://github.com/tabler/tabler-icons';
 	const WS = window.OLWorkspace;
+	const MIGRATIONS = window.OLMigrations;
 	const SPECS = {};
 	window.OLConfig = { specs: SPECS };
 
@@ -902,9 +903,19 @@
 		hint: 'The least important lines that are logged: debug (also details such as page counts), info (progress; the default and then left out of the file), warn (likely misconfiguration, ignored or cut input) or error (failed sources, runs and builds, broken files). Can be overridden on the server with OL_LOG_LEVEL.',
 	});
 
+	/* schemaVersion has no input: a new file gets the current format, a loaded
+	   one keeps what it says, because only the migration on the start page
+	   changes the rest of the instance to match. */
+	function schemaProblems(obj) {
+		const now = MIGRATIONS.status(obj);
+		if (now.state === 'invalid') return ['schemaVersion must be a version such as “' + MIGRATIONS.LATEST + '”.'];
+		if (now.state === 'outdated') return ['This file has the format of openLitfass ' + now.version + '; version ' + MIGRATIONS.LATEST + ' and later do not start with it. Load the whole instance on the start page to migrate it.'];
+		return [];
+	}
+
 	SPECS.instance = {
 		file: 'instance.json',
-		keys: () => topKeys(INSTANCE),
+		keys: () => ['schemaVersion'].concat(topKeys(INSTANCE)),
 		init: (ctx) => {
 			decorate(ctx.main, INSTANCE);
 			datalist('cfg-timezones', timeZones());
@@ -918,11 +929,12 @@
 				text.insertAdjacentElement('afterend', picker);
 				text.parentNode.insertBefore(el('div', { class: 'cfg-inline' }), text).append(text, picker);
 			}
+			ctx.schemaVersion = MIGRATIONS.LATEST;
 			// the contact follows the base URL until the user types into it
 			ctx.auto = autoFill(ctx.main, 'base_url', 'user-agent_contact', () => getValue(ctx.main, 'base_url'));
 		},
 		build: (ctx) => {
-			const obj = readObject(ctx.main, INSTANCE);
+			const obj = Object.assign(ctx.schemaVersion === undefined ? {} : { schemaVersion: ctx.schemaVersion }, readObject(ctx.main, INSTANCE));
 			// the core falls back to baseUrl, so the default is not written
 			if (obj.userAgentContact === obj.baseUrl) delete obj.userAgentContact;
 			if (obj.logClientIp === 'truncated') delete obj.logClientIp;
@@ -932,6 +944,7 @@
 		},
 		load: (ctx, obj) => {
 			writeObject(ctx.main, INSTANCE, obj);
+			ctx.schemaVersion = Object.keys(obj).length ? obj.schemaVersion : MIGRATIONS.LATEST;
 			if (!obj.logClientIp) setValue(ctx.main, 'log_client_addresses', 'truncated');
 			// the core takes these in any case and with spaces; the selects want them plain
 			setValue(ctx.main, 'log_format', typeof obj.logFormat === 'string' ? obj.logFormat.trim().toLowerCase() : 'text');
@@ -945,7 +958,7 @@
 			}
 		},
 		validate: (obj) => {
-			const p = [];
+			const p = schemaProblems(obj);
 			if (!obj.name) p.push('Name is required.');
 			if (obj.baseUrl && !RE.url.test(obj.baseUrl)) p.push('Base URL must start with https:// (or http://).');
 			if (obj.baseUrl && /\/$/.test(obj.baseUrl)) p.push('Base URL: leave out the trailing slash.');
@@ -3123,7 +3136,7 @@
 		const status = el('p', { class: 'cfg-status', role: 'status' });
 		const folderInput = el('input', { type: 'file', multiple: '', hidden: '' });
 		folderInput.webkitdirectory = true;
-		const filesInput = el('input', { type: 'file', multiple: '', accept: '.json,.zip,application/json,application/zip', hidden: '' });
+		const filesInput = el('input', { type: 'file', multiple: '', accept: '.json,.zip,.css,application/json,application/zip,text/css', hidden: '' });
 		const content = el('div');
 
 		function forgetBindings() {
@@ -3278,6 +3291,40 @@
 			droppedEntries(event.dataTransfer).then((dropped) => load(dropped.entries, dropped.folder));
 		});
 
+		/* what a migration changes, shown before the button that carries it out */
+		function migrationPanel(plan) {
+			const panel = el('section', { class: 'cfg-migration', 'aria-labelledby': 'cfg-migration-head' }, [
+				el('h3', { id: 'cfg-migration-head', text: 'Migrate this instance to openLitfass ' + plan.to }),
+				el('p', { text: 'It has the format of version ' + plan.from + '. openLitfass ' + plan.to + ' and later do not start with it until it is migrated. These changes are made in this browser only:' }),
+			]);
+			plan.steps.forEach((step) => {
+				if (plan.steps.length > 1) panel.appendChild(el('h4', { text: 'Version ' + step.version }));
+				const byPath = {};
+				step.changes.forEach((c) => { (byPath[c.path] = byPath[c.path] || []).push(c.text); });
+				Object.keys(byPath).forEach((path) => {
+					panel.appendChild(el('p', {}, [el('code', { text: path })]));
+					panel.appendChild(el('ul', {}, byPath[path].map((text) => el('li', { text: text }))));
+				});
+			});
+			panel.appendChild(el('p', {}, ['Finally, ', el('code', { text: 'schemaVersion' }), ' in ', el('code', { text: 'instance.json' }), ' is set to “' + plan.to + '”.']));
+			const notes = [el('li', { text: 'The migrated instance needs openLitfass ' + plan.to + ' or newer. Update the image before you put the files into the instance; older versions do not work with them.' })];
+			if (plan.themeMissing) notes.push(el('li', { text: WS.THEME + ' is not loaded. If your instance has this file, load it first (the instance folder or the file itself); otherwise its colours are not migrated.' }));
+			panel.appendChild(el('ul', { class: 'cfg-warnings' }, notes));
+			panel.appendChild(el('p', { class: 'cfg-actions' }, [button('Migrate to ' + plan.to, () => {
+				try {
+					const changed = WS.migrate();
+					status.textContent = 'Migrated to ' + plan.to + '. Changed: ' + changed.join(', ') + '. Download the ZIP and put the files into your instance.';
+				} catch (e) {
+					status.textContent = e.message;
+				}
+				render();
+				// the button is gone: go on with the next step
+				const next = content.querySelector('[data-cfg-download]');
+				if (next) next.focus();
+			}, 'cfg-button cfg-primary')]));
+			return panel;
+		}
+
 		function render() {
 			content.textContent = '';
 			const actions = el('p', { class: 'cfg-actions' }, [
@@ -3297,8 +3344,12 @@
 				' – ' + paths.length + (paths.length === 1 ? ' file' : ' files'),
 			].concat(origin ? [', from ', el('a', { href: origin.url, rel: 'noopener', text: origin.label }), '. '] : ['. ']));
 			content.appendChild(head);
+			const migration = WS.migration();
+			if (migration) content.appendChild(migrationPanel(migration));
+			const download = button('Download all (ZIP)', () => downloadZip(status), 'cfg-button' + (migration ? '' : ' cfg-primary'));
+			download.setAttribute('data-cfg-download', '');
 			content.appendChild(el('p', { class: 'cfg-actions' }, [
-				button('Download all (ZIP)', () => downloadZip(status), 'cfg-button cfg-primary'),
+				download,
 				origin ? button('Load again from the repository', () => loadRepo(origin.preset, origin.url, origin.ref)) : '',
 				button('Unload', () => {
 					if (!window.confirm('Remove the loaded instance from this browser? Changes that you have not downloaded are lost. Your files on disk are not touched.')) return;
