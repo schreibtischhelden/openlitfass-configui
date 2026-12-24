@@ -24,6 +24,9 @@
 			placeId: 'set by the core',
 			imported: 'set by the core',
 		},
+		instance: {
+			languages: 'its input comes with configui#96; remove this entry there',
+		},
 		places: {
 			'places.*.hoursRules': 'output of the site build',
 			'places.*.hoursView': 'output of the site build',
