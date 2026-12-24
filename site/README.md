@@ -55,6 +55,7 @@ theme `site/css/theme.css`, and `site/custom-script.js` (only to know whether th
 <a href="?page=holidays"><strong>holidays.json</strong>Named day lists, such as holidays, for recurring inbox events.</a>
 <a href="?page=inbox"><strong>Inbox event</strong>A single or recurring event added by hand.</a>
 <a href="?page=source"><strong>Source</strong>An iCalendar, RSS, JSON, HTML or WordPress source with its field mapping and filters, or a preset of the core.</a>
+<a href="?page=theme"><strong>Theme</strong>All colours of the site for light and dark mode, with a preview and a contrast check.</a>
 <a href="?page=pages"><strong>Pages</strong>Pages in Markdown, such as the imprint and the privacy policy, with a preview.</a>
 <a href="?page=legal"><strong>Imprint and privacy</strong>German templates for the imprint and the privacy policy, built from a few fields.</a>
 <a href="?page=compose"><strong>Docker Compose</strong>A compose.yaml or docker run command to serve the instance yourself.</a>
@@ -76,6 +77,7 @@ theme `site/css/theme.css`, and `site/custom-script.js` (only to know whether th
 | `holidays.json` | the instance directory |
 | an inbox event | `inbox/<name>.json` |
 | a source | `sources/<name>.json` |
+| the theme | `site/css/theme.css` |
 | a page | `site/<name>.html`, its text next to it in `site/<name>.md` |
 
 The next `fetch` or `serve` run picks the files up. Changes to

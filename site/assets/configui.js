@@ -3131,7 +3131,7 @@
 
 	/* ---------- start page: load, check and download the instance ---------- */
 
-	const EDIT_PAGES = { 'instance.json': 'instance', 'categories.json': 'categories', 'places.json': 'places', 'holidays.json': 'holidays', 'sources/': 'source', 'inbox/': 'inbox' };
+	const EDIT_PAGES = { 'instance.json': 'instance', 'categories.json': 'categories', 'places.json': 'places', 'holidays.json': 'holidays', 'site/css/theme.css': 'theme', 'sources/': 'source', 'inbox/': 'inbox' };
 
 	function editLink(path) {
 		if (EDIT_PAGES[path]) return '?page=' + EDIT_PAGES[path];
@@ -3432,8 +3432,8 @@
 		render();
 	}
 
-	/* helpers for the pages with a script of their own (composegen.js) */
-	window.OLConfig.ui = { el: el, button: button, getValue: getValue, setValue: setValue, decorate: decorate, downloadBlob: downloadBlob, draftPrefix: DRAFT_PREFIX };
+	/* helpers for the pages with a script of their own (composegen.js, themeform.js) */
+	window.OLConfig.ui = { el: el, button: button, getValue: getValue, setValue: setValue, decorate: decorate, downloadBlob: downloadBlob, downloadZip: downloadZip, draftPrefix: DRAFT_PREFIX };
 
 	/* ---------- start ---------- */
 
