@@ -1,7 +1,7 @@
 /* openLitfass config: the loaded instance ("workspace"). The configuration
    files of one instance (JSON), its pages (site/<name>.md and the
-   HTML made from it, site/<name>.html), site/css/theme.css and
-   site/custom-script.js are read from a folder, single files, a ZIP or a git repository
+   HTML made from it, site/<name>.html), its theme (site/css/theme.css)
+   and site/custom-script.js are read from a folder, single files, a ZIP or a git repository
    (assets/repo.js) and kept in localStorage as text, so that every page of
    the config UI can edit them and the whole set can be downloaded again as
    a ZIP. Files that are not changed are written back byte for byte.
@@ -18,7 +18,10 @@
 	const PAGE_PATH = /^site\/([^/]+)\.md$/i;
 	const HTML_PATH = /^site\/([^/]+)\.html$/i;
 	const CUSTOM_SCRIPT = 'site/custom-script.js';
-	const THEME = 'site/css/theme.css';
+	const MIGRATIONS = window.OLMigrations;
+	const THEME = MIGRATIONS.THEME;
+	// also when only site/css/, or the file itself, was picked
+	const THEME_PATH = /^(?:(?:site\/)?css\/)?theme\.css$/i;
 	const listeners = [];
 
 	/* the text of a page of the instance: site/<name>.md */
@@ -102,7 +105,7 @@
 		if (isPage(rel)) return PAGES_DIR + rel.slice(PAGES_DIR.length).replace(/\.md$/i, '') + '.md';
 		if (isHtmlPage(rel)) return 'site/' + rel.slice(5).replace(/\.html$/i, '') + '.html';
 		if (rel.toLowerCase() === CUSTOM_SCRIPT) return CUSTOM_SCRIPT;
-		if (rel.toLowerCase() === THEME) return THEME;
+		if (THEME_PATH.test(rel)) return THEME;
 		if (rel.indexOf('/') >= 0 || !/\.json$/i.test(rel)) return '';
 		const obj = parse(text);
 		if (!obj) return '';
@@ -117,7 +120,7 @@
 		const top = tops[0];
 		if (!top || tops.some((t) => t !== top)) return (p) => p;
 		// paths that already have the instance layout keep it
-		if (paths.every((p) => /^(sources|inbox)\/[^/]+$/i.test(p) || /^site\/(css\/)?[^/]+$/i.test(p))) return (p) => p;
+		if (paths.every((p) => /^(sources|inbox)\/[^/]+$/i.test(p) || /^site\/[^/]+$/i.test(p) || THEME_PATH.test(p))) return (p) => p;
 		return (p) => p.slice(top.length + 1);
 	}
 
@@ -168,7 +171,7 @@
 		for (const c of candidates) {
 			const rel = strip(c.path.replace(/\\/g, '/'));
 			if (/(^|\/)\./.test(rel)) continue;
-			const page = isText(rel) || [CUSTOM_SCRIPT, THEME].indexOf(rel.toLowerCase()) >= 0;
+			const page = isText(rel) || rel.toLowerCase() === CUSTOM_SCRIPT || THEME_PATH.test(rel);
 			if (!page && !/\.json$/i.test(rel)) continue;
 			const possible = page || ROOT_FILES.indexOf(rel) >= 0 || /^(sources|inbox)\/[^/]+$/i.test(rel) || rel.indexOf('/') < 0;
 			if (!possible) continue;
@@ -402,11 +405,50 @@
 		return Object.keys(changed);
 	}
 
+	/* ---------- format of the instance (assets/migrations.js) ---------- */
+
+	/* what a migration would change, or null if none is due */
+	function migration() {
+		const config = get('instance.json');
+		return config ? MIGRATIONS.plan(state.files, config) : null;
+	}
+
+	/* carries out what migration() describes; returns the changed paths */
+	function migrate() {
+		const plan = migration();
+		if (!plan) return [];
+		const before = state.files;
+		const files = Object.assign({}, before, { 'instance.json': format(plan.config) });
+		if (plan.theme !== null) files[THEME] = plan.theme;
+		state.files = files;
+		try {
+			persist();
+		} catch (e) {
+			// all or nothing: no instance with only some of its files migrated
+			state.files = before;
+			throw e;
+		}
+		return sortedPaths().filter((path) => files[path] !== before[path]);
+	}
+
+	function formatProblems() {
+		const config = get('instance.json');
+		if (!config) return [];
+		const now = MIGRATIONS.status(config);
+		if (now.state === 'invalid') return [{ path: 'instance.json', text: 'has an invalid schemaVersion (' + JSON.stringify(now.version) + '); it must be a version such as “' + MIGRATIONS.LATEST + '”.' }];
+		if (now.state === 'newer') return [{ path: 'instance.json', text: 'has the format of openLitfass ' + now.version + ', which is newer than this config UI knows (' + MIGRATIONS.LATEST + '). Fields it does not know are kept, but not checked.' }];
+		if (now.state === 'outdated' || !state.files[THEME]) return [];
+		const names = MIGRATIONS.outdatedTokens(state.files[THEME], now.version);
+		const list = Object.keys(names).map((name) => name + ' → ' + names[name]);
+		return list.length ? [{ path: THEME, text: 'uses names that openLitfass ' + now.version + ' no longer has, so these colours have no effect. Rename them: ' + list.join(', ') + '.' }] : [];
+	}
+
 	/* problems across files, for the start page */
 	function check() {
 		const problems = [];
 		if (!state) return problems;
 		sortedPaths().forEach((path) => { if (!isText(path) && !get(path)) problems.push({ path: path, text: 'is not valid JSON.' }); });
+		problems.push(...formatProblems());
 		const cats = categoryNames();
 		if (cats) {
 			categoryRefs().forEach((r) => {
@@ -457,7 +499,6 @@
 		isHtmlPage: isHtmlPage,
 		htmlPath: htmlPath,
 		CUSTOM_SCRIPT: CUSTOM_SCRIPT,
-		THEME: THEME,
 		move: move,
 		remove: remove,
 		clear: clear,
@@ -474,6 +515,9 @@
 		dayListNames: dayListNames,
 		dayListRefs: dayListRefs,
 		renameDayList: (from, to, skip) => rename(dayListRefs(), from, to, skip),
+		migration: migration,
+		migrate: migrate,
+		THEME: THEME,
 		check: check,
 		instanceName: instanceName,
 		loadedAt: () => (state ? state.loaded : null),

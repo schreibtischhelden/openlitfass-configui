@@ -24,6 +24,8 @@ Codeberg, GitLab or a Forgejo or Gitea server. Then:
 - renaming a category, a place id or a day list offers to change it in
   every file that uses it, and removing one tells you where it is still
   used;
+- an instance in the format of an older openLitfass version can be
+  migrated; the page lists every change before you confirm it;
 - *Download all (ZIP)* gives you the whole configuration back, in the
   folder layout of the instance. Files you did not change come back
   exactly as they were.
@@ -39,8 +41,8 @@ back: download the ZIP and commit the files yourself.
 The files stay in this browser until you unload them; nothing is uploaded.
 Only the configuration and the pages are read: `instance.json`,
 `categories.json`, `places.json`, `holidays.json`, `sources/*.json`,
-`inbox/*.json`, the pages `site/*.md` and `site/*.html`, the theme
-`site/css/theme.css`, and `site/custom-script.js` (only to know whether the pages load it).
+`inbox/*.json`, the pages `site/*.md` and `site/*.html`, the
+theme `site/css/theme.css`, and `site/custom-script.js` (only to know whether the pages load it).
 
 <div data-cfg-workspace></div>
 
