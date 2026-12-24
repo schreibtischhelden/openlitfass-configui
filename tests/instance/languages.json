@@ -1,0 +1,22 @@
+{
+  "default": "en",
+  "interface": [
+    "de",
+    "en"
+  ],
+  "validTags": [
+    "de",
+    "en",
+    "de-AT",
+    "gsw",
+    "zh-Hant-TW",
+    "DE"
+  ],
+  "invalidTags": [
+    "d",
+    "german",
+    "de_DE",
+    "de-",
+    "de-abcdefghi"
+  ]
+}

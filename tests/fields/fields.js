@@ -25,7 +25,7 @@
 			imported: 'set by the core',
 		},
 		instance: {
-			languages: 'its input comes with configui#96; remove this entry there',
+			schemaVersion: 'written by the migrations (configui#97), also for new files; remove this entry there',
 		},
 		places: {
 			'places.*.hoursRules': 'output of the site build',

@@ -56,6 +56,7 @@ Only the configuration and the pages are read: `instance.json`,
 <a href="?page=theme"><strong>Theme</strong>All colours of the site for light and dark mode, with a preview and a contrast check.</a>
 <a href="?page=pages"><strong>Pages</strong>Pages in Markdown, such as the imprint and the privacy policy, with a preview.</a>
 <a href="?page=legal"><strong>Imprint and privacy</strong>German templates for the imprint and the privacy policy, built from a few fields.</a>
+<a href="?page=compose"><strong>Docker Compose</strong>A compose.yaml or docker run command to serve the instance yourself.</a>
 </div>
 
 ## How it works

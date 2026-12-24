@@ -34,6 +34,8 @@ site/
     repo.js            load from a git repository: presets, plugin loader
     hosts/<type>.js    one plugin per hosting API (github, forgejo, gitlab)
     configui.js        page specs: form fields ↔ JSON keys
+    composegen.js      compose generator: compose.yaml, .env and docker run
+    openlitfass/       the openLitfass release it pins (kept up by Dependabot)
     configui.css       layout and colours
     img/               icons
     lib/               JSZip (loaded only for ZIP files), with its licence
@@ -49,7 +51,7 @@ scripts/
   renderer-ref.sh      prints the markdown-pages.js release pinned in package.json
   test.sh              tests of the source test mode (headless Chrome, Go)
 tests/sourcetest/      unit tests, parity cases and the Go harness
-tests/instance/        parity of the instance.json limits with the core
+tests/instance/        parity of the instance.json limits and languages with the core
 tests/fields/          every field of the core has an input in a form
 tests/theme/           colours of the theme form; parity with the core's tokens.css
 package.json           pins the markdown-pages.js release (not an npm package)
@@ -91,6 +93,11 @@ mode must give the same events. Without an argument only the unit tests
 run. It needs Chrome or Chromium (`CHROME=<path>`) and Go, or Docker for the
 official Go image. When the core changes how it reads sources, change
 `sourcetest.js` to match; the check on pull requests fails until it does.
+
+The compose generator (`site/assets/composegen.js`) is checked by the same
+run: its unit tests, `docker compose config` on the files in `tests/compose/`
+(validation against the Compose specification) and, with a checkout, the
+parity of its `OL_` variables with the core.
 
 With a checkout, the tests also collect the fields of the core's config
 structs and fail when a form offers no input for one of them. A field that

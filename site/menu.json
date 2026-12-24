@@ -9,6 +9,7 @@
 		{ "title": "Source", "page": "source" },
 		{ "title": "Theme", "page": "theme" },
 		{ "title": "Pages", "page": "pages" },
-		{ "title": "Imprint and privacy", "page": "legal" }
+		{ "title": "Imprint and privacy", "page": "legal" },
+		{ "title": "Docker Compose", "page": "compose" }
 	]
 }

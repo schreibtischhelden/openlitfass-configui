@@ -18,7 +18,7 @@
 	const PAGE_PATH = /^site\/([^/]+)\.md$/i;
 	const HTML_PATH = /^site\/([^/]+)\.html$/i;
 	const CUSTOM_SCRIPT = 'site/custom-script.js';
-	const THEME_CSS = 'site/css/theme.css';
+	const THEME = 'site/css/theme.css';
 	const listeners = [];
 
 	/* the text of a page of the instance: site/<name>.md */
@@ -35,7 +35,7 @@
 
 	/* files that are kept as text, not parsed as JSON */
 	function isText(path) {
-		return isPage(path) || isHtmlPage(path) || path === CUSTOM_SCRIPT || path === THEME_CSS;
+		return isPage(path) || isHtmlPage(path) || path === CUSTOM_SCRIPT || path === THEME;
 	}
 
 	/* site/<name>.md -> site/<name>.html */
@@ -102,7 +102,7 @@
 		if (isPage(rel)) return PAGES_DIR + rel.slice(PAGES_DIR.length).replace(/\.md$/i, '') + '.md';
 		if (isHtmlPage(rel)) return 'site/' + rel.slice(5).replace(/\.html$/i, '') + '.html';
 		if (rel.toLowerCase() === CUSTOM_SCRIPT) return CUSTOM_SCRIPT;
-		if (rel.toLowerCase() === THEME_CSS) return THEME_CSS;
+		if (rel.toLowerCase() === THEME) return THEME;
 		if (rel.indexOf('/') >= 0 || !/\.json$/i.test(rel)) return '';
 		const obj = parse(text);
 		if (!obj) return '';
@@ -168,7 +168,7 @@
 		for (const c of candidates) {
 			const rel = strip(c.path.replace(/\\/g, '/'));
 			if (/(^|\/)\./.test(rel)) continue;
-			const page = isText(rel) || [CUSTOM_SCRIPT, THEME_CSS].indexOf(rel.toLowerCase()) >= 0;
+			const page = isText(rel) || [CUSTOM_SCRIPT, THEME].indexOf(rel.toLowerCase()) >= 0;
 			if (!page && !/\.json$/i.test(rel)) continue;
 			const possible = page || ROOT_FILES.indexOf(rel) >= 0 || /^(sources|inbox)\/[^/]+$/i.test(rel) || rel.indexOf('/') < 0;
 			if (!possible) continue;
@@ -457,7 +457,7 @@
 		isHtmlPage: isHtmlPage,
 		htmlPath: htmlPath,
 		CUSTOM_SCRIPT: CUSTOM_SCRIPT,
-		THEME_CSS: THEME_CSS,
+		THEME: THEME,
 		move: move,
 		remove: remove,
 		clear: clear,
