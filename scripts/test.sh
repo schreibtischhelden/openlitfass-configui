@@ -77,6 +77,7 @@ if [ -n "${1:-}" ]; then
 fi
 
 { printf 'window.INSTANCE_LIMITS = '; cat tests/instance/limits.json; printf ';\n'; } > "$out/limits.js"
+{ printf 'window.INSTANCE_LANGUAGES = '; cat tests/instance/languages.json; printf ';\n'; } > "$out/languages.js"
 
 chrome=${CHROME:-}
 if [ -z "$chrome" ]; then

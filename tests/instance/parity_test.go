@@ -13,6 +13,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -112,6 +114,54 @@ func TestConfigUIInstanceParity(t *testing.T) {
 			}
 		})
 	}
+	t.Run("languages", func(t *testing.T) {
+		clearConfigUIEnv(t)
+		raw, err := os.ReadFile(filepath.Join(filepath.Dir(path), "languages.json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var l struct {
+			Default     string   `json:"default"`
+			Interface   []string `json:"interface"`
+			ValidTags   []string `json:"validTags"`
+			InvalidTags []string `json:"invalidTags"`
+		}
+		if err := json.Unmarshal(raw, &l); err != nil {
+			t.Fatal(err)
+		}
+		if got := instance.InterfaceLanguages(); !slices.Equal(got, l.Interface) {
+			t.Errorf("the core ships %v, the form offers %v", got, l.Interface)
+		}
+		if def, _ := resolveFile(t, "{}"); def.Language.Value != l.Default || def.Languages.Value != "" {
+			t.Errorf("default %q and %q, the form says %q and none", def.Language.Value, def.Languages.Value, l.Default)
+		}
+		for _, v := range l.ValidTags {
+			if _, err := resolveFile(t, fmt.Sprintf(`{"language": %q}`, v)); err != nil {
+				t.Errorf("language %s rejected: %v", v, err)
+			}
+		}
+		for _, v := range l.InvalidTags {
+			if _, err := resolveFile(t, fmt.Sprintf(`{"language": %q}`, v)); err == nil {
+				t.Errorf("language %s accepted", v)
+			}
+		}
+		for _, v := range l.Interface {
+			other := "fr"
+			s, err := resolveFile(t, fmt.Sprintf(`{"language": %q, "languages": [%q]}`, other, v))
+			if err != nil || s.Languages.Value != v {
+				t.Errorf("languages [%s]: %v, resolves to %q", v, err, s.Languages.Value)
+			}
+			if _, err := resolveFile(t, fmt.Sprintf(`{"language": %q, "languages": [%q]}`, v, v)); err == nil {
+				t.Errorf("%s accepted as language and further language", v)
+			}
+			if _, err := resolveFile(t, fmt.Sprintf(`{"language": "fr", "languages": [%q, %q]}`, v, v)); err == nil {
+				t.Errorf("%s accepted twice", v)
+			}
+		}
+		if _, err := resolveFile(t, `{"languages": ["fr"]}`); err == nil {
+			t.Error("a language without texts accepted")
+		}
+	})
 	t.Run("logClientIp", func(t *testing.T) {
 		clearConfigUIEnv(t)
 		for _, v := range []string{"truncated", "full", "off"} {

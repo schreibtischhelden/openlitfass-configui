@@ -24,8 +24,18 @@ Base URL = ___:url
 User-Agent contact = ___
 Time zone = ___
 Language = ___
+Further languages = [] de [] en
 Theme colour = ___
 :::
+
+**Language** is the language of your content (event texts, name, About) and
+the default interface language; without it the core uses `en`, so a German
+site needs `de`. **Further languages** only add the interface (menus, labels,
+dates, static pages) in other languages; events and your texts are not
+translated. Addresses follow the default language: with `de` the pages are
+under `/termine/…` and `/orte/…`, and English as a further language is under
+`/en/events/…` and `/en/places/…`; with `en` it is the other way round
+(`/events/…`, `/de/termine/…`). Data and feeds exist once.
 
 ## Links
 
