@@ -842,7 +842,8 @@
 		{ name: 'base_url', key: 'baseUrl', placeholder: 'https://weissens.ee', hint: 'Public address of the site; needed for the sitemap and canonical URLs.' },
 		{ name: 'user-agent_contact', key: 'userAgentContact', placeholder: 'mailto:betrieb@example.org', hint: 'A URL or mailto: address added to the User-Agent of every source request, so that site operators can see which instance is fetching and reach you. Filled in with the base URL; change it if you like. Left out of the file while it equals the base URL, because the core falls back to it. Can be overridden on the server with OL_USER_AGENT_CONTACT.' },
 		{ name: 'time_zone', key: 'timezone', placeholder: 'Europe/Berlin', datalist: 'cfg-timezones', hint: 'IANA time zone of all event times. Default: Europe/Berlin.' },
-		{ name: 'language', key: 'language', placeholder: 'de', hint: 'Language of the page (<html lang>). Default: de.' },
+		{ name: 'language', key: 'language', placeholder: 'en', hint: 'Language of the content and default interface language: a tag such as en, de or de-AT. The addresses of the default language (events/ or termine/) follow it. Default: en. Can be overridden on the server with OL_LANGUAGE.' },
+		{ name: 'further_languages', key: 'languages', type: 'choices', hint: 'Further interface languages, in addition to the one above: de (German), en (British English). Each gets its own pages under /de/ or /en/. Can be overridden on the server with OL_LANGUAGES.' },
 		{ name: 'theme_colour', key: 'themeColor', placeholder: '#17383D', hint: 'Browser theme colour, PWA colours and favicon background.' },
 		{ name: 'short_name', key: 'shortName', placeholder: 'weissens.ee', hint: 'Name below the app icon when installed, about 12 characters. Default: the name.' },
 		{ name: 'about', key: 'about', hint: 'Text of the About page; plain text, blank lines separate paragraphs.' },
@@ -883,6 +884,32 @@
 		{ name: 'max_header_bytes', key: 'maxHeaderBytes', label: 'Max header bytes', env: 'OL_MAX_HEADER_BYTES', min: 1024, max: 16777216, def: 65536, what: 'Size limit of the request line and headers in bytes.' },
 		{ name: 'shutdown_delay_seconds', key: 'shutdownDelaySeconds', label: 'Shutdown delay', env: 'OL_SHUTDOWN_DELAY', min: 0, max: 60, def: 0, what: 'Seconds the site keeps serving after a stop signal while /healthz already answers 503, so that a load balancer can take serve out first. About the probe interval times the failure threshold plus one or two seconds; the delay and up to 8 seconds for open requests must fit into the stop timeout of the container (docker stop: 10 seconds).' },
 	];
+	/* The languages the core ships interface texts for and the shape of a
+	   language tag; tests/instance/languages.json is checked against the core
+	   in the parity tests. */
+	const INTERFACE_LANGUAGES = ['de', 'en'];
+	const DEFAULT_LANGUAGE = 'en';
+	const LANGUAGE_TAG = /^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$/;
+	window.OLConfig.languages = { shipped: INTERFACE_LANGUAGES, default: DEFAULT_LANGUAGE };
+
+	/* A loaded file may name a language the form does not know. It gets a
+	   checkbox of its own, so that it is neither lost silently nor stuck. */
+	function offerLanguages(root, codes) {
+		const boxes = fields(root, 'further_languages');
+		if (!boxes.length) return;
+		const group = boxes[0].closest('fieldset') || boxes[0].form;
+		group.querySelectorAll('[data-cfg-extra]').forEach((node) => node.remove());
+		const last = boxes.filter((box) => !box.closest('[data-cfg-extra]')).pop();
+		let after = last.closest('label') || last;
+		codes.filter((code) => INTERFACE_LANGUAGES.indexOf(code) < 0).forEach((code) => {
+			const box = el('input', { type: 'checkbox', name: last.name, value: code });
+			const label = el('label', { 'data-cfg-extra': '' });
+			label.append(box, ' ' + code);
+			after.insertAdjacentElement('afterend', label);
+			after = label;
+		});
+	}
+
 	const LOG_CLIENT_IP = ['truncated', 'full', 'off'];
 	const LOG_FORMATS = ['text', 'json'];
 	const LOG_LEVELS = ['debug', 'info', 'warn', 'error'];
@@ -945,6 +972,10 @@
 		load: (ctx, obj) => {
 			writeObject(ctx.main, INSTANCE, obj);
 			ctx.schemaVersion = Object.keys(obj).length ? obj.schemaVersion : MIGRATIONS.LATEST;
+			// the core takes these in any case and with spaces
+			const languages = (Array.isArray(obj.languages) ? obj.languages : []).map((l) => String(l).trim().toLowerCase());
+			offerLanguages(ctx.main, languages);
+			setValue(ctx.main, 'further_languages', languages);
 			if (!obj.logClientIp) setValue(ctx.main, 'log_client_addresses', 'truncated');
 			// the core takes these in any case and with spaces; the selects want them plain
 			setValue(ctx.main, 'log_format', typeof obj.logFormat === 'string' ? obj.logFormat.trim().toLowerCase() : 'text');
@@ -964,7 +995,16 @@
 			if (obj.baseUrl && /\/$/.test(obj.baseUrl)) p.push('Base URL: leave out the trailing slash.');
 			const zones = timeZones();
 			if (obj.timezone && zones.length && zones.indexOf(obj.timezone) < 0 && obj.timezone !== 'UTC') p.push('Time zone “' + obj.timezone + '” is not a known IANA time zone.');
-			if (obj.language && !/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(obj.language)) p.push('Language should be a language tag such as de or de-DE.');
+			const language = String(obj.language || DEFAULT_LANGUAGE).trim();
+			if (!LANGUAGE_TAG.test(language)) p.push('Language should be a language tag such as en, de or de-AT.');
+			if (obj.languages !== undefined) {
+				const base = language.split('-')[0].toLowerCase();
+				obj.languages.forEach((l, i) => {
+					if (INTERFACE_LANGUAGES.indexOf(l) < 0) p.push('Further languages: there are no interface texts for “' + l + '”, only for ' + INTERFACE_LANGUAGES.join(' and ') + '.');
+					else if (obj.languages.indexOf(l) !== i) p.push('Further languages: “' + l + '” is listed twice.');
+					if (l === base) p.push('Further languages: leave out “' + l + '”, it is already the language of the site (empty Language means ' + DEFAULT_LANGUAGE + ').');
+				});
+			}
 			if (obj.themeColor && !RE.colour.test(obj.themeColor)) p.push('Theme colour should be a hex colour such as #17383D.');
 			if (obj.shortName && obj.shortName.length > 12) p.push('Short name is longer than 12 characters and may be cut off below the app icon.');
 			if (obj.issuesUrl && !RE.url.test(obj.issuesUrl)) p.push('Issues URL must be an absolute URL.');

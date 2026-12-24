@@ -48,8 +48,8 @@ scripts/
   renderer-ref.sh      prints the markdown-pages.js release pinned in package.json
   test.sh              tests of the source test mode (headless Chrome, Go)
 tests/sourcetest/      unit tests, parity cases and the Go harness
-tests/instance/        parity of the instance.json limits with the core
 tests/migrations/      instances before and after each migration step
+tests/instance/        parity of the instance.json limits and languages with the core
 tests/fields/          every field of the core has an input in a form
 package.json           pins the markdown-pages.js release (not an npm package)
 .github/
