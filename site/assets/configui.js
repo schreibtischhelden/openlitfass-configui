@@ -841,7 +841,8 @@
 		{ name: 'base_url', key: 'baseUrl', placeholder: 'https://weissens.ee', hint: 'Public address of the site; needed for the sitemap and canonical URLs.' },
 		{ name: 'user-agent_contact', key: 'userAgentContact', placeholder: 'mailto:betrieb@example.org', hint: 'A URL or mailto: address added to the User-Agent of every source request, so that site operators can see which instance is fetching and reach you. Filled in with the base URL; change it if you like. Left out of the file while it equals the base URL, because the core falls back to it. Can be overridden on the server with OL_USER_AGENT_CONTACT.' },
 		{ name: 'time_zone', key: 'timezone', placeholder: 'Europe/Berlin', datalist: 'cfg-timezones', hint: 'IANA time zone of all event times. Default: Europe/Berlin.' },
-		{ name: 'language', key: 'language', placeholder: 'de', hint: 'Language of the page (<html lang>). Default: de.' },
+		{ name: 'language', key: 'language', placeholder: 'en', hint: 'Language of the content and default interface language: a tag such as en, de or de-AT. The addresses of the default language (events/ or termine/) follow it. Default: en. Can be overridden on the server with OL_LANGUAGE.' },
+		{ name: 'further_languages', key: 'languages', type: 'choices', hint: 'Further interface languages, in addition to the one above: de (German), en (British English). Each gets its own pages under /de/ or /en/. Can be overridden on the server with OL_LANGUAGES.' },
 		{ name: 'theme_colour', key: 'themeColor', placeholder: '#17383D', hint: 'Browser theme colour, PWA colours and favicon background.' },
 		{ name: 'short_name', key: 'shortName', placeholder: 'weissens.ee', hint: 'Name below the app icon when installed, about 12 characters. Default: the name.' },
 		{ name: 'about', key: 'about', hint: 'Text of the About page; plain text, blank lines separate paragraphs.' },
@@ -882,6 +883,32 @@
 		{ name: 'max_header_bytes', key: 'maxHeaderBytes', label: 'Max header bytes', env: 'OL_MAX_HEADER_BYTES', min: 1024, max: 16777216, def: 65536, what: 'Size limit of the request line and headers in bytes.' },
 		{ name: 'shutdown_delay_seconds', key: 'shutdownDelaySeconds', label: 'Shutdown delay', env: 'OL_SHUTDOWN_DELAY', min: 0, max: 60, def: 0, what: 'Seconds the site keeps serving after a stop signal while /healthz already answers 503, so that a load balancer can take serve out first. About the probe interval times the failure threshold plus one or two seconds; the delay and up to 8 seconds for open requests must fit into the stop timeout of the container (docker stop: 10 seconds).' },
 	];
+	/* The languages the core ships interface texts for and the shape of a
+	   language tag; tests/instance/languages.json is checked against the core
+	   in the parity tests. */
+	const INTERFACE_LANGUAGES = ['de', 'en'];
+	const DEFAULT_LANGUAGE = 'en';
+	const LANGUAGE_TAG = /^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$/;
+	window.OLConfig.languages = { shipped: INTERFACE_LANGUAGES, default: DEFAULT_LANGUAGE };
+
+	/* A loaded file may name a language the form does not know. It gets a
+	   checkbox of its own, so that it is neither lost silently nor stuck. */
+	function offerLanguages(root, codes) {
+		const boxes = fields(root, 'further_languages');
+		if (!boxes.length) return;
+		const group = boxes[0].closest('fieldset') || boxes[0].form;
+		group.querySelectorAll('[data-cfg-extra]').forEach((node) => node.remove());
+		const last = boxes.filter((box) => !box.closest('[data-cfg-extra]')).pop();
+		let after = last.closest('label') || last;
+		codes.filter((code) => INTERFACE_LANGUAGES.indexOf(code) < 0).forEach((code) => {
+			const box = el('input', { type: 'checkbox', name: last.name, value: code });
+			const label = el('label', { 'data-cfg-extra': '' });
+			label.append(box, ' ' + code);
+			after.insertAdjacentElement('afterend', label);
+			after = label;
+		});
+	}
+
 	const LOG_CLIENT_IP = ['truncated', 'full', 'off'];
 	const LOG_FORMATS = ['text', 'json'];
 	const LOG_LEVELS = ['debug', 'info', 'warn', 'error'];
@@ -932,6 +959,10 @@
 		},
 		load: (ctx, obj) => {
 			writeObject(ctx.main, INSTANCE, obj);
+			// the core takes these in any case and with spaces
+			const languages = (Array.isArray(obj.languages) ? obj.languages : []).map((l) => String(l).trim().toLowerCase());
+			offerLanguages(ctx.main, languages);
+			setValue(ctx.main, 'further_languages', languages);
 			if (!obj.logClientIp) setValue(ctx.main, 'log_client_addresses', 'truncated');
 			// the core takes these in any case and with spaces; the selects want them plain
 			setValue(ctx.main, 'log_format', typeof obj.logFormat === 'string' ? obj.logFormat.trim().toLowerCase() : 'text');
@@ -951,7 +982,16 @@
 			if (obj.baseUrl && /\/$/.test(obj.baseUrl)) p.push('Base URL: leave out the trailing slash.');
 			const zones = timeZones();
 			if (obj.timezone && zones.length && zones.indexOf(obj.timezone) < 0 && obj.timezone !== 'UTC') p.push('Time zone “' + obj.timezone + '” is not a known IANA time zone.');
-			if (obj.language && !/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(obj.language)) p.push('Language should be a language tag such as de or de-DE.');
+			const language = String(obj.language || DEFAULT_LANGUAGE).trim();
+			if (!LANGUAGE_TAG.test(language)) p.push('Language should be a language tag such as en, de or de-AT.');
+			if (obj.languages !== undefined) {
+				const base = language.split('-')[0].toLowerCase();
+				obj.languages.forEach((l, i) => {
+					if (INTERFACE_LANGUAGES.indexOf(l) < 0) p.push('Further languages: there are no interface texts for “' + l + '”, only for ' + INTERFACE_LANGUAGES.join(' and ') + '.');
+					else if (obj.languages.indexOf(l) !== i) p.push('Further languages: “' + l + '” is listed twice.');
+					if (l === base) p.push('Further languages: leave out “' + l + '”, it is already the language of the site (empty Language means ' + DEFAULT_LANGUAGE + ').');
+				});
+			}
 			if (obj.themeColor && !RE.colour.test(obj.themeColor)) p.push('Theme colour should be a hex colour such as #17383D.');
 			if (obj.shortName && obj.shortName.length > 12) p.push('Short name is longer than 12 characters and may be cut off below the app icon.');
 			if (obj.issuesUrl && !RE.url.test(obj.issuesUrl)) p.push('Issues URL must be an absolute URL.');
@@ -1484,6 +1524,7 @@
 		'options-for-icalendar-and-wcs': ['ical', 'wcs'],
 		'options-for-icalendar': ['ical'],
 		'options-for-wcs': ['wcs'],
+		'opening-hours': ['ical', 'rss', 'json', 'html'],
 		'options-for-json': ['json'],
 		'options-for-html': ['html'],
 		'field-mapping': ['rss', 'json', 'html'],
@@ -1519,6 +1560,12 @@
 		{ name: 'area_radius_km', key: 'area.radiusKm', type: 'number', placeholder: '2', attrs: { step: 'any', min: '0' }, hint: 'Keep only events within this radius around the point. An event counts with its own coordinates, else with those of its place in places.json; events without coordinates are dropped. Applied by the fetch run, not by the test below.' },
 		{ name: 'event_images', key: 'images', type: 'bool', hint: 'Keep the event images the source provides (iCal IMAGE/ATTACH, mapping “image”). Off by default because licences vary; only https URLs are kept, and the image is linked, never copied.' },
 	];
+	/* the venue's opening hours, read by the types of the 'opening-hours'
+	   section (and by presets) */
+	const SOURCE_HOURS = [
+		{ name: 'opening_hours', key: 'hours', placeholder: 'Tu-Su 11:00-18:00; PH off', attrs: { maxlength: '2000', spellcheck: 'false' }, hint: 'The venue’s opening hours in OpenStreetMap opening_hours syntax, the same as on the Places page: weekdays (Mo-Fr, Sa,Su, PH), times (09:00-18:00), seasons (Apr-Sep …) and exceptions (Dec 24-26 off), rules separated by “;”. Used for events over several days where neither the event nor its place has hours. An invalid value makes the source fail; PH needs the day list of the public holidays in places.json.' },
+	];
+	const hasHours = (type) => SOURCE_SECTIONS['opening-hours'].indexOf(type) >= 0;
 	const SOURCE_BY_TYPE = {
 		ical: [
 			{ name: 'organizer', key: 'organizer', placeholder: 'Beispiel-Bühne', hint: 'ical: used when an event has no ORGANIZER. wcs: organiser of every event.' },
@@ -1553,14 +1600,15 @@
 		{ name: 'regex', key: 'regex', placeholder: '(\\d{1,2}:\\d{2})', hint: 'Go syntax. The group “value”, otherwise all groups joined, otherwise the whole match.' },
 	];
 	const EXTRACT_ORDER = ['selector', 'attr', 'html', 'all', 'skip', 'regex'];
-	const TARGETS = ['sourceId', 'title', 'description', 'category', 'organizer', 'url', 'image', 'locationName', 'locationAddress', 'locationLat', 'locationLng', 'placeRef', 'start', 'end', 'date', 'startTime', 'endTime', 'price', 'ticketRequired', 'registrationRequired', 'familyFriendly', 'cancelled', 'postponed', 'soldOut'];
+	const TARGETS = ['sourceId', 'title', 'description', 'category', 'organizer', 'url', 'image', 'locationName', 'locationAddress', 'locationLat', 'locationLng', 'placeRef', 'start', 'end', 'date', 'startTime', 'endTime', 'dateRange', 'endDate', 'hours', 'price', 'ticketRequired', 'registrationRequired', 'familyFriendly', 'cancelled', 'postponed', 'soldOut'];
+	const FORMAT_TARGETS = ['start', 'end', 'endDate'];
 	const BOOL_TARGETS = ['ticketRequired', 'registrationRequired', 'familyFriendly', 'cancelled', 'postponed', 'soldOut'];
 	const RULE = [
 		{ name: 'target_field', key: 'target' },
 		{ name: 'path', key: 'path', placeholder: 'location.title', hint: 'JSON: dot path into one item (tags.0 = first tag). RSS: tag name in lower case (content:encoded → encoded), attributes as tag@attribute (enclosure@url). HTML: a value name from above, or section.' },
 		{ name: 'template', key: 'template', placeholder: '{street}, {zip} {city}', hint: 'Instead of a path: combine several values; {a|b} takes the first non-empty one.' },
 		{ name: 'regex', key: 'regex', hint: 'Extract part of the value (Go syntax).' },
-		{ name: 'format', key: 'format', placeholder: '2 Jan 2006 15:04|2 Jan 2006', hint: 'start and end only: Go time layout or RFC3339, RFC1123Z, RFC1123; several separated by |.' },
+		{ name: 'format', key: 'format', placeholder: '2 Jan 2006 15:04|2 Jan 2006', hint: 'start, end and endDate only: Go time layout or RFC3339, RFC1123Z, RFC1123; several separated by |. endDate also reads ISO and German dates without one.' },
 		{ name: 'default', key: 'default', hint: 'Used when path or template yields nothing.' },
 		{ name: 'equals', key: 'equals', placeholder: 'cancelled|canceled', hint: 'Attributes (ticketRequired, registrationRequired, familyFriendly, cancelled, postponed, soldOut) only: texts that count as true, e.g. ausverkauft.' },
 	];
@@ -1589,7 +1637,7 @@
 		{ name: 'field', key: 'field' },
 		{ name: 'pattern', key: 'regex', placeholder: '(?i)weißensee|1308[68]', hint: 'Go syntax; (?i) makes it case-insensitive.' },
 	];
-	const SOURCE_ORDER = ['name', 'label', 'homepage', 'priority', 'preset', 'params', 'type', 'url', 'disabled', 'ignoreRobots', 'ignoreTdm', 'ignoreNoindex', 'permission', 'authEnv', 'itemsPath', 'nextPath', 'maxPages', 'itemSelector', 'sectionSelector', 'extract', 'mapping', 'steps', 'forEach', 'maxRequests', 'requestDelaySeconds', 'daysAhead', 'categories', 'categorySeparator', 'categoryFilter', 'categoryAttributes', 'timeoutSeconds', 'include', 'exclude', 'area', 'wcsTypeIds', 'organizer', 'locationDefault', 'icalUTCAs', 'categoryMap', 'categoryRules', 'familyFriendly', 'place', 'images'];
+	const SOURCE_ORDER = ['name', 'label', 'homepage', 'priority', 'preset', 'params', 'type', 'url', 'disabled', 'ignoreRobots', 'ignoreTdm', 'ignoreNoindex', 'permission', 'authEnv', 'itemsPath', 'nextPath', 'maxPages', 'itemSelector', 'sectionSelector', 'extract', 'mapping', 'steps', 'forEach', 'maxRequests', 'requestDelaySeconds', 'daysAhead', 'categories', 'categorySeparator', 'categoryFilter', 'categoryAttributes', 'timeoutSeconds', 'include', 'exclude', 'area', 'wcsTypeIds', 'organizer', 'locationDefault', 'icalUTCAs', 'categoryMap', 'categoryRules', 'familyFriendly', 'place', 'hours', 'images'];
 
 	/* several requests: preparatory steps and a repeated main request (core:
 	   config.Step, config.ForEach, sources/steps.go) */
@@ -1890,7 +1938,11 @@
 		showSection(main, 'type-and-address', !!preset);
 		showSection(main, 'steps', !!preset);
 		showSection(main, 'repeat-the-main-request', !!preset);
-		Object.keys(SOURCE_SECTIONS).forEach((id) => showSection(main, id, !!preset || SOURCE_SECTIONS[id].indexOf(type) < 0));
+		Object.keys(SOURCE_SECTIONS).forEach((id) => {
+			// a preset sets the type; its file may still name the opening hours
+			const hidden = preset ? id !== 'opening-hours' : SOURCE_SECTIONS[id].indexOf(type) < 0;
+			showSection(main, id, hidden);
+		});
 	}
 
 	/* include/exclude rules and the category map, for every source */
@@ -2063,7 +2115,7 @@
 		drop: ['status'],
 		init: (ctx) => {
 			const all = [];
-			[SOURCE_COMMON, SOURCE_BY_TYPE.ical, SOURCE_BY_TYPE.wcs, SOURCE_BY_TYPE.json, SOURCE_BY_TYPE.html, SOURCE_FILTERS, SOURCE_FOREACH, SOURCE_LIMITS].forEach((list) => list.forEach((d) => { if (all.indexOf(d) < 0) all.push(d); }));
+			[SOURCE_COMMON, SOURCE_BY_TYPE.ical, SOURCE_BY_TYPE.wcs, SOURCE_BY_TYPE.json, SOURCE_BY_TYPE.html, SOURCE_HOURS, SOURCE_FILTERS, SOURCE_FOREACH, SOURCE_LIMITS].forEach((list) => list.forEach((d) => { if (all.indexOf(d) < 0) all.push(d); }));
 			ctx.allFields = all;
 			ctx.categoryAttributes = {};
 			ctx.forEach = {};
@@ -2084,7 +2136,7 @@
 			});
 			ctx.rules = listEditor(ctx, {
 				anchor: 'target_field', descs: RULE, key: 'target',
-				empty: 'No rules yet. An event needs at least a title and a date (start, or date).',
+				empty: 'No rules yet. An event needs at least a title and a date (start, date or dateRange).',
 				columns: [
 					{ label: 'Field', render: (r) => el('code', { text: r.target }) },
 					{ label: 'Rule', render: (r) => ['path', 'template', 'regex', 'format', 'default', 'equals'].filter((k) => r[k] !== undefined).map((k) => k + ': ' + r[k]).join(' · ') },
@@ -2094,7 +2146,7 @@
 					const bool = BOOL_TARGETS.indexOf(r.target) >= 0;
 					if (bool && (r.template || r.regex || r.format || r.default)) return 'Attributes only take a path and “equals”.';
 					if (!bool && r.equals) return '“equals” is only for attributes.';
-					if (r.format && ['start', 'end'].indexOf(r.target) < 0) return '“format” is only for start and end.';
+					if (r.format && FORMAT_TARGETS.indexOf(r.target) < 0) return '“format” is only for start, end and endDate.';
 					if (!r.path && !r.template && !r.default) return 'Give a path, a template or a default.';
 					return '';
 				},
@@ -2217,7 +2269,7 @@
 		build: (ctx) => {
 			const preset = presetName(ctx);
 			if (preset) {
-				const obj = readObject(ctx.main, SOURCE_COMMON.filter((d) => d.key !== 'type' && d.key !== 'url').concat(SOURCE_FILTERS, SOURCE_LIMITS, DEPRECATED));
+				const obj = readObject(ctx.main, SOURCE_COMMON.filter((d) => d.key !== 'type' && d.key !== 'url').concat(SOURCE_HOURS, SOURCE_FILTERS, SOURCE_LIMITS, DEPRECATED));
 				categorySettings(ctx, obj);
 				obj.preset = preset;
 				const params = {};
@@ -2229,7 +2281,7 @@
 				return ordered(sourceFilters(ctx, obj), SOURCE_ORDER);
 			}
 			const type = sourceType(ctx);
-			const obj = readObject(ctx.main, sourceFields(type).concat(SOURCE_FOREACH, SOURCE_LIMITS, DEPRECATED));
+			const obj = readObject(ctx.main, sourceFields(type).concat(hasHours(type) ? SOURCE_HOURS : [], SOURCE_FOREACH, SOURCE_LIMITS, DEPRECATED));
 			categorySettings(ctx, obj);
 			obj.type = type;
 			const steps = ctx.steps.items();
@@ -2277,7 +2329,7 @@
 			}
 			setValue(ctx.main, 'preset', preset || 'none');
 			writeObject(ctx.main, ctx.allFields, preset ? {} : obj);
-			writeObject(ctx.main, SOURCE_COMMON.filter((d) => d.key !== 'type' && d.key !== 'url').concat(SOURCE_FILTERS, SOURCE_LIMITS, DEPRECATED), obj);
+			writeObject(ctx.main, SOURCE_COMMON.filter((d) => d.key !== 'type' && d.key !== 'url').concat(SOURCE_HOURS, SOURCE_FILTERS, SOURCE_LIMITS, DEPRECATED), obj);
 			loadCategorySettings(ctx, obj);
 			if (preset || TYPES.indexOf(obj.type) < 0) setValue(ctx.main, 'type', 'ical');
 			ctx.renderPresetParams();
@@ -2359,7 +2411,7 @@
 				if (!m.title) p.push('The field mapping needs a rule for title.');
 				const pr = m.price || {};
 				if (pr.amountPath && (pr.advancePath || pr.doorPath)) p.push('Price: an amount path next to an advance or door path is ignored; the core uses only the advance and door prices and logs a warning. Clear one of them.');
-				if (!m.start && !m.date) p.push('The field mapping needs a rule for start (or date).');
+				if (!m.start && !m.date && !m.dateRange) p.push('The field mapping needs a rule for start (or date, or dateRange).');
 				if (obj.type === 'rss' && m.start && m.start.path === 'pubdate') p.push('rss: pubDate is often the date of the post, not of the event. Check a few entries against the website.');
 				if (obj.type === 'html' && obj.extract) {
 					const names = Object.keys(obj.extract).concat(obj.sectionSelector ? ['section'] : []);
@@ -2416,7 +2468,7 @@
 	function ruleKeys(target) {
 		if (BOOL_TARGETS.indexOf(target) >= 0) return ['target', 'path', 'equals'];
 		const keys = ['target', 'path', 'template', 'regex', 'default'];
-		return target === 'start' || target === 'end' ? keys.concat('format') : keys;
+		return FORMAT_TARGETS.indexOf(target) >= 0 ? keys.concat('format') : keys;
 	}
 	const ruleGroups = TARGETS.filter((target) => target !== 'price').map((target) => ({
 		page: 'source',
@@ -2438,7 +2490,7 @@
 		holidays: [{ page: 'holidays', descs: DAY_LIST, mapKeys: ['name'], rename: { days: '*' } }],
 		inbox: [{ page: 'inbox', descs: INBOX }],
 		source: [
-			{ page: 'source', descs: PRESET_FIELDS.concat(SOURCE_COMMON, SOURCE_BY_TYPE.wcs, SOURCE_BY_TYPE.ical, SOURCE_BY_TYPE.json, SOURCE_BY_TYPE.html, SOURCE_FILTERS, SOURCE_FOREACH, SOURCE_LIMITS, DEPRECATED) },
+			{ page: 'source', descs: PRESET_FIELDS.concat(SOURCE_COMMON, SOURCE_BY_TYPE.wcs, SOURCE_BY_TYPE.ical, SOURCE_BY_TYPE.json, SOURCE_BY_TYPE.html, SOURCE_HOURS, SOURCE_FILTERS, SOURCE_FOREACH, SOURCE_LIMITS, DEPRECATED) },
 			{ page: 'source', prefix: 'steps.*.', descs: STEP },
 			{ page: 'source', prefix: 'steps.*.collect.*.', descs: COLLECT, mapKeys: ['name'] },
 			{ page: 'source', prefix: 'extract.*.', descs: EXTRACT, mapKeys: ['name'] },
