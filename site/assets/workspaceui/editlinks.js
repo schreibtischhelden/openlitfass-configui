@@ -13,7 +13,10 @@ const EDIT_PAGES = {
 	'inbox/': 'inbox',
 };
 
-function editLink(path) {
+/* the address of the field, which the page focuses once the file is open */
+const atField = (href, field) => (href && field ? `${href}&field=${encodeURIComponent(field)}` : href);
+
+function fileLink(path) {
 	if (EDIT_PAGES[path]) return `?page=${EDIT_PAGES[path]}`;
 	const page = WS.isHtmlPage(path) ? path.replace(/\.html$/i, '.md') : path;
 	if (WS.isPage(page)) return WS.has(page) ? `?page=${PAGES_PAGE}&file=${encodeURIComponent(page)}` : '';
@@ -22,5 +25,11 @@ function editLink(path) {
 	);
 	return folder ? fileHref(EDIT_PAGES[folder], path) : '';
 }
+
+/**
+ * @param {string} path of a file of the instance
+ * @param {string} [field] the JSON path of the field to focus there
+ */
+const editLink = (path, field) => atField(fileLink(path), field);
 
 export { editLink };

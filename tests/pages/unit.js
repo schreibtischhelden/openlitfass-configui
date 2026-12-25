@@ -11,6 +11,7 @@ import { pageSchema } from '../../site/assets/schema/pagekinds.js';
 import { escapeHtml, frameBody, frameHead, pageHref, siteOf } from '../../site/assets/sitepages/frame.js';
 import { pageNameProblems, replaceQuestion } from '../../site/assets/sitepages/pagenames.js';
 import { problems } from '../../site/assets/texts/en/problems.js';
+import { editLink } from '../../site/assets/workspaceui/editlinks.js';
 import { changesByPath, loadReportText } from '../../site/assets/workspaceui/loadreport.js';
 import { describeProblem } from '../../site/assets/workspaceui/problemtext.js';
 import { withForm } from '../form/helpers.js';
@@ -192,7 +193,8 @@ test('workspaceui: a problem names the file, the place, what to do and a link', 
 		place: 'Field mapping › category › Default',
 		text: 'Choose a category of categories.json as “Default”, or add “Film” to it.',
 		consequence: 'Until then such events get the fallback icon.',
-		link: 'Go to Field mapping of Beispiel-Kino',
+		link: 'Go to Beispiel-Kino, category, Default',
+		field: 'mapping.category.default',
 	});
 });
 
@@ -209,10 +211,10 @@ test('workspaceui: a field the core refuses is named with its section', () => {
 	eq(
 		found.map((p) => `${p.name} | ${p.place} | ${p.link}`),
 		[
-			'Name and settings | Monitoring and logs › Log level | Go to Monitoring and logs of Name and settings',
-			'Places | Places › Stadtpark › Type | Go to Places',
-			'Source | Filters › Area radius km | Go to Filters of sources/a.json',
-			'Single event | Event › Title | Go to Event of inbox/fest.json',
+			'Name and settings | Monitoring and logs › Log level | Go to Name and settings, Log level',
+			'Places | Places › Stadtpark › Type | Go to Places, Stadtpark, Type',
+			'Source | Filters › Area radius km | Go to sources/a.json, Area radius km',
+			'Single event | Event › Title | Go to inbox/fest.json, Title',
 		],
 	);
 	eq(
@@ -247,6 +249,35 @@ test('messages: a cause reads with the label of its field, at any place', () => 
 	eq(messageOf('places', { path: 'places[0].type', code: 'required' }, file), 'Enter “Type”.');
 	eq(placeAt('places', 'places[0].type', file), ['Places', 'Stadtpark', 'Type']);
 	eq(placeAt('source', 'categoryMap.Kino.de', { categoryMap: { 'Kino.de': 'Film' } }).at(-2), 'Kino.de');
+});
+
+test('workspaceui: the link of each kind of problem leads to its field', () => {
+	const found = said({
+		'instance.json': { schemaVersion: '0.16.0', name: 'Kiez', fuzzy_merge: true },
+		'categories.json': { fallback: 'Sonstiges', categories: [{ name: 'Sonstiges' }] },
+		'places.json': { types: [{ name: 'Park', icon: ['M0 0'] }], places: [] },
+		'holidays.json': { ferien: ['bald'] },
+		'sources/a.json': { type: 'ical', url: 'https://a.example.org/a.ics', place: 'see' },
+		'inbox/fest.json': { title: 'Fest', repeat: { dates: ['karneval'] } },
+	});
+	eq(
+		found.map((p) => `${p.file} ${p.field || '-'}`),
+		[
+			'instance.json -',
+			'categories.json categories[0].icon',
+			'sources/a.json place',
+			'holidays.json ferien',
+			'inbox/fest.json repeat.dates[0]',
+		],
+	);
+});
+
+test('workspaceui: the address of a field', () => {
+	eq(editLink('instance.json', 'logLevel'), '?page=instance&field=logLevel');
+	eq(editLink('sources/kino.json', 'area.radiusKm'), '?page=source&file=kino&field=area.radiusKm');
+	eq(editLink('places.json', 'places[0].type'), '?page=places&field=places%5B0%5D.type');
+	eq(editLink('sources/kino.json', ''), '?page=source&file=kino');
+	eq(editLink('other.txt', 'name'), '');
 });
 
 test('messages: a problem of a page without a file of the core has the label of its field', () => {

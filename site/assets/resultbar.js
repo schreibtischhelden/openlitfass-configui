@@ -15,7 +15,8 @@ import { ANNOUNCE_DELAY, statusText } from './resulttext.js';
 /* opens what hides the field, then scrolls to it and focuses it */
 function goTo(field) {
 	for (let box = field.closest('details'); box; box = box.parentElement.closest('details')) box.open = true;
-	field.focus({ preventScroll: true });
+	// the ring shows also after a click on the link that led here
+	field.focus(/** @type {FocusOptions} */ ({ preventScroll: true, focusVisible: true }));
 	field.scrollIntoView({ block: 'center' });
 }
 
@@ -293,4 +294,4 @@ function resultBar(mount, options) {
 	return { element: bar.element, message: bar.message, update: (now) => update(bar, now) };
 }
 
-export { resultBar };
+export { goTo, resultBar };

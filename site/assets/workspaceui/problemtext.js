@@ -4,7 +4,7 @@
    functions, no DOM. */
 import { kindOf } from '../corecheck.js';
 import { parsed, THEME } from '../instancefiles.js';
-import { messageOf, placeAt } from '../messages.js';
+import { hasInput, messageOf, placeAt } from '../messages.js';
 import { LATEST } from '../migrations.js';
 
 const PAGE_NAMES = {
@@ -99,26 +99,43 @@ const TYPES = {
 		),
 };
 
+/* the field of the form a problem is about, '' if it is about none */
+function fieldOf(problem, files) {
+	const { path, kind, field, code } = /** @type {Record<string, string | undefined>} */ (problem);
+	if (!field || code === 'unknown') return '';
+	return hasInput(kind, field, parsed(files, path)) ? field : '';
+}
+
+/* the words of the link: the file and, for a field, the way to it below the
+   section */
+function linkText(target, place, field) {
+	if (field) {
+		const names = (place.length > 1 ? place.slice(1) : place).filter((name) => name !== target);
+		return `Go to ${[target, ...names].join(', ')}`;
+	}
+	return `Go to ${target}`;
+}
+
 /**
- * @param {{ path: string, type: string, code?: string }} problem as instancecheck.js reports it
+ * @param {{ path: string, type: string, kind?: string, field?: string, code?: string }} problem as instancecheck.js
+ *   reports it
  * @param {Record<string, string>} files the loaded instance
- * @returns {{ name: string, file: string, place: string, text: string, consequence: string, link: string }}
- *   text: what to do, as at the field; link: the words of the link to the page of the file
+ * @returns {{ name: string, file: string, place: string, text: string, consequence: string, field: string, link: string }}
+ *   text: what to do, as at the field; field: the path the link leads to, '' for
+ *   the page of the file
  */
 function describeProblem(problem, files) {
 	const { name, own } = nameOf(problem.path, files);
 	const { place, text, consequence } = TYPES[problem.type](problem, files);
-	const target = own ? name : problem.path;
-	// an unknown key at the root has no section
-	const isKey = problem.code === 'unknown' && place.length === 1;
-	const section = place[0] && place[0] !== target && !isKey ? `${place[0]} of ` : '';
+	const field = fieldOf(problem, files);
 	return {
 		name: name,
 		file: problem.path,
 		place: place.join(' › '),
 		text: text,
 		consequence: consequence,
-		link: `Go to ${section}${target}`,
+		field: field,
+		link: linkText(own ? name : problem.path, place, field),
 	};
 }
 
