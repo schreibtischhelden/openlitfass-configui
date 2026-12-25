@@ -1886,6 +1886,10 @@ main h1 + p:has(> code) {
 .cfg-field :is(input, textarea, select)[aria-invalid="true"] {
 	border: 2px solid var(--text-danger);
 }
+/* a checkbox has no border to thicken */
+.cfg-field input[type="checkbox"][aria-invalid="true"] {
+	box-shadow: 0 0 0 2px var(--text-danger);
+}
 .cfg-icon-tools {
 	margin: var(--space-2) 0 0;
 	color: var(--text-muted);

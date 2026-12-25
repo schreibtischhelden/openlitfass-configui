@@ -22,7 +22,7 @@ import { createSection } from './sections.js';
  * A problem on its way to its field: `rest` is the path from the control on,
  * '' for the control itself.
  *
- * @typedef {{ rest: string, text: string, blocks?: boolean, ofName?: boolean }} Shown
+ * @typedef {{ rest: string, text: string, blocks?: boolean, ofName?: boolean, group?: boolean }} Shown
  */
 
 /**
@@ -89,6 +89,8 @@ import { createSection } from './sections.js';
 /**
  * @typedef {object} Options
  * @property {(file: any, extras: Record<string, any>) => Problem[]} [rules] The checks that need more than one field.
+ * @property {(file: any) => Problem[]} [unchecked] What others find in the file, such as keys the schema does not
+ *   know; a problem at a path the form has one for already is left out.
  * @property {Record<string, WidgetFactory>} [widgets]
  * @property {Record<string, ListHooks>} [lists]
  * @property {Record<string, (file: any) => string[]>} [suggestions] The values for `suggest`.
@@ -130,7 +132,7 @@ const describeExtras = (kind, extras = {}) =>
 	Object.fromEntries(Object.entries(extras).map(([name, entry]) => [name, extraField(kind, name, entry)]));
 
 /** @param {Problem} problem @returns {Shown} */
-const shownOf = ({ path, text, blocks }) => ({ rest: path, text, blocks });
+const shownOf = ({ path, text, blocks, group }) => ({ rest: path, text, blocks, group });
 
 /* Runs what follows from leaving a field. While the mouse button is down it
    waits: a message that moves the page would move the button away from under
@@ -281,8 +283,11 @@ class SchemaForm {
 			...checkFile(this.#schema, file),
 			...(this.#options.rules?.(file, extras) || []),
 		];
+		const more = (this.#options.unchecked?.(file) || []).filter(
+			({ path }) => !found.some((item) => item.path === path),
+		);
 		// what is typed there is no value, not a missing one
-		return [...broken, ...found.filter(({ path }) => !broken.some((item) => item.path === path))];
+		return [...broken, ...[...found, ...more].filter(({ path }) => !broken.some((item) => item.path === path))];
 	}
 
 	/** The sections of the page in their order, each with its element, its body and its state. */
@@ -324,6 +329,12 @@ class SchemaForm {
 		} finally {
 			this.#isLoading = false;
 		}
+		this.update();
+	}
+
+	/** Shows every problem, also those of fields the user has not left yet. */
+	reveal() {
+		this.#scope.revealed = true;
 		this.update();
 	}
 
