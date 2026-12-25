@@ -145,7 +145,10 @@ The key of a text is the kind, the path and the part:
 entry with an input), `hint` and `example`; more parts are
 listed under [Fields](#fields). The names of a map have the path `<map>.key`.
 
-Sections have `<kind>.section.<id>.title` (required), `.intro` and `.empty`: what
+Sections have `<kind>.section.<id>.title` (required), `.intro` (one sentence,
+before the fields) with `.docs` and `.docsPage` (the text of the link after it
+and the page of docs.openlitfass.org it opens, such as `categories`) and
+`.empty`: what
 the section is for, shown while it is closed and holds no value. The sections of
 an `item` have the path of the element before them:
 `places.places.*.section.<id>.title`.
