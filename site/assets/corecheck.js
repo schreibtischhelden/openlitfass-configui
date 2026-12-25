@@ -78,12 +78,13 @@ const TYPE_CHECKS = {
 	u: (v) => Number.isInteger(v) && v >= 0,
 	f: (v) => typeof v === 'number',
 };
+const note = (out, path, text) => out.push({ path, text });
 
 /* a { c: fields } or { o: fields } node; o takes objects only, c is a type
    that decodes itself and also takes a short form, e.g. a text */
 function walkFields(node, value, path, out) {
 	if (!isObject(value)) {
-		if (node.o) out.push(`${q(path)} must be an object`);
+		if (node.o) note(out, path, `${q(path)} must be an object`);
 		return;
 	}
 	const fields = node.o || node.c;
@@ -94,19 +95,19 @@ function walkFields(node, value, path, out) {
 			return;
 		}
 		const near = nearest(key, Object.keys(fields));
-		out.push(`unknown field ${q(join(path, key))}${near ? ` (did you mean ${q(near)}?)` : ''}`);
+		note(out, join(path, key), `unknown field ${q(join(path, key))}${near ? ` (did you mean ${q(near)}?)` : ''}`);
 	});
 }
 
 function walk(node, value, path, out) {
 	if (value === null || value === undefined || node === '*') return;
 	if (typeof node === 'string') {
-		if (!TYPE_CHECKS[node](value)) out.push(`${q(path)} must be ${TYPE_NAMES[node]}`);
+		if (!TYPE_CHECKS[node](value)) note(out, path, `${q(path)} must be ${TYPE_NAMES[node]}`);
 	} else if (node.l) {
-		if (!Array.isArray(value)) out.push(`${q(path)} must be a list`);
+		if (!Array.isArray(value)) note(out, path, `${q(path)} must be a list`);
 		else value.forEach((v, i) => walk(node.l, v, `${path}[${i}]`, out));
 	} else if (node.m) {
-		if (!isObject(value)) out.push(`${q(path)} must be an object`);
+		if (!isObject(value)) note(out, path, `${q(path)} must be an object`);
 		else Object.keys(value).forEach((key) => walk(node.m, value[key], join(path, key), out));
 	} else {
 		walkFields(node, value, path, out);
@@ -114,15 +115,18 @@ function walk(node, value, path, out) {
 }
 
 /* the fields of obj, a file of the given kind, that the core does not
-   know or cannot decode; kinds without rules below, such as the day lists
-   of holidays.json, are not checked. schema: the generated part of the
-   version of the format to check against (load() of
+   know or cannot decode, each with its JSON path; kinds without rules below,
+   such as the day lists of holidays.json, are not checked. schema: the
+   generated part of the version of the format to check against (load() of
    assets/schema/versions.js) */
-function fieldProblems(kind, obj, schema = CURRENT_SCHEMA) {
+function fieldIssues(kind, obj, schema = CURRENT_SCHEMA) {
 	const out = [];
 	if (has(RULES, kind) && isObject(obj)) walk(schema[kind], obj, '', out);
 	return out;
 }
+
+/* the same as texts */
+const fieldProblems = (kind, obj, schema) => fieldIssues(kind, obj, schema).map(({ text }) => text);
 
 /* ---------- shared value checks ---------- */
 
@@ -586,6 +590,7 @@ export {
 	CHOICES as choices,
 	effect,
 	effectSentence,
+	fieldIssues,
 	fieldProblems as fields,
 	fileProblems as file,
 	INT_RANGES as ranges,
