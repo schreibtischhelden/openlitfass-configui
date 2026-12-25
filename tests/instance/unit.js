@@ -57,7 +57,7 @@ test('instance: every number has limits and a default, every checkbox a default'
 
 test('instance: the form and the check of a loaded instance take the limits and nothing outside them', async () => {
 	for (const [key, { min, max, zeroUnset }] of numbers) {
-		for (const value of [min, max])
+		for (const value of [min, max, ...(zeroUnset ? [0] : [])])
 			eq([await pathsOf({ [key]: value }), coreProblems({ [key]: value })], [[], []], key);
 		for (const value of [zeroUnset ? -1 : min - 1, max + 1]) {
 			eq(await pathsOf({ [key]: value }), [key], `${key}: ${value}`);

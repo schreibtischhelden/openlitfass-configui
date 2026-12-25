@@ -1172,6 +1172,17 @@
 		"files": { "inbox/markt.json": { "title": "Flohmarkt", "repeat": { "dates": ["2999-05-01", "2999-09-01"] } } }
 	},
 	{
+		"name": "inbox: 0 days ahead stand for the default",
+		"file": "inbox/markt.json",
+		"want": "ok",
+		"files": {
+			"inbox/markt.json": {
+				"title": "Wochenmarkt",
+				"repeat": { "weekdays": ["sa"], "from": "2026-01-01", "daysAhead": 0 }
+			}
+		}
+	},
+	{
 		"name": "inbox: mistyped field",
 		"file": "inbox/fest.json",
 		"want": "rejected",

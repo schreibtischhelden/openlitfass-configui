@@ -178,6 +178,23 @@ test('inbox: the period shows with weekdays only', () =>
 		eq(fileOf(form).repeat.dates, ['12-06', 'easter+1']);
 	}));
 
+test('inbox: 0 days ahead stand for the default, as in the core, and stay in the file', async () => {
+	for (const [daysAhead, paths] of /** @type {[number, string[]][]} */ ([
+		[0, []],
+		[1, []],
+		[-1, ['repeat.daysAhead']],
+	])) {
+		const event = { title: 'Markt', repeat: { ...WEEKLY, daysAhead } };
+		await withEvent(event, (form) => {
+			eq(
+				form.problems().map(({ path }) => path),
+				paths,
+			);
+			eq(fileOf(form), event);
+		});
+	}
+});
+
 test('inbox: keys without an input and unknown ones survive a change', () => {
 	const kept = {
 		id: 7,
