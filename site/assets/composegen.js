@@ -2,7 +2,10 @@
    command for the openLitfass image from the form of pages/compose.md.
    Nothing is sent anywhere. The first half is pure (build, parsePin and
    VARIABLES, tested in tests/compose/unit.js), the second half the page. */
-import { button, DRAFT_PREFIX, decorate, downloadBlob, el, getValue, setValue } from './configui.js';
+import { downloadBlob } from './downloads.js';
+import { DRAFT_PREFIX } from './drafts.js';
+import { button, el } from './elements.js';
+import { decorate, getValue, setValue } from './formfields.js';
 
 const IMAGE = 'ghcr.io/schreibtischhelden/openlitfass';
 /* the pinned release, kept up to date by Dependabot */

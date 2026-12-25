@@ -45,7 +45,7 @@ function htmlPath(page) {
 	return `site/${page.slice(PAGES_DIR.length).replace(/\.md$/i, '')}.html`;
 }
 
-let state = read();
+let state = null;
 
 function read() {
 	try {
@@ -53,6 +53,11 @@ function read() {
 		if (raw?.files && typeof raw.files === 'object') return raw;
 	} catch {}
 	return null;
+}
+
+/* takes the instance kept in this browser; the entry module calls it once */
+function restore() {
+	state = read();
 }
 
 function persist() {
@@ -678,6 +683,7 @@ export {
 	placeKeys,
 	placeRefs,
 	remove,
+	restore,
 	renameCategory,
 	renameDayList,
 	renamePlace,

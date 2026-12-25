@@ -2,7 +2,8 @@
    colour role of the core (assets/theme.js), a preview of the interface in
    both modes, the contrast of its text and background pairs, and the
    resulting site/css/theme.css. */
-import { button, downloadBlob, downloadZip, el } from './configui.js';
+import { downloadBlob, downloadZip } from './downloads.js';
+import { button, el } from './elements.js';
 import * as T from './theme.js';
 import * as WS from './workspace.js';
 

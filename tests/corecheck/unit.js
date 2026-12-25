@@ -2,7 +2,7 @@
    cases.json, which the core is held to as well (verdict_test.go), the
    field list against the core's structs and what the loaded instance
    reports. */
-import { logChoices, serveLimits } from '../../site/assets/configui.js';
+import { logChoices, SERVE_LIMITS as serveLimits } from '../../site/assets/kinds/instance/fields.js';
 import * as CORE from '../../site/assets/corecheck.js';
 import { CORE_SCHEMA } from '../../site/assets/coreschema.js';
 import { LATEST } from '../../site/assets/migrations.js';
