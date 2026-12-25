@@ -5,6 +5,7 @@
 		{ "env": "OL_EMBED", "type": "bool", "def": "false" },
 		{ "env": "OL_LANGUAGE", "type": "language", "def": "en" },
 		{ "env": "OL_LANGUAGES", "type": "languages", "def": "", "choices": ["de", "en"] },
+		{ "env": "OL_CONTENT_LANGUAGE", "type": "language", "def": "" },
 		{ "env": "OL_FETCH_INTERVAL", "type": "duration", "def": "6h", "min": 0, "max": 31536000 },
 		{ "env": "OL_USER_AGENT_CONTACT", "type": "text", "def": "" },
 		{ "env": "OL_HTTP_CACHE", "type": "bool", "def": "true" },

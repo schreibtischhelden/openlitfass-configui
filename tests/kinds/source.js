@@ -383,3 +383,13 @@ test('source: a further language keeps what differs from the source', () =>
 		eq(fileOf(ctx), file);
 		eq(ctx.form.content().leftOut, []);
 	}));
+
+test('source: its own language is not among the other ones', () => {
+	const file = { ...HTML, language: 'en-GB', translations: { en: {} } };
+	eq(
+		rulesOf(file).map(({ path }) => path),
+		['translations.en'],
+	);
+	eq(rulesOf({ ...file, translations: { de: {} } }), []);
+	eq(rulesOf({ ...file, language: 'English' }), []);
+});

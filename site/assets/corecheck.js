@@ -130,6 +130,9 @@ const INSTANCE_ENTRIES = Object.entries(instance.fields);
 const INT_RANGES = INSTANCE_ENTRIES.filter(([, entry]) => entry.control === 'number');
 const CHOICES = INSTANCE_ENTRIES.filter(([, entry]) => entry.control === 'select');
 
+/* what the core takes as the language of content (langtag.Parse) */
+const isTagOrEmpty = (value) => !str(value) || LANGUAGE_TAG.test(str(value));
+
 /* the further languages of instance.json */
 function languagesProblems({ language, languages }) {
 	if (!Array.isArray(languages)) return [];
@@ -164,6 +167,7 @@ function instanceProblems(obj) {
 	if (zone && !validTimeZone(zone)) p.push(found('timezone', 'timezone', { value: zone }));
 	const language = str(obj.language);
 	if (language && !LANGUAGE_TAG.test(language)) p.push(found('language', 'pattern'));
+	if (!isTagOrEmpty(obj.contentLanguage)) p.push(found('contentLanguage', 'pattern'));
 	p.push(...languagesProblems(obj));
 	INT_RANGES.forEach(([key, { min, max, zeroUnset }]) => {
 		const v = obj[key];
@@ -470,6 +474,16 @@ function translationProblems({ preset, translations }, source) {
 	return [...languageProblems(translations), ...Object.entries(translations).flatMap(ofLanguage)];
 }
 
+/* the language of a source, which its other languages must not repeat
+   (config.checkLanguage) */
+function sourceLanguageProblems(language, translations) {
+	if (!language) return [];
+	if (!isTagOrEmpty(language)) return [found('language', 'pattern')];
+	const value = language.trim().split('-')[0].toLowerCase();
+	const isRepeated = isObject(translations) && Object.hasOwn(translations, value);
+	return isRepeated ? [found(`translations.${value}`, 'language-own', { value })] : [];
+}
+
 /* ctx.presets: the presets of the core ({ name: preset }), or not set if
    they are not known; then what a preset provides is not checked. */
 function sourceProblems(obj, ctx) {
@@ -479,6 +493,7 @@ function sourceProblems(obj, ctx) {
 	const pick = (key) => (obj[key] === null || obj[key] === undefined ? base[key] : obj[key]);
 	p.push(areaProblem(pick('area')), authProblem(str(pick('authEnv')), str(pick('url')), complete));
 	if (complete) p.push(typeOfSource(str(pick('type'))));
+	p.push(...sourceLanguageProblems(str(pick('language')), obj.translations));
 	p.push(...translationProblems(obj, { type: str(pick('type')), authEnv: str(pick('authEnv')) }));
 	return p.filter(Boolean);
 }
@@ -544,6 +559,7 @@ function repeatProblems(repeat, ctx) {
 function inboxProblems(obj, ctx) {
 	const p = [];
 	if (!str(obj.title).trim()) p.push(found('title', 'required'));
+	if (!isTagOrEmpty(obj.language)) p.push(found('language', 'pattern'));
 	const repeat = obj.repeat;
 	if (repeat === null || repeat === undefined) {
 		if (!validDate(str(obj.date))) p.push(found('date', str(obj.date) ? 'pattern' : 'date-or-repeat'));
@@ -590,4 +606,12 @@ function sourceFileProblems(obj, ctx) {
 	return fieldIssues('source', obj, ctx?.schema).concat(sourceProblems(obj, ctx || {}));
 }
 
-export { authEnvCode, fieldIssues, fileProblems as file, kindOf, safeURL, sourceFileProblems as source };
+export {
+	authEnvCode,
+	fieldIssues,
+	fileProblems as file,
+	kindOf,
+	safeURL,
+	sourceFileProblems as source,
+	sourceLanguageProblems,
+};

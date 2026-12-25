@@ -58,6 +58,11 @@ func composeSetting(s settings.Settings, env string) string {
 		return fmt.Sprint(s.MaxConnectionsPerClient.Value)
 	case "OL_SHUTDOWN_DELAY":
 		return seconds(s.ShutdownDelay.Value)
+	case "OL_CONTENT_LANGUAGE":
+		if s.ContentLanguage.Source == "language" {
+			return "" // no default of its own
+		}
+		return s.ContentLanguage.Value
 	case "OL_LOG_CLIENT_IP":
 			return s.LogClientIP.Value
 	case "OL_LOG_FORMAT":

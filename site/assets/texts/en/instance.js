@@ -65,11 +65,15 @@ export const instance = {
 	'instance.timezone.hint': 'IANA time zone of all event times.',
 	'instance.language.label': 'Language',
 	'instance.language.hint':
-		'Language of your content and the default interface, such as de or en; the addresses follow it (termine/ or events/).',
+		'Default language of the interface, such as de or en; the addresses follow it (termine/ or events/).',
 	'instance.language.error.pattern': 'Enter “Language” as a language tag such as en, de or de-AT.',
 	'instance.languages.label': 'Further languages',
 	'instance.languages.hint':
 		'Adds the interface in these languages under /de/ or /en/; events only where their source has them in that language, your texts not at all.',
+	'instance.contentLanguage.label': 'Content language',
+	'instance.contentLanguage.hint':
+		'Language of your own texts and of events whose source names none; only if it differs from “Language”.',
+	'instance.contentLanguage.error.pattern': 'Enter “Content language” as a language tag such as en, de or de-AT.',
 	'instance.themeColor.label': 'Theme colour',
 	'instance.themeColor.hint': 'Browser theme colour, PWA colours and favicon background.',
 	'instance.themeColor.example': '#2F3E4E',

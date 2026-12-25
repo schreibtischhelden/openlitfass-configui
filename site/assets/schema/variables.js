@@ -26,6 +26,7 @@ const OFFERED = [
 	['embed', 'embed'],
 	['language', 'language', '0.16'],
 	['further_languages', 'languages', '0.16'],
+	['content_language', 'contentLanguage', '0.16'],
 	['fetch_interval', 'fetchIntervalMinutes'],
 	['user_agent_contact', 'userAgentContact'],
 	['http_cache', 'httpCache'],

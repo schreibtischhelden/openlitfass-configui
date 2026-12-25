@@ -8,6 +8,9 @@ const DAY_SECONDS = 24 * 60 * 60;
 const MAP_LATITUDE = 85.0511;
 const MAP_ZOOM = 20;
 
+/* a language tag such as “de-AT” (langtag.Parse); the core takes spaces around it */
+export const LANGUAGE_PATTERN = '\\s*[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*\\s*';
+
 /** @type {import('../resolve.js').Additions} */
 export const instance = {
 	file: 'instance.json',
@@ -21,6 +24,7 @@ export const instance = {
 		'timezone',
 		'language',
 		'languages',
+		'contentLanguage',
 		'themeColor',
 		'shortName',
 		'about',
@@ -73,7 +77,7 @@ export const instance = {
 		language: {
 			section: 'address',
 			control: 'text',
-			pattern: '\\s*[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*\\s*',
+			pattern: LANGUAGE_PATTERN,
 			default: 'en',
 			env: 'OL_LANGUAGE',
 		},
@@ -84,6 +88,8 @@ export const instance = {
 			anyCase: true,
 			env: 'OL_LANGUAGES',
 		},
+		// no default: it is the language
+		contentLanguage: { section: 'address', control: 'text', pattern: LANGUAGE_PATTERN, env: 'OL_CONTENT_LANGUAGE' },
 		themeColor: { section: 'address', control: 'colour', pattern: '#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})' },
 
 		imprintUrl: { section: 'links', control: 'text' },

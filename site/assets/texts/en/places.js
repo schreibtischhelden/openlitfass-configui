@@ -70,7 +70,7 @@ export const places = {
 	'places.places.*.section.translations.empty': 'Description, opening hours and season in German or English',
 	'places.places.*.translations.label': 'Texts in other languages',
 	'places.places.*.translations.hint':
-		'Only for the further languages of the site; an empty text is shown in its main language.',
+		'Only for languages of the site other than that of the content; an empty text is shown in the content language.',
 	'places.places.*.translations.add': 'Add language',
 	'places.places.*.translations.empty': 'No other language yet.',
 	'places.places.*.translations.key.label': 'Text language',

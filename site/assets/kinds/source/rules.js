@@ -1,6 +1,6 @@
 /* openLitfass config: sources/<name>.json: what the schema alone cannot say
    about a file. No DOM. */
-import { authEnvCode } from '../../corecheck.js';
+import { authEnvCode, sourceLanguageProblems } from '../../corecheck.js';
 import { messageOf } from '../../messages.js';
 import { missingRefs } from '../../missingrefs.js';
 import { hoursProblem } from '../../openinghours.js';
@@ -54,7 +54,12 @@ function areaProblems(area) {
 function commonProblems(file) {
 	const { homepage, hours, categories } = file;
 	const wrongHours = textOf(hours).trim() && hoursProblem(hours);
+	// the pattern of the field covers what is no tag
+	const repeated = sourceLanguageProblems(textOf(file.language), file.translations).filter(
+		({ code }) => code !== 'pattern',
+	);
 	return [
+		...repeated.map(({ path, code, values }) => said(path, code, values)),
 		...problem('permission', permissionProblem(file)),
 		...authEnvProblems(file),
 		...problem(
