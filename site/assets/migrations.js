@@ -35,12 +35,15 @@ const STEPS = [
 			const changes = [];
 			if (typeof instance.config.language !== 'string' || !instance.config.language.trim()) {
 				instance.config.language = 'de';
-				changes.push({ path: INSTANCE, text: '“language” is set to “de”: without it the site was German until now, but the default is “en” from 0.16.0.' });
+				changes.push({
+					path: INSTANCE,
+					text: '“language” is set to “de”: without it the site was German until now, but the default is “en” from 0.16.0.',
+				});
 			}
 			if (instance.theme !== null) {
 				const renamed = renameTokens(instance.theme, TOKENS_0_16);
 				instance.theme = renamed.text;
-				renamed.names.forEach((name) => changes.push({ path: THEME, text: name + ' becomes ' + TOKENS_0_16[name] }));
+				renamed.names.forEach((name) => changes.push({ path: THEME, text: `${name} becomes ${TOKENS_0_16[name]}` }));
 			}
 			return changes;
 		},
@@ -52,7 +55,7 @@ const LATEST = STEPS[STEPS.length - 1].version;
 function renameTokens(css, table) {
 	const found = new Set();
 	const text = css.replace(/[\w-]+/g, (word) => {
-		if (!Object.prototype.hasOwnProperty.call(table, word)) return word;
+		if (!Object.hasOwn(table, word)) return word;
 		found.add(word);
 		return table[word];
 	});
@@ -90,8 +93,10 @@ function plan(files, config) {
 	if (now.state !== 'outdated') return null;
 	const theme = files[THEME] === undefined ? null : files[THEME];
 	const instance = { config: JSON.parse(JSON.stringify(config)), theme: theme };
-	const steps = STEPS.filter((s) => compare(s.version, now.version) > 0)
-		.map((s) => ({ version: s.version, changes: s.run(instance) }));
+	const steps = STEPS.filter((s) => compare(s.version, now.version) > 0).map((s) => ({
+		version: s.version,
+		changes: s.run(instance),
+	}));
 	// first in the file, where readers look for it
 	delete instance.config.schemaVersion;
 	return {
@@ -108,10 +113,13 @@ function plan(files, config) {
    it has, as { old: new }: the theme was added after the migration. */
 function outdatedTokens(theme, version) {
 	const names = {};
-	if (compare(version, '0.16.0') >= 0) renameTokens(theme, TOKENS_0_16).names.forEach((name) => { names[name] = TOKENS_0_16[name]; });
+	if (compare(version, '0.16.0') >= 0)
+		renameTokens(theme, TOKENS_0_16).names.forEach((name) => {
+			names[name] = TOKENS_0_16[name];
+		});
 	return names;
 }
 
 const versions = STEPS.map((s) => s.version);
 
-export { LATEST, THEME, versions, compare, status, plan, outdatedTokens };
+export { compare, LATEST, outdatedTokens, plan, status, THEME, versions };

@@ -42,7 +42,7 @@ function isText(path) {
 
 /* site/<name>.md -> site/<name>.html */
 function htmlPath(page) {
-	return 'site/' + page.slice(PAGES_DIR.length).replace(/\.md$/i, '') + '.html';
+	return `site/${page.slice(PAGES_DIR.length).replace(/\.md$/i, '')}.html`;
 }
 
 let state = read();
@@ -50,8 +50,8 @@ let state = read();
 function read() {
 	try {
 		const raw = JSON.parse(localStorage.getItem(KEY) || 'null');
-		if (raw && raw.files && typeof raw.files === 'object') return raw;
-	} catch (e) {}
+		if (raw?.files && typeof raw.files === 'object') return raw;
+	} catch {}
 	return null;
 }
 
@@ -59,7 +59,7 @@ function persist() {
 	try {
 		if (state) localStorage.setItem(KEY, JSON.stringify(state));
 		else localStorage.removeItem(KEY);
-	} catch (e) {
+	} catch {
 		throw new Error('The browser storage is full or blocked; the instance cannot be kept.');
 	}
 	listeners.forEach((fn) => fn());
@@ -68,7 +68,7 @@ function persist() {
 function sortedPaths() {
 	const rank = (p) => {
 		const root = ROOT_FILES.indexOf(p);
-		if (root >= 0) return '0' + root;
+		if (root >= 0) return `0${root}`;
 		return (p.indexOf('sources/') === 0 ? '1' : p.indexOf('inbox/') === 0 ? '2' : isText(p) ? '3' : '4') + p;
 	};
 	return Object.keys(state ? state.files : {}).sort((a, b) => (rank(a) < rank(b) ? -1 : rank(a) > rank(b) ? 1 : 0));
@@ -78,22 +78,30 @@ function parse(text) {
 	try {
 		const obj = JSON.parse(String(text).replace(/^﻿/, ''));
 		return obj && typeof obj === 'object' && !Array.isArray(obj) ? obj : null;
-	} catch (e) {
+	} catch {
 		return null;
 	}
 }
 
 /* JSON with sorted keys, to compare content regardless of key order */
 function canonical(value) {
-	if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
+	if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
 	if (value && typeof value === 'object') {
-		return '{' + Object.keys(value).sort().filter((k) => value[k] !== undefined).map((k) => JSON.stringify(k) + ':' + canonical(value[k])).join(',') + '}';
+		return (
+			'{' +
+			Object.keys(value)
+				.sort()
+				.filter((k) => value[k] !== undefined)
+				.map((k) => `${JSON.stringify(k)}:${canonical(value[k])}`)
+				.join(',') +
+			'}'
+		);
 	}
 	return JSON.stringify(value);
 }
 
 function format(obj) {
-	return JSON.stringify(obj, null, 2) + '\n';
+	return `${JSON.stringify(obj, null, 2)}\n`;
 }
 
 /* where a file belongs in the instance, or '' if it is not a config file */
@@ -101,15 +109,15 @@ function classify(path, text) {
 	const rel = path.replace(/\\/g, '/').replace(/^\/+/, '');
 	if (ROOT_FILES.indexOf(rel) >= 0) return rel;
 	if (/^(sources|inbox)\/[^/]+\.json$/i.test(rel)) return rel.replace(/^(sources|inbox)/i, (m) => m.toLowerCase());
-	if (isPage(rel)) return PAGES_DIR + rel.slice(PAGES_DIR.length).replace(/\.md$/i, '') + '.md';
-	if (isHtmlPage(rel)) return 'site/' + rel.slice(5).replace(/\.html$/i, '') + '.html';
+	if (isPage(rel)) return `${PAGES_DIR + rel.slice(PAGES_DIR.length).replace(/\.md$/i, '')}.md`;
+	if (isHtmlPage(rel)) return `site/${rel.slice(5).replace(/\.html$/i, '')}.html`;
 	if (rel.toLowerCase() === CUSTOM_SCRIPT) return CUSTOM_SCRIPT;
 	if (THEME_PATH.test(rel)) return THEME;
 	if (rel.indexOf('/') >= 0 || !/\.json$/i.test(rel)) return '';
 	const obj = parse(text);
 	if (!obj) return '';
-	if (typeof obj.type === 'string' && typeof obj.url === 'string') return 'sources/' + rel;
-	if (typeof obj.title === 'string' && (obj.date || obj.repeat)) return 'inbox/' + rel;
+	if (typeof obj.type === 'string' && typeof obj.url === 'string') return `sources/${rel}`;
+	if (typeof obj.title === 'string' && (obj.date || obj.repeat)) return `inbox/${rel}`;
 	return '';
 }
 
@@ -119,7 +127,8 @@ function stripTop(paths) {
 	const top = tops[0];
 	if (!top || tops.some((t) => t !== top)) return (p) => p;
 	// paths that already have the instance layout keep it
-	if (paths.every((p) => /^(sources|inbox)\/[^/]+$/i.test(p) || /^site\/[^/]+$/i.test(p) || THEME_PATH.test(p))) return (p) => p;
+	if (paths.every((p) => /^(sources|inbox)\/[^/]+$/i.test(p) || /^site\/[^/]+$/i.test(p) || THEME_PATH.test(p)))
+		return (p) => p;
 	return (p) => p.slice(top.length + 1);
 }
 
@@ -141,7 +150,10 @@ function loadZip() {
 			const script = document.createElement('script');
 			script.src = 'assets/lib/jszip-3.10.1.min.js';
 			script.onload = () => (window.JSZip ? resolve(window.JSZip) : reject(new Error('ZIP support did not load.')));
-			script.onerror = () => { zipLoading = null; reject(new Error('ZIP support did not load.')); };
+			script.onerror = () => {
+				zipLoading = null;
+				reject(new Error('ZIP support did not load.'));
+			};
 			document.head.appendChild(script);
 		});
 	}
@@ -150,6 +162,7 @@ function loadZip() {
 
 /* entries: [{ path, file }] (path relative to what was picked or dropped)
    or [{ path, read }]; origin: where a replacing import came from */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing code, not restructured in #112
 async function importEntries(entries, replace, origin) {
 	// only the paths first: a picked instance folder also holds data/,
 	// public/ and .git/, which are never read
@@ -157,9 +170,11 @@ async function importEntries(entries, replace, origin) {
 	for (const entry of entries) {
 		if (/\.zip$/i.test(entry.path)) {
 			const archive = await (await loadZip()).loadAsync(entry.file);
-			Object.keys(archive.files).filter((n) => !archive.files[n].dir).forEach((name) => {
-				candidates.push({ path: name, read: () => archive.files[name].async('string') });
-			});
+			Object.keys(archive.files)
+				.filter((n) => !archive.files[n].dir)
+				.forEach((name) => {
+					candidates.push({ path: name, read: () => archive.files[name].async('string') });
+				});
 		} else {
 			candidates.push({ path: entry.path, read: entry.read || (() => readText(entry.file)) });
 		}
@@ -172,7 +187,8 @@ async function importEntries(entries, replace, origin) {
 		if (/(^|\/)\./.test(rel)) continue;
 		const page = isText(rel) || rel.toLowerCase() === CUSTOM_SCRIPT || THEME_PATH.test(rel);
 		if (!page && !/\.json$/i.test(rel)) continue;
-		const possible = page || ROOT_FILES.indexOf(rel) >= 0 || /^(sources|inbox)\/[^/]+$/i.test(rel) || rel.indexOf('/') < 0;
+		const possible =
+			page || ROOT_FILES.indexOf(rel) >= 0 || /^(sources|inbox)\/[^/]+$/i.test(rel) || rel.indexOf('/') < 0;
 		if (!possible) continue;
 		const text = await c.read();
 		const target = classify(rel, text);
@@ -202,7 +218,9 @@ function save(path, obj, keep) {
 	if (!state) return false;
 	const old = state.files[path] !== undefined ? parse(state.files[path]) : null;
 	const merged = Object.assign({}, obj);
-	(keep || []).forEach((key) => { if (old && key in old && !(key in merged)) merged[key] = old[key]; });
+	(keep || []).forEach((key) => {
+		if (old && key in old && !(key in merged)) merged[key] = old[key];
+	});
 	if (old && canonical(old) === canonical(merged)) return false;
 	state.files[path] = format(merged);
 	persist();
@@ -244,14 +262,17 @@ function clear() {
 
 function categoryNames() {
 	const cats = get('categories.json');
-	return cats && Array.isArray(cats.categories) ? cats.categories.map((c) => c && c.name).filter(Boolean) : null;
+	return cats && Array.isArray(cats.categories) ? cats.categories.map((c) => c?.name).filter(Boolean) : null;
 }
 
 function placeKeys() {
 	const places = get('places.json');
 	if (!places || !Array.isArray(places.places)) return null;
 	const keys = [];
-	places.places.forEach((pl) => { if (pl && pl.id) keys.push(pl.id); ((pl && pl.refs) || []).forEach((r) => keys.push(r)); });
+	places.places.forEach((pl) => {
+		if (pl?.id) keys.push(pl.id);
+		(pl?.refs || []).forEach((r) => keys.push(r));
+	});
 	return keys;
 }
 
@@ -259,32 +280,62 @@ function placeKeys() {
    { path, where, value, set(obj, newValue) } */
 function categoryRefs(only) {
 	const refs = [];
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing code, not restructured in #112
 	sortedPaths().forEach((path) => {
 		if (only && path !== only) return;
 		const obj = get(path);
 		if (!obj) return;
 		if (path.indexOf('sources/') === 0) {
-			Object.keys(obj.categoryMap || {}).forEach((from) => refs.push({
-				path: path, where: 'category map “' + from + '”', value: obj.categoryMap[from],
-				set: (o, v) => { o.categoryMap[from] = v; },
-			}));
+			Object.keys(obj.categoryMap || {}).forEach((from) =>
+				refs.push({
+					path: path,
+					where: `category map “${from}”`,
+					value: obj.categoryMap[from],
+					set: (o, v) => {
+						o.categoryMap[from] = v;
+					},
+				}),
+			);
 			(Array.isArray(obj.categoryRules) ? obj.categoryRules : []).forEach((r, i) => {
-				if (r && typeof r.category === 'string') refs.push({
-					path: path, where: 'category rule “' + r.regex + '”', value: r.category,
-					set: (o, v) => { o.categoryRules[i].category = v; },
+				if (r && typeof r.category === 'string')
+					refs.push({
+						path: path,
+						where: `category rule “${r.regex}”`,
+						value: r.category,
+						set: (o, v) => {
+							o.categoryRules[i].category = v;
+						},
+					});
+			});
+			(Array.isArray(obj.categories) ? obj.categories : []).forEach((name, i) =>
+				refs.push({
+					path: path,
+					where: 'allowed categories',
+					value: name,
+					set: (o, v) => {
+						o.categories[i] = v;
+					},
+				}),
+			);
+			const rule = obj.mapping?.category;
+			if (rule && typeof rule.default === 'string')
+				refs.push({
+					path: path,
+					where: 'mapping default',
+					value: rule.default,
+					set: (o, v) => {
+						o.mapping.category.default = v;
+					},
 				});
-			});
-			(Array.isArray(obj.categories) ? obj.categories : []).forEach((name, i) => refs.push({
-				path: path, where: 'allowed categories', value: name,
-				set: (o, v) => { o.categories[i] = v; },
-			}));
-			const rule = obj.mapping && obj.mapping.category;
-			if (rule && typeof rule.default === 'string') refs.push({
-				path: path, where: 'mapping default', value: rule.default,
-				set: (o, v) => { o.mapping.category.default = v; },
-			});
 		} else if (path.indexOf('inbox/') === 0 && typeof obj.category === 'string') {
-			refs.push({ path: path, where: 'category', value: obj.category, set: (o, v) => { o.category = v; } });
+			refs.push({
+				path: path,
+				where: 'category',
+				value: obj.category,
+				set: (o, v) => {
+					o.category = v;
+				},
+			});
 		}
 	});
 	return refs;
@@ -296,12 +347,30 @@ function placeRefs(only) {
 		if (only && path !== only) return;
 		const obj = get(path);
 		if (!obj) return;
-		if ((path.indexOf('sources/') === 0 || path.indexOf('inbox/') === 0) && typeof obj.place === 'string' && obj.place) {
-			refs.push({ path: path, where: 'place', value: obj.place, set: (o, v) => { o.place = v; } });
+		if (
+			(path.indexOf('sources/') === 0 || path.indexOf('inbox/') === 0) &&
+			typeof obj.place === 'string' &&
+			obj.place
+		) {
+			refs.push({
+				path: path,
+				where: 'place',
+				value: obj.place,
+				set: (o, v) => {
+					o.place = v;
+				},
+			});
 		}
-		const rule = obj.mapping && obj.mapping.placeRef;
+		const rule = obj.mapping?.placeRef;
 		if (path.indexOf('sources/') === 0 && rule && typeof rule.default === 'string') {
-			refs.push({ path: path, where: 'placeRef default', value: rule.default, set: (o, v) => { o.mapping.placeRef.default = v; } });
+			refs.push({
+				path: path,
+				where: 'placeRef default',
+				value: rule.default,
+				set: (o, v) => {
+					o.mapping.placeRef.default = v;
+				},
+			});
 		}
 	});
 	return refs;
@@ -315,7 +384,9 @@ const parseDay = CORE.parseDay;
 /* the named lists of a holidays.json object (only array values count) */
 function dayLists(obj) {
 	const lists = {};
-	Object.keys(obj || {}).forEach((name) => { if (Array.isArray(obj[name])) lists[name] = obj[name].map(String); });
+	Object.keys(obj || {}).forEach((name) => {
+		if (Array.isArray(obj[name])) lists[name] = obj[name].map(String);
+	});
 	return lists;
 }
 
@@ -326,12 +397,13 @@ function dayListProblems(obj) {
 	const problems = [];
 	const lists = dayLists(obj);
 	Object.keys(obj || {}).forEach((name) => {
-		if (!Array.isArray(obj[name])) problems.push('“' + name + '” is not a list of days.');
-		if (parseDay(name)) problems.push('The list name “' + name + '” looks like a day; pick another name.');
+		if (!Array.isArray(obj[name])) problems.push(`“${name}” is not a list of days.`);
+		if (parseDay(name)) problems.push(`The list name “${name}” looks like a day; pick another name.`);
 	});
 	Object.keys(lists).forEach((name) => {
 		lists[name].forEach((entry) => {
-			if (!parseDay(entry) && !(entry.trim() in lists)) problems.push('“' + name + '”: “' + entry + '” is neither a day (YYYY-MM-DD, MM-DD, *-DD, easter±N) nor a list.');
+			if (!parseDay(entry) && !(entry.trim() in lists))
+				problems.push(`“${name}”: “${entry}” is neither a day (YYYY-MM-DD, MM-DD, *-DD, easter±N) nor a list.`);
 		});
 	});
 	const reported = {};
@@ -341,11 +413,13 @@ function dayListProblems(obj) {
 			const key = cycle.slice(0, -1).slice().sort().join('\n');
 			if (!reported[key]) {
 				reported[key] = true;
-				problems.push('The list “' + name + '” includes itself (' + cycle.join(' → ') + ').');
+				problems.push(`The list “${name}” includes itself (${cycle.join(' → ')}).`);
 			}
 			return;
 		}
-		lists[name].forEach((entry) => { if (entry.trim() in lists) walk(entry.trim(), path.concat([name])); });
+		lists[name].forEach((entry) => {
+			if (entry.trim() in lists) walk(entry.trim(), path.concat([name]));
+		});
 	};
 	Object.keys(lists).forEach((name) => walk(name, []));
 	return problems;
@@ -362,12 +436,19 @@ function dayListRefs(only) {
 	sortedPaths().forEach((path) => {
 		if (path.indexOf('inbox/') !== 0 || (only && path !== only)) return;
 		const obj = get(path);
-		const repeat = obj && obj.repeat;
+		const repeat = obj?.repeat;
 		if (!repeat || typeof repeat !== 'object') return;
 		['dates', 'except'].forEach((key) => {
 			(Array.isArray(repeat[key]) ? repeat[key] : []).forEach((entry, i) => {
 				if (typeof entry !== 'string' || parseDay(entry)) return;
-				refs.push({ path: path, where: key === 'dates' ? 'additional dates' : 'except', value: entry.trim(), set: (o, v) => { o.repeat[key][i] = v; } });
+				refs.push({
+					path: path,
+					where: key === 'dates' ? 'additional dates' : 'except',
+					value: entry.trim(),
+					set: (o, v) => {
+						o.repeat[key][i] = v;
+					},
+				});
 			});
 		});
 	});
@@ -377,11 +458,15 @@ function dayListRefs(only) {
 /* renames value in all refs; returns the changed paths */
 function rename(refs, from, to, skip) {
 	const changed = {};
-	refs.filter((r) => r.value === from && r.path !== skip).forEach((r) => {
-		if (!changed[r.path]) changed[r.path] = get(r.path);
-		r.set(changed[r.path], to);
+	refs
+		.filter((r) => r.value === from && r.path !== skip)
+		.forEach((r) => {
+			if (!changed[r.path]) changed[r.path] = get(r.path);
+			r.set(changed[r.path], to);
+		});
+	Object.keys(changed).forEach((path) => {
+		state.files[path] = format(changed[path]);
 	});
-	Object.keys(changed).forEach((path) => { state.files[path] = format(changed[path]); });
 	if (Object.keys(changed).length) persist();
 	return Object.keys(changed);
 }
@@ -416,12 +501,46 @@ function formatProblems() {
 	const config = get('instance.json');
 	if (!config) return [];
 	const now = MIGRATIONS.status(config);
-	if (now.state === 'invalid') return [{ path: 'instance.json', text: 'has an invalid schemaVersion (' + JSON.stringify(now.version) + '); it must be a version such as “' + MIGRATIONS.LATEST + '”.' }];
-	if (now.state === 'newer') return [{ path: 'instance.json', text: 'has the format of openLitfass ' + now.version + ', which is newer than this config UI knows (' + MIGRATIONS.LATEST + '). Fields it does not know are kept, but not checked.' }];
+	if (now.state === 'invalid')
+		return [
+			{
+				path: 'instance.json',
+				text:
+					'has an invalid schemaVersion (' +
+					JSON.stringify(now.version) +
+					'); it must be a version such as “' +
+					MIGRATIONS.LATEST +
+					'”.',
+			},
+		];
+	if (now.state === 'newer')
+		return [
+			{
+				path: 'instance.json',
+				text:
+					'has the format of openLitfass ' +
+					now.version +
+					', which is newer than this config UI knows (' +
+					MIGRATIONS.LATEST +
+					'). Fields it does not know are kept, but not checked.',
+			},
+		];
 	if (now.state === 'outdated' || !state.files[THEME]) return [];
 	const names = MIGRATIONS.outdatedTokens(state.files[THEME], now.version);
-	const list = Object.keys(names).map((name) => name + ' → ' + names[name]);
-	return list.length ? [{ path: THEME, text: 'uses names that openLitfass ' + now.version + ' no longer has, so these colours have no effect. Rename them: ' + list.join(', ') + '.' }] : [];
+	const list = Object.keys(names).map((name) => `${name} → ${names[name]}`);
+	return list.length
+		? [
+				{
+					path: THEME,
+					text:
+						'uses names that openLitfass ' +
+						now.version +
+						' no longer has, so these colours have no effect. Rename them: ' +
+						list.join(', ') +
+						'.',
+				},
+			]
+		: [];
 }
 
 /* what the core refuses in the files (assets/corecheck.js). An instance
@@ -444,7 +563,9 @@ function coreProblems(presets) {
 		if (!obj) return;
 		// day lists that do not exist are reported with the other references
 		const fileCtx = kind === 'inbox' ? {} : ctx;
-		CORE.file(path, obj, fileCtx).forEach((text) => problems.push({ path: path, text: CORE.effect(kind) + ': ' + text + '.' }));
+		CORE.file(path, obj, fileCtx).forEach((text) =>
+			problems.push({ path: path, text: `${CORE.effect(kind)}: ${text}.` }),
+		);
 	});
 	return problems;
 }
@@ -454,28 +575,48 @@ function coreProblems(presets) {
 function check(opts) {
 	const problems = [];
 	if (!state) return problems;
-	sortedPaths().forEach((path) => { if (!isText(path) && !get(path)) problems.push({ path: path, text: 'is not valid JSON.' }); });
+	sortedPaths().forEach((path) => {
+		if (!isText(path) && !get(path)) problems.push({ path: path, text: 'is not valid JSON.' });
+	});
 	problems.push(...formatProblems());
-	problems.push(...coreProblems(opts && opts.presets));
+	problems.push(...coreProblems(opts?.presets));
 	const cats = categoryNames();
 	if (cats) {
 		categoryRefs().forEach((r) => {
-			if (cats.indexOf(r.value) < 0) problems.push({ path: r.path, text: r.where + ': “' + r.value + '” is not a category in categories.json (shown with the fallback icon).' });
+			if (cats.indexOf(r.value) < 0)
+				problems.push({
+					path: r.path,
+					text: `${r.where}: “${r.value}” is not a category in categories.json (shown with the fallback icon).`,
+				});
 		});
 	} else if (categoryRefs().length) {
-		problems.push({ path: 'categories.json', text: 'is missing; the categories of sources and inbox events cannot be checked.' });
+		problems.push({
+			path: 'categories.json',
+			text: 'is missing; the categories of sources and inbox events cannot be checked.',
+		});
 	}
 	const places = placeKeys();
 	if (places) {
 		placeRefs().forEach((r) => {
-			if (places.indexOf(r.value) < 0) problems.push({ path: r.path, text: r.where + ': “' + r.value + '” is not an id or ref in places.json.' });
+			if (places.indexOf(r.value) < 0)
+				problems.push({ path: r.path, text: `${r.where}: “${r.value}” is not an id or ref in places.json.` });
 		});
 	}
 	const holidays = get('holidays.json');
 	if (holidays) dayListProblems(holidays).forEach((text) => problems.push({ path: 'holidays.json', text: text }));
 	const lists = dayListNames() || [];
 	dayListRefs().forEach((r) => {
-		if (lists.indexOf(r.value) < 0) problems.push({ path: r.path, text: r.where + ': “' + r.value + '” is neither a day nor a list in holidays.json' + (holidays ? '' : ' (there is none)') + '.' });
+		if (lists.indexOf(r.value) < 0)
+			problems.push({
+				path: r.path,
+				text:
+					r.where +
+					': “' +
+					r.value +
+					'” is neither a day nor a list in holidays.json' +
+					(holidays ? '' : ' (there is none)') +
+					'.',
+			});
 	});
 	return problems;
 }
@@ -501,49 +642,49 @@ const renameCategory = (from, to, skip) => rename(categoryRefs(), from, to, skip
 const renamePlace = (from, to, skip) => rename(placeRefs(), from, to, skip);
 const renameDayList = (from, to, skip) => rename(dayListRefs(), from, to, skip);
 const loadedAt = () => (state ? state.loaded : null);
-const origin = () => (state && state.origin) || null;
+const origin = () => state?.origin || null;
 const onChange = (fn) => listeners.push(fn);
 
 export {
 	active,
-	sortedPaths as paths,
-	list,
-	has,
+	CUSTOM_SCRIPT,
+	categoryNames,
+	categoryRefs,
+	check,
+	clear,
+	dayListNames,
+	dayListProblems,
+	dayListRefs,
+	dayLists,
+	FOLDERS,
 	get,
-	save,
-	text,
-	saveText,
+	has,
+	htmlPath,
+	importEntries,
+	instanceName,
+	isHtmlPage,
 	isPage,
+	list,
+	loadedAt,
+	migrate,
+	migration,
+	move,
+	onChange,
+	origin,
+	PAGES_DIR,
 	pageName,
 	pages,
-	isHtmlPage,
-	htmlPath,
-	CUSTOM_SCRIPT,
-	move,
-	remove,
-	clear,
-	importEntries,
-	categoryNames,
-	placeKeys,
-	categoryRefs,
-	placeRefs,
-	renameCategory,
-	renamePlace,
 	parseDay,
-	dayLists,
-	dayListProblems,
-	dayListNames,
-	dayListRefs,
+	placeKeys,
+	placeRefs,
+	remove,
+	renameCategory,
 	renameDayList,
-	migration,
-	migrate,
+	renamePlace,
+	save,
+	saveText,
+	sortedPaths as paths,
 	THEME,
-	check,
-	instanceName,
-	loadedAt,
-	origin,
+	text,
 	zip,
-	onChange,
-	FOLDERS,
-	PAGES_DIR,
 };

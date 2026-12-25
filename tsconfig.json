@@ -1,0 +1,20 @@
+{
+	"compilerOptions": {
+		"allowJs": true,
+		"checkJs": true,
+		"noEmit": true,
+		"strict": false,
+		"noImplicitThis": true,
+		"strictBindCallApply": true,
+		"strictFunctionTypes": true,
+		"strictBuiltinIteratorReturn": true,
+		"noFallthroughCasesInSwitch": true,
+		"target": "es2025",
+		"module": "esnext",
+		"moduleResolution": "bundler",
+		"lib": ["es2025", "dom", "dom.iterable"],
+		"types": []
+	},
+	"include": ["types/*.d.ts", "site/assets/*.js", "site/assets/hosts/*.js", "tests/**/*.js"],
+	"exclude": ["tests/sourcetest/out"]
+}

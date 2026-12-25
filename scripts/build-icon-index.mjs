@@ -9,7 +9,7 @@
 //   docker run --rm -v "$PWD:/w" -w /w node:24-alpine sh -c \
 //     'cd /tmp && npm pack @tabler/icons@3.52.0 && tar xzf tabler-icons-*.tgz &&
 //      cd /w && node scripts/build-icon-index.mjs /tmp/package site/assets/icons'
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const [pkgDir, outDir] = process.argv.slice(2);

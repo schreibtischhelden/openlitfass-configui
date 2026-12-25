@@ -26,13 +26,13 @@ const REGIONS = {
 setUpMenu();
 
 document.addEventListener('mdp:rendered', (event) => {
-	const region = event.detail && event.detail.region;
+	const region = event.detail?.region;
 	if (Object.hasOwn(REGIONS, region)) REGIONS[region](document.querySelector(region));
 });
 
 // no event can fire between the listener above and this loop: both run in
 // one task
 Object.keys(REGIONS).forEach((region) => {
-	const element = document.querySelector(region + '[data-cfg-rendered]');
+	const element = document.querySelector(`${region}[data-cfg-rendered]`);
 	if (element) REGIONS[region](element);
 });

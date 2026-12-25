@@ -18,7 +18,8 @@ const PRESETS = [
 	{ id: 'gitlab', label: 'GitLab', type: 'gitlab' },
 	{ id: 'forgejo', label: 'Forgejo / Gitea', type: 'forgejo' },
 ];
-const WANTED = /^(?:(?:instance|categories|places|holidays)\.json|(?:sources|inbox)\/[^/]+\.json|site\/[^/]+\.(?:md|html)|site\/custom-script\.js|site\/css\/theme\.css)$/i;
+const WANTED =
+	/^(?:(?:instance|categories|places|holidays)\.json|(?:sources|inbox)\/[^/]+\.json|site\/[^/]+\.(?:md|html)|site\/custom-script\.js|site\/css\/theme\.css)$/i;
 const FOLDERS = ['sources', 'inbox', 'site', 'site/css'];
 const SEGMENT = /^[A-Za-z0-9_.-]+$/;
 const PARALLEL = 6;
@@ -27,10 +28,13 @@ const loading = {};
 
 function loadPlugin(type) {
 	if (!loading[type]) {
-		loading[type] = import('./hosts/' + type + '.js').then((module) => module.host, () => {
-			loading[type] = null;
-			throw new Error('The ' + type + ' support did not load.');
-		});
+		loading[type] = import(`./hosts/${type}.js`).then(
+			(module) => module.host,
+			() => {
+				loading[type] = null;
+				throw new Error(`The ${type} support did not load.`);
+			},
+		);
 	}
 	return loading[type];
 }
@@ -52,17 +56,26 @@ async function request(url, what) {
 	let res;
 	try {
 		res = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer' });
-	} catch (e) {
-		throw new Error(host + ' did not answer, or it does not allow this page to read from it (CORS). Allowing that is up to the operator of the server; until then, load the files as a ZIP.');
+	} catch {
+		throw new Error(
+			host +
+				' did not answer, or it does not allow this page to read from it (CORS). Allowing that is up to the operator of the server; until then, load the files as a ZIP.',
+		);
 	}
 	if (res.ok) return res;
 	if (res.status === 404 || res.status === 401) {
-		throw new Error('Not found on ' + host + ': ' + what + '. Check the address and the branch; private repositories cannot be loaded.');
+		throw new Error(
+			'Not found on ' +
+				host +
+				': ' +
+				what +
+				'. Check the address and the branch; private repositories cannot be loaded.',
+		);
 	}
 	if ((res.status === 403 || res.status === 429) && host === 'api.github.com') {
 		throw new Error('GitHub allows 60 requests per hour without signing in, and they are used up. Try again later.');
 	}
-	throw new Error(host + ' answered ' + res.status + ' for ' + what + '.');
+	throw new Error(`${host} answered ${res.status} for ${what}.`);
 }
 
 const http = {
@@ -70,8 +83,8 @@ const http = {
 		const res = await request(url, what);
 		try {
 			return await res.json();
-		} catch (e) {
-			throw new Error(new URL(url).host + ' did not send JSON for ' + what + '. Is this the right kind of server?');
+		} catch {
+			throw new Error(`${new URL(url).host} did not send JSON for ${what}. Is this the right kind of server?`);
 		}
 	},
 	text: async (url, what) => (await request(url, what)).text(),
@@ -84,19 +97,25 @@ function resolve(presetId, input) {
 	let raw = String(input || '').trim();
 	if (!raw) throw new Error('Enter the address of the repository.');
 	if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(raw)) {
-		if (!chosen || !chosen.server) throw new Error('Enter the full address of the repository, starting with https://.');
-		raw = chosen.server + '/' + raw.replace(/^\/+/, '');
+		if (!chosen?.server) throw new Error('Enter the full address of the repository, starting with https://.');
+		raw = `${chosen.server}/${raw.replace(/^\/+/, '')}`;
 	}
 	let url;
 	try {
 		url = new URL(raw);
-	} catch (e) {
+	} catch {
 		throw new Error('That is not a valid address.');
 	}
 	if (url.protocol !== 'https:') throw new Error('Only https:// addresses can be loaded.');
 	const fixed = presetForHost(url.origin);
 	if (fixed) chosen = fixed;
-	else if (!chosen || chosen.server) throw new Error(url.host + ' is not ' + (chosen ? chosen.label : 'a known host') + '. For another server, choose GitLab or Forgejo / Gitea.');
+	else if (!chosen || chosen.server)
+		throw new Error(
+			url.host +
+				' is not ' +
+				(chosen ? chosen.label : 'a known host') +
+				'. For another server, choose GitLab or Forgejo / Gitea.',
+		);
 	const parts = url.pathname.replace(/\/+$/, '').split('/').filter(Boolean).map(decodeURIComponent);
 	return { preset: chosen, server: url.origin, parts: parts, url: url.origin + url.pathname.replace(/\/+$/, '') };
 }
@@ -129,8 +148,11 @@ async function analyse(presetId, input, branch) {
 	const target = resolve(presetId, input);
 	const plugin = await loadPlugin(target.preset.type);
 	const repo = plugin.parse(target.parts);
-	if (!repo || !repo.project.split('/').every((s) => SEGMENT.test(s))) {
-		throw new Error('That address does not point to a repository. Example: ' + plugin.example.replace('{server}', target.preset.server || 'https://git.example.org'));
+	if (!repo?.project.split('/').every((s) => SEGMENT.test(s))) {
+		throw new Error(
+			'That address does not point to a repository. Example: ' +
+				plugin.example.replace('{server}', target.preset.server || 'https://git.example.org'),
+		);
 	}
 	repo.server = target.server;
 	const rest = repo.rest || [];
@@ -160,7 +182,11 @@ async function load(presetId, input, branch) {
 	repo.folders = FOLDERS;
 	const files = (await plugin.list(repo, http)).filter((f) => WANTED.test(f.path));
 	if (!files.length) {
-		throw new Error('No configuration files in ' + describe(target) + '. The repository (or the folder in the address) has to hold instance.json, sources/, inbox/ or site/.');
+		throw new Error(
+			'No configuration files in ' +
+				describe(target) +
+				'. The repository (or the folder in the address) has to hold instance.json, sources/, inbox/ or site/.',
+		);
 	}
 	const texts = await pool(files, (f) => f.read());
 	return {
@@ -171,11 +197,16 @@ async function load(presetId, input, branch) {
 
 function describe(target) {
 	const repo = target.repo;
-	return new URL(repo.server).host + '/' + repo.project
-		+ ', ' + (repo.ref ? 'branch ' + repo.ref : 'the default branch')
-		+ (repo.dir ? ', folder ' + repo.dir : '');
+	return (
+		new URL(repo.server).host +
+		'/' +
+		repo.project +
+		', ' +
+		(repo.ref ? `branch ${repo.ref}` : 'the default branch') +
+		(repo.dir ? `, folder ${repo.dir}` : '')
+	);
 }
 
 const presets = () => PRESETS.slice();
 
-export { presets, preset, analyse, describe, load };
+export { analyse, describe, load, preset, presets };

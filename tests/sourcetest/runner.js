@@ -19,7 +19,7 @@ let passed = 0;
 function report(ok, name, detail) {
 	if (ok) passed++;
 	else failed++;
-	lines.push((ok ? 'ok   ' : 'FAIL ') + name + (detail ? '\n     ' + detail.split('\n').join('\n     ') : ''));
+	lines.push((ok ? 'ok   ' : 'FAIL ') + name + (detail ? `\n     ${detail.split('\n').join('\n     ')}` : ''));
 }
 
 // one after the other: some share the loaded instance
@@ -28,7 +28,7 @@ for (const t of T.tests) {
 		await t.fn();
 		report(true, t.name);
 	} catch (e) {
-		report(false, t.name, e instanceof T.Failure ? e.message : String(e && e.stack || e));
+		report(false, t.name, e instanceof T.Failure ? e.message : String(e?.stack || e));
 	}
 }
 
@@ -37,12 +37,15 @@ const cases = window.PARITY_CASES;
 const expected = window.PARITY_EXPECTED;
 if (cases && expected) {
 	const byName = {};
-	expected.forEach((r) => { byName[r.name] = r; });
+	expected.forEach((r) => {
+		byName[r.name] = r;
+	});
 	const window_ = { from: Date.UTC(2000, 0, 1), to: Date.UTC(2100, 0, 1) };
 	const mapped = (rows) => rows.map((r) => ({ sourceId: r.event.sourceId, event: ST.coreJSON(r.event) }));
-	const kept = (rows) => rows.filter((r) => !r.dropped).map((r) => ({ sourceId: r.kept.sourceId, event: ST.coreJSON(r.kept) }));
+	const kept = (rows) =>
+		rows.filter((r) => !r.dropped).map((r) => ({ sourceId: r.kept.sourceId, event: ST.coreJSON(r.kept) }));
 	cases.forEach((c) => {
-		const name = 'parity: ' + c.name;
+		const name = `parity: ${c.name}`;
 		const want = byName[c.name];
 		if (!want) {
 			report(false, name, 'no result from the core');
@@ -53,19 +56,22 @@ if (cases && expected) {
 			const cfg = Object.assign({ url: 'https://example.org/' }, c.config);
 			got = ST.run(cfg, c.sample, { tz: c.timezone || undefined, window: window_ });
 		} catch (e) {
-			report(false, name, String(e && e.stack || e));
+			report(false, name, String(e?.stack || e));
 			return;
 		}
 		const problems = [];
 		if (!!want.error !== !!got.error) {
-			problems.push('error: core “' + (want.error || '') + '”, test mode “' + (got.error || '') + '”');
+			problems.push(`error: core “${want.error || ''}”, test mode “${got.error || ''}”`);
 		}
 		if (!want.error && !got.error) {
-			[['events', mapped(got.rows), want.events || []], ['after filters', kept(got.rows), want.filtered || []]].forEach(([what, g, w]) => {
-				if (g.length !== w.length) problems.push(what + ': ' + g.length + ' events, the core has ' + w.length);
+			[
+				['events', mapped(got.rows), want.events || []],
+				['after filters', kept(got.rows), want.filtered || []],
+			].forEach(([what, g, w]) => {
+				if (g.length !== w.length) problems.push(`${what}: ${g.length} events, the core has ${w.length}`);
 				for (let k = 0; k < Math.max(g.length, w.length); k++) {
 					if (T.canonical(g[k]) !== T.canonical(w[k])) {
-						problems.push(what + ' #' + k + ':\n  test mode ' + JSON.stringify(g[k]) + '\n  core      ' + JSON.stringify(w[k]));
+						problems.push(`${what} #${k}:\n  test mode ${JSON.stringify(g[k])}\n  core      ${JSON.stringify(w[k])}`);
 					}
 				}
 			});
@@ -79,7 +85,7 @@ if (cases && expected) {
 }
 
 lines.push('');
-lines.push((failed ? 'FAIL' : 'PASS') + ': ' + passed + ' passed, ' + failed + ' failed');
+lines.push(`${failed ? 'FAIL' : 'PASS'}: ${passed} passed, ${failed} failed`);
 document.getElementById('log').textContent = lines.join('\n');
 document.body.setAttribute('data-result', failed ? 'fail' : 'pass');
 document.title = failed ? 'FAIL' : 'PASS';
