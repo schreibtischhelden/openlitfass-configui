@@ -1,9 +1,9 @@
 package sources
 
 // Field names and JSON types of the core's config structs, for the config
-// UI's check of a loaded instance (site/assets/coreschema.js in
-// openlitfass-configui). scripts/test.sh copies this file, with the package
-// clause rewritten, into two packages of an openlitfass checkout: the types
+// UI's check of a loaded instance (site/assets/schema/core/ in
+// openlitfass-configui). scripts/schema.sh copies this file, with the package
+// clause rewritten, into two packages of a copy of the core: the types
 // to walk are partly unexported.
 //
 // A node is "s" (string), "b" (bool), "i" (integer), "u" (unsigned integer),

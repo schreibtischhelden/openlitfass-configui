@@ -12,7 +12,7 @@
 			"!site/assets/lib",
 			"!site/assets/icons",
 			"!site/assets/img",
-			"!site/assets/coreschema.js"
+			"!site/assets/schema/core"
 		]
 	},
 	"formatter": { "indentStyle": "tab", "lineWidth": 120 },

@@ -38,7 +38,8 @@ site/
     daylists.js        the day lists of holidays.json
     instancecheck.js   the problems of a loaded instance
     corecheck.js       what the core refuses in the files of an instance
-    coreschema.js      the fields of the core and their types (generated)
+    schema/            keys, types and form fields of the instance files, see docs/schema.md
+    texts/             the texts of the forms built from the schema
     openinghours.js    opening_hours as the core reads it
     days.js            dates and day patterns as the core reads them
     repo.js            load from a git repository: presets, plugin loader
@@ -59,18 +60,21 @@ site/
     themepreview.js    its preview of the calendar
     sourcetest.js      test mode of the source page: the core's evaluation in JS
     icons/             Tabler Icons index (outline, no brands), with its licence
+docs/schema.md         the schema: format, how to regenerate
 scripts/
   assemble.sh          renderer + site/ → finished site
   preview.sh           local preview at http://localhost:8001 (Docker)
   build-icon-index.mjs builds site/assets/icons/ from @tabler/icons
   renderer-ref.sh      prints the markdown-pages.js release pinned in package.json
   check.sh             format, lint, types and tests: the check before a commit
+  schema.sh            writes the generated part of the schema from the core
   test.sh              tests of the source test mode (headless Chrome, Go)
 tests/sourcetest/      unit tests, parity cases and the Go harness
 tests/migrations/      instances before and after each migration step
 tests/instance/        parity of the instance.json limits and languages with the core
 tests/fields/          every field of the core has an input in a form
 tests/corecheck/       what the core refuses in a loaded instance: cases and the Go harness
+tests/schema/          the schema: resolving, completeness, parity with the core's structs
 tests/theme/           colours of the theme form; parity with the core's tokens.css
 tests/workspace/       pure parts of the loaded instance, git host listings
 package.json           pins the markdown-pages.js release and the check tools (not an npm package)
@@ -164,9 +168,9 @@ The colours are compared in the same way: a colour token that the core's
 The check of a loaded instance (`site/assets/corecheck.js`) reports what the
 core refuses: fields it does not know, values of the wrong type and values
 its loaders reject. It is held to the core in two ways. The field list in
-`site/assets/coreschema.js` is generated from the core's structs; when they
-change, the tests fail until `tests/sourcetest/out/coreschema.js` is copied
-over it. Every case in `tests/corecheck/cases.json` is an instance that the
+`site/assets/schema/core/` is generated from the core's structs; when they
+change, the tests fail until `scripts/schema.sh ../openlitfass` has written
+it again ([docs/schema.md](docs/schema.md)). Every case in `tests/corecheck/cases.json` is an instance that the
 core's loaders and the check must both accept or both refuse; a new rule in
 the core gets a case there and the rule in `corecheck.js`.
 
