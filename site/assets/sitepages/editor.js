@@ -67,6 +67,8 @@ function pageOf(box) {
 		saveTimer: null,
 		editor: null,
 		bar: el('div', { class: 'cfg-import' }),
+		/* what was just removed, shown with "Undo" */
+		notice: null,
 		nameInput: el('input', {
 			id: 'cfg-page-name',
 			type: 'text',

@@ -6,6 +6,7 @@
 import { parse, toHex } from './colour.js';
 import { downloadBlob, downloadZip } from './downloads.js';
 import { button, el } from './elements.js';
+import { actionButton, focusAction, keepingFocus, noticeNode } from './notice.js';
 import { resultBar } from './resultbar.js';
 import { fileState } from './resulttext.js';
 import * as T from './theme.js';
@@ -213,11 +214,80 @@ function save(form) {
 	if (!form.unsaved) return;
 	form.unsaved = false;
 	try {
+		// a theme.css the instance lacks is added as soon as there is one to add
+		if (!form.bound && WS.active() && !WS.has(T.FILE) && themeCss(form).trim()) form.bound = true;
 		if (form.bound) WS.saveText(T.FILE, themeCss(form));
 		else localStorage.setItem(DRAFT_KEY, JSON.stringify(form.state));
 	} catch (e) {
 		form.status.textContent = `Not saved: ${e.message}`;
 	}
+	if (barState(form) !== form.barState) {
+		renderBar(form);
+		render(form);
+	}
+}
+
+/* what the bar depends on */
+const barState = (form) => `${form.bound} ${WS.canDiscard(T.FILE)}`;
+
+/* shows what happened with "Undo" and moves the focus there */
+function announce(form, notice) {
+	form.notice = notice;
+	form.status.textContent = notice.text;
+	renderBar(form);
+	focusAction(form.bar, 'undo');
+}
+
+/* shows theme.css as the instance has it now, or nothing */
+function show(form, bound) {
+	clearTimeout(form.saveTimer);
+	form.unsaved = false;
+	form.bound = bound;
+	if (bound) take(form, WS.text(T.FILE));
+	else {
+		form.state = { rest: '', values: noValues() };
+		fill(form);
+	}
+	render(form);
+}
+
+function removeTheme(form) {
+	clearTimeout(form.saveTimer);
+	const undo = WS.removeWithUndo([T.FILE]);
+	show(form, false);
+	announce(form, {
+		text: `Removed ${T.FILE} from the instance.`,
+		undo: () => {
+			if (undo().length) {
+				form.status.textContent = `${T.FILE} exists again in the instance; nothing was undone.`;
+				return;
+			}
+			form.notice = null;
+			show(form, true);
+			form.status.textContent = `${T.FILE} is back in the instance.`;
+			renderBar(form);
+			focusAction(form.bar, 'remove');
+		},
+	});
+}
+
+function discardTheme(form) {
+	save(form);
+	const discarded = WS.discard(T.FILE);
+	if (!discarded) return;
+	show(form, true);
+	announce(form, {
+		text: `Discarded the changes to ${T.FILE}.`,
+		untilEdit: true,
+		undo: () => {
+			discarded.undo();
+			form.notice = null;
+			show(form, true);
+			form.status.textContent = `The changes to ${T.FILE} are back.`;
+			renderBar(form);
+			focusAction(form.bar, 'discard');
+		},
+	});
 }
 
 /* what the page starts with: the theme of the loaded instance or the draft */
@@ -235,9 +305,34 @@ function load(form) {
 }
 
 /* the line above the form: which theme.css the page edits */
-function renderBar(bar, form) {
+function renderBar(form) {
+	const { bar } = form;
+	form.barState = barState(form);
+	keepingFocus(bar, () => fillBar(form));
+}
+
+/* theme.css of the loaded instance and what can be done with it */
+function instanceNodes(form) {
+	const name = `“${WS.instanceName()}”`;
+	if (!form.bound) return [`The instance ${name} has no ${T.FILE} yet; it is added once you set a colour. `];
+	const nodes = [
+		`Editing ${T.FILE} of the instance ${name}; changes are kept in this browser. `,
+		actionButton('remove', 'Remove theme.css from the instance', () => removeTheme(form), 'cfg-link cfg-danger'),
+	];
+	if (WS.canDiscard(T.FILE)) {
+		nodes.push(
+			' ',
+			actionButton('discard', 'Discard changes', () => discardTheme(form)),
+		);
+	}
+	return nodes;
+}
+
+function fillBar(form) {
+	const { bar } = form;
 	bar.textContent = '';
 	bar.classList.add('cfg-import');
+	if (form.notice) bar.append(noticeNode(form.notice));
 	if (!WS.active()) {
 		bar.append(
 			...fileButtons(form),
@@ -247,21 +342,8 @@ function renderBar(bar, form) {
 		);
 		return;
 	}
-	const name = `“${WS.instanceName()}”`;
-	if (form.bound) {
-		bar.append(`Editing ${T.FILE} of the loaded instance ${name}; changes are saved there. `);
-	} else {
-		bar.append(
-			`The loaded instance ${name} has no ${T.FILE} yet. `,
-			button('Add this one', () => {
-				form.bound = true;
-				WS.saveText(T.FILE, themeCss(form));
-				form.status.textContent = `Added ${T.FILE} to the loaded instance.`;
-				renderBar(bar, form);
-			}),
-		);
-	}
 	bar.append(
+		...instanceNodes(form),
 		' ',
 		...fileButtons(form),
 		' ',
@@ -374,10 +456,18 @@ function newForm(table) {
 		status: null,
 		fileInput: null,
 		changed: null,
+		/* the line above the form and what it last showed */
+		bar: null,
+		barState: '',
+		notice: null,
 	};
 	let frame = 0;
 	form.changed = () => {
 		form.unsaved = true;
+		if (form.notice?.untilEdit) {
+			form.notice = null;
+			renderBar(form);
+		}
 		clearTimeout(form.saveTimer);
 		form.saveTimer = setTimeout(() => save(form), 250);
 		cancelAnimationFrame(frame);
@@ -407,13 +497,14 @@ function setUp(box) {
 	const main = box.closest('main');
 	const bar = main.querySelector('[data-cfg-theme-bar]');
 	const form = newForm(main.querySelector('[data-cfg-theme-contrast]'));
+	form.bar = bar;
 	const fields = roleFields(form);
 	box.append(previewColumn(form), fields);
 	attachBar(main.querySelector('[data-cfg-theme-output]'), form);
 	window.addEventListener('pagehide', () => save(form));
 	load(form);
 	render(form);
-	renderBar(bar, form);
+	renderBar(form);
 }
 
 /* sets up the theme form, if the rendered page has its box */

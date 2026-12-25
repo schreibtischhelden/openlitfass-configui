@@ -12,8 +12,9 @@ const NOTHING =
 const NOTHING_YET =
 	'Fields and values are checked once the instance is updated. The categories and places used by the sources and inbox events all exist.';
 
-function problems(ws) {
-	return WS.check({ presets: ws.corePresets }).concat(
+/* what openLitfass would refuse in the loaded instance */
+function instanceProblems(presets) {
+	return WS.check({ presets: presets }).concat(
 		pagesCheck().map((p) => ({ path: WS.htmlPath(p.path), type: 'html', detail: pageCheckText(p) })),
 	);
 }
@@ -33,7 +34,7 @@ function entry(problem, files) {
 
 /* outdated: the instance waits for an update */
 function problemNodes(ws, outdated) {
-	const list = problems(ws);
+	const list = instanceProblems(ws.corePresets);
 	if (!list.length) return [el('p', { class: 'cfg-ok', text: outdated ? NOTHING_YET : NOTHING })];
 	const files = WS.files();
 	return [
@@ -48,4 +49,4 @@ function problemNodes(ws, outdated) {
 	];
 }
 
-export { problemNodes };
+export { instanceProblems, problemNodes };

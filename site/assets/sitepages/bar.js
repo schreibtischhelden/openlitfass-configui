@@ -2,6 +2,7 @@
    of the loaded instance being edited and what can be done with it. */
 import { downloadZip } from '../downloads.js';
 import { button, el } from '../elements.js';
+import { actionButton, focusAction, noticeNode } from '../notice.js';
 import * as WS from '../workspace.js';
 import { pageCheckText, pagesCheck, savePage } from './check.js';
 import {
@@ -38,14 +39,30 @@ function addToInstance(pg) {
 }
 
 function removeFromInstance(pg) {
-	const files = [pg.bound, WS.htmlPath(pg.bound)].filter((p) => WS.has(p));
-	if (!window.confirm(`Remove ${files.join(' and ')} from the loaded instance? The text stays in the editor.`)) return;
+	const path = pg.bound;
+	const files = [path, WS.htmlPath(path)].filter((p) => WS.has(p));
 	cancelSave(pg);
-	files.forEach((p) => WS.remove(p));
-	pg.status.textContent = `Removed ${files.join(' and ')} from the loaded instance.`;
+	const undo = WS.removeWithUndo(files);
 	bind(pg, null);
 	writeDraft(pg);
+	pg.notice = {
+		text: `Removed ${files.join(' and ')} from the instance.`,
+		undo: () => {
+			if (undo().length) {
+				pg.status.textContent = 'A page of this name exists again in the instance; it was not replaced.';
+				return;
+			}
+			pg.notice = null;
+			dropDraft();
+			open(pg, path);
+			pg.status.textContent = `${files.join(' and ')} are back in the instance.`;
+			renderBar(pg);
+			focusAction(pg.bar, 'remove');
+		},
+	};
+	pg.status.textContent = pg.notice.text;
 	renderBar(pg);
+	focusAction(pg.bar, 'undo');
 }
 
 /* writes the HTML of the pages anew that differed from their Markdown
@@ -122,6 +139,7 @@ const startOverButton = (pg) => button('Start over', () => startOver(pg));
 
 function renderBar(pg) {
 	pg.bar.textContent = '';
+	if (pg.notice) pg.bar.append(noticeNode(pg.notice));
 	if (!WS.active()) {
 		withoutInstance(pg);
 		pg.bar.append(' ', startOverButton(pg));
@@ -133,7 +151,12 @@ function renderBar(pg) {
 	if (pg.bound) {
 		pg.bar.append(
 			el('span', { class: 'cfg-bar-note', text: ' Changes are saved to the loaded instance. ' }),
-			button('Remove from the instance', () => removeFromInstance(pg), 'cfg-link cfg-danger'),
+			actionButton(
+				'remove',
+				`Remove ${pg.bound.slice(WS.PAGES_DIR.length)} from the instance`,
+				() => removeFromInstance(pg),
+				'cfg-link cfg-danger',
+			),
 		);
 	} else {
 		pg.bar.append(

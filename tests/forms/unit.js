@@ -142,7 +142,7 @@ test('pagefile: a page of a folder starts with the requested file, else the one 
 test('pagefile: a page of one file opens it unless the user started over', () => {
 	const spec = { file: 'places.json' };
 	eq(startFile(spec, { active: true, requested: null, stored: null, has: () => true }), 'places.json');
-	eq(startFile(spec, { active: true, requested: null, stored: '', has: () => true }), null);
+	eq(startFile(spec, { active: true, requested: null, stored: '', has: () => true }), 'places.json');
 	eq(startFile(spec, { active: true, requested: null, stored: null, has: () => false }), null);
 });
 

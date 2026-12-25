@@ -58,20 +58,22 @@ function unknownFieldProblems(kind, obj) {
 /**
  * The file of the loaded instance a page opens when it starts, null for
  * none. A page of a folder opens the requested file or, without a request,
- * the one it edited last. A page of a single file opens it, unless the user
- * chose "Start over" there (stored '').
+ * the one it edited last; a request for a new one opens none. A page of a
+ * single file opens it.
  *
  * @param {{ folder?: string, file?: any }} spec
- * @param {{ active: boolean, requested: string | null, stored: string | null, has: (path: string) => boolean }} now
+ * @param {{ active: boolean, requested: string | null, stored: string | null, fresh?: boolean,
+ *   has: (path: string) => boolean }} now
  * @returns {string | null}
  */
 function startFile(spec, now) {
 	if (!now.active) return null;
 	if (spec.folder) {
+		if (now.fresh) return null;
 		const wanted = [now.requested, now.requested === null ? now.stored : null];
 		return wanted.find((p) => p && p.indexOf(spec.folder) === 0 && now.has(p)) || null;
 	}
-	return now.has(spec.file) && now.stored !== '' ? spec.file : null;
+	return now.has(spec.file) ? spec.file : null;
 }
 
 /* what is wrong with the name of a file in a folder of the instance,

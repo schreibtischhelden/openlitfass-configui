@@ -28,7 +28,7 @@ function statusText(problems, notes, untouched) {
  *   loaded and the changes are saved to it
  */
 function fileState(now) {
-	if (now.saved) return 'changes saved to the loaded instance';
+	if (now.saved) return 'changes kept in this browser';
 	return now.instance ? 'not in the loaded instance' : 'changes kept in this browser';
 }
 

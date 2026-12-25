@@ -61,7 +61,10 @@ site/
     listitems.js       the entries of a list editor (no DOM)
     pageshell.js       sets up a page that edits one file, from its spec
     pagestate.js       … the file it is bound to and the object of the forms
-    pagebar.js         … the bar that chooses the file of the loaded instance
+    pagebar.js         … the bar above the form: remove, discard, import
+    notice.js          what was removed or discarded, with "Undo"
+    menu/              the loaded files as a tree in the menu, its data without DOM
+    originals.js       what changed files were when they were loaded (no DOM)
     pageoutput.js      … the result of such a file: download, copy, import
     resultbar.js       … the bar at the bottom of the form pages: status, problems, preview
     resulttext.js      … the words of that bar; no DOM
@@ -114,6 +117,7 @@ tests/form/            the form builder: every control, checks, sections, condit
 tests/forms/           unit tests of what all forms share: field values, list entries, the file of a page
 tests/kinds/           unit tests of the kinds of files: rules and values of each form
 tests/pages/           unit tests of the Pages, Legal and start page logic
+tests/tree/            unit tests of the menu tree and the loaded state of files
 tests/corecheck/       what the core refuses in a loaded instance: cases and the Go harness
 tests/schema/          the schema: resolving, completeness, loading and saving, parity with the core's structs
 tests/docs/            the field reference of docs.openlitfass.org against the schema

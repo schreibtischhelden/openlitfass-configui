@@ -2,9 +2,11 @@
    the forms give, the file of the loaded instance it is bound to, the
    output below the forms. `shell` is made by assets/pageshell.js. */
 import { keepBinding, keepDraft } from './drafts.js';
-import { field } from './formfields.js';
-import { extraKeys, fileText, unknownFieldProblems, withExtras } from './pagefile.js';
+import { field, getValue } from './formfields.js';
+import { fileHref } from './menu/treemodel.js';
+import { extraKeys, fileNameProblems, fileText, unknownFieldProblems, withExtras } from './pagefile.js';
 import { fileState } from './resulttext.js';
+import { fileStem } from './strings.js';
 import * as WS from './workspace.js';
 
 /* the object of the file as the forms give it */
@@ -36,6 +38,16 @@ function load(shell, obj) {
 function bind(shell, path) {
 	shell.ctx.bound = path;
 	keepBinding(shell.page, path);
+	if (WS.active() && shell.spec.folder) showAddress(shell.page, path);
+	document.dispatchEvent(new CustomEvent('cfg:bound'));
+}
+
+/* the address names the file the form holds, so that a reload or a shared
+   link shows the same one */
+function showAddress(page, path) {
+	const lang = new URLSearchParams(window.location.search).get('lang');
+	const href = fileHref(page, path || '') + (lang ? `&lang=${encodeURIComponent(lang)}` : '');
+	window.history.replaceState(window.history.state, '', href);
 }
 
 /* empties the forms for a file that is not in the loaded instance */
@@ -44,6 +56,7 @@ function newFile(shell) {
 	load(shell, {});
 	if (shell.spec.cleared) shell.spec.cleared(shell.ctx);
 	shell.ctx.touched = false;
+	shell.ctx.commit = false;
 	shell.ctx.refresh();
 }
 
@@ -57,20 +70,33 @@ function openFromInstance(shell, path) {
 	load(shell, obj);
 	if (shell.spec.imported) shell.spec.imported(shell.ctx, path.split('/').pop());
 	shell.ctx.touched = false;
+	shell.ctx.commit = false;
 	shell.ctx.refresh();
 	return true;
 }
 
-function addToInstance(shell) {
-	const obj = current(shell);
+/* whether the file of the forms is one to add to the instance: the user has
+   changed something and, in a folder, has given it a file name */
+function joins(shell) {
+	const { ctx, main, spec } = shell;
+	if (!ctx.touched || !WS.active()) return false;
+	return !spec.folder || (ctx.commit && !fileNameProblems(fileStem(getValue(main, 'file_name'))).length);
+}
+
+const taken = (path) =>
+	`“${path}” already exists in the loaded instance. Choose another file name; until then the changes are not saved there.`;
+
+/* returns the problem if the file cannot be added, else '' */
+function addToInstance(shell, obj) {
+	if (!joins(shell)) return '';
 	const path = filePath(shell, obj);
-	if (WS.has(path) && !window.confirm(`${path} already exists in the loaded instance. Replace it?`)) return;
+	if (WS.has(path)) {
+		return shell.spec.folder ? taken(path) : `${path} in the loaded instance is not valid JSON; it is not replaced.`;
+	}
 	bind(shell, path);
-	shell.ctx.touched = true;
 	WS.save(path, obj);
-	shell.status.textContent = `Added ${path} to the loaded instance.`;
-	shell.ctx.refresh();
-	shell.renderBar();
+	shell.status.textContent = `Added ${path} to the instance.`;
+	return '';
 }
 
 /* saves the changes to the bound file of the loaded instance, under its
@@ -78,14 +104,10 @@ function addToInstance(shell) {
    taken, else '' */
 function saveToInstance(shell, obj) {
 	const ctx = shell.ctx;
-	if (!ctx.bound || !ctx.touched) return '';
+	if (!ctx.bound) return addToInstance(shell, obj);
+	if (!ctx.touched) return '';
 	const target = filePath(shell, obj);
-	if (target !== ctx.bound && WS.has(target))
-		return (
-			'“' +
-			target +
-			'” already exists in the loaded instance. Choose another file name; until then the changes are not saved there.'
-		);
+	if (target !== ctx.bound && WS.has(target)) return taken(target);
 	if (target !== ctx.bound) {
 		WS.move(ctx.bound, target);
 		bind(shell, target);
@@ -125,4 +147,4 @@ function refresh(shell) {
 	});
 }
 
-export { addToInstance, bind, current, fileName, load, newFile, openFromInstance, refresh };
+export { bind, current, fileName, load, newFile, openFromInstance, refresh };
