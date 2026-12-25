@@ -94,8 +94,9 @@ jobs:
           sparse-checkout: assets
           persist-credentials: false
 
-      # The modules, the style sheet and the Markdown files go to a directory
-      # named after their content, so that a browser never mixes two versions.
+      # The renderer, the modules, the style sheet and the Markdown files go
+      # to a directory named after their content, so that a browser never
+      # mixes two versions.
       - name: Stamp the site
         run: scripts/stamp.sh "$RUNNER_TEMP/site" .published
 

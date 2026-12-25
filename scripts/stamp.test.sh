@@ -45,6 +45,7 @@ assemble() {
 assemble "$tmp/a"
 STAMP_TODAY=2026-01-01 scripts/stamp.sh "$tmp/a" >/dev/null
 a=$(cut -d' ' -f1 "$tmp/a/assets/modules.txt")
+grep -vE "(src|href)=\"assets/m-$a/" "$tmp/a/index.html" > "$tmp/a/unstamped.txt"
 check 'the first version is listed with its day' grep -qx "$a 2026-01-01" "$tmp/a/assets/modules.txt"
 check 'index.html loads the entry module from the stamp' grep -q "<script type=\"module\" src=\"assets/m-$a/main.js\">" "$tmp/a/index.html"
 check 'index.html loads setup.js from the stamp' grep -q "<script src=\"assets/m-$a/setup.js\">" "$tmp/a/index.html"
@@ -53,7 +54,13 @@ check 'index.html preloads no unstamped module' refuses grep -qE 'rel="modulepre
 check 'the Markdown pages are in the stamp' test -f "$tmp/a/assets/m-$a/content/pages/instance.md"
 check 'the home page, the menu and the header are in the stamp' test -f "$tmp/a/assets/m-$a/content/README.md" -a -f "$tmp/a/assets/m-$a/content/menu.json" -a -f "$tmp/a/assets/m-$a/content/header.md"
 check 'no unstamped copy is left' refuses test -e "$tmp/a/assets/main.js" -o -e "$tmp/a/assets/setup.js" -o -e "$tmp/a/assets/configui.css" -o -e "$tmp/a/pages" -o -e "$tmp/a/README.md"
-check 'the libraries keep their addresses' test -d "$tmp/a/assets/lib"
+check 'index.html loads the renderer from the stamp' grep -q "<script src=\"assets/m-$a/markdown-pages.js\">" "$tmp/a/index.html"
+check 'index.html loads the editor of the renderer from the stamp' grep -q "<script src=\"assets/m-$a/$editor.js\">" "$tmp/a/index.html"
+check 'the libraries of the renderer are next to it in the stamp' test -f "$tmp/a/assets/m-$a/$editor.css"
+check 'index.html loads no unstamped script or style sheet' refuses grep -qE '(src|href)="[^"]*\.(js|css)"' "$tmp/a/unstamped.txt"
+check 'the libraries of the modules are in the stamp, with their licence' test -f "$tmp/a/assets/m-$a/lib/jszip-3.10.1.min.js" -a -f "$tmp/a/assets/m-$a/lib/LICENSE-jszip.txt"
+check 'the renderer and the libraries have no unstamped copy' refuses test -e "$tmp/a/markdown-pages.js" -o -e "$tmp/a/assets/vendor" -o -e "$tmp/a/assets/lib"
+check 'icons and images keep their addresses' test -d "$tmp/a/assets/icons" -a -d "$tmp/a/assets/img"
 
 # the same files again: the same stamp
 assemble "$tmp/same"
