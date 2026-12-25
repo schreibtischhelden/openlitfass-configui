@@ -21,7 +21,11 @@ function eventCard(cls, time, badge, category, title, place, star) {
 	return el('div', { class: 'olp-card ' + cls }, [
 		span('olp-time', time),
 		el('div', { class: 'olp-body' }, [
-			el('div', { class: 'olp-badges' }, (badge ? [span('olp-badge olp-badge-' + badge[0], badge[1])] : []).concat([span('olp-category', category)])),
+			el(
+				'div',
+				{ class: 'olp-badges' },
+				(badge ? [span('olp-badge olp-badge-' + badge[0], badge[1])] : []).concat([span('olp-category', category)]),
+			),
 			el('div', { class: 'olp-title', text: title }),
 			el('div', { class: 'olp-meta', text: place }),
 		]),
@@ -32,38 +36,54 @@ function eventCard(cls, time, badge, category, title, place, star) {
 /* A picture, not a working interface: one image for assistive technology,
    nothing in it takes the focus. The table below has its content. */
 function preview(mode) {
-	return el('div', { class: 'cfg-theme-preview', role: 'img', 'aria-label': 'Preview of the calendar in ' + MODE_NAME[mode] + '; the contrast table lists its colours.' }, [
-		el('div', { class: 'olp-header' }, [
-			el('div', { class: 'olp-name' }, [span('', 'Calendar'), span('olp-hover', '☰')]),
-			el('div', { class: 'olp-search' }, [span('', 'Search events'), span('olp-clear', '×')]),
-		]),
-		el('div', { class: 'olp-page' }, [
-			el('div', { class: 'olp-chips' }, [
-				span('olp-chip olp-chip-on', '✓ Music'),
-				span('olp-chip olp-chip-included', 'Concert'),
-				span('olp-chip', 'Theatre'),
-				span('olp-count', '2'),
+	return el(
+		'div',
+		{
+			class: 'cfg-theme-preview',
+			role: 'img',
+			'aria-label': 'Preview of the calendar in ' + MODE_NAME[mode] + '; the contrast table lists its colours.',
+		},
+		[
+			el('div', { class: 'olp-header' }, [
+				el('div', { class: 'olp-name' }, [span('', 'Calendar'), span('olp-hover', '☰')]),
+				el('div', { class: 'olp-search' }, [span('', 'Search events'), span('olp-clear', '×')]),
 			]),
-			el('div', { class: 'olp-day', text: 'Saturday, 9 May' }),
-			eventCard('olp-ended', '11:00', ['ended', 'Ended'], 'Family', 'Puppet matinee', 'Library · free', true),
-			eventCard('', '19:30', null, 'Concert', 'An evening of chamber music', 'Town hall · €12', true),
-			eventCard('olp-running', '18:00', ['success', 'Running'], 'Market', 'Night market', 'Old square · free', false),
-			eventCard('', '20:00', ['danger', 'Sold out'], 'Theatre', 'The open window', 'Small stage · €18', false),
-			eventCard('olp-cancelled', '21:00', ['danger', 'Cancelled'], 'Film', 'Open-air cinema', 'City park · €8', false),
-			el('div', { class: 'olp-notice', text: 'This event has been cancelled.' }),
-			el('div', { class: 'olp-buttons' }, [
-				span('olp-button olp-button-main', 'Save event'),
-				span('olp-button olp-focus', 'Share'),
-				span('olp-link', 'Event page'),
-				span('olp-button olp-disabled', 'Previous'),
+			el('div', { class: 'olp-page' }, [
+				el('div', { class: 'olp-chips' }, [
+					span('olp-chip olp-chip-on', '✓ Music'),
+					span('olp-chip olp-chip-included', 'Concert'),
+					span('olp-chip', 'Theatre'),
+					span('olp-count', '2'),
+				]),
+				el('div', { class: 'olp-day', text: 'Saturday, 9 May' }),
+				eventCard('olp-ended', '11:00', ['ended', 'Ended'], 'Family', 'Puppet matinee', 'Library · free', true),
+				eventCard('', '19:30', null, 'Concert', 'An evening of chamber music', 'Town hall · €12', true),
+				eventCard('olp-running', '18:00', ['success', 'Running'], 'Market', 'Night market', 'Old square · free', false),
+				eventCard('', '20:00', ['danger', 'Sold out'], 'Theatre', 'The open window', 'Small stage · €18', false),
+				eventCard(
+					'olp-cancelled',
+					'21:00',
+					['danger', 'Cancelled'],
+					'Film',
+					'Open-air cinema',
+					'City park · €8',
+					false,
+				),
+				el('div', { class: 'olp-notice', text: 'This event has been cancelled.' }),
+				el('div', { class: 'olp-buttons' }, [
+					span('olp-button olp-button-main', 'Save event'),
+					span('olp-button olp-focus', 'Share'),
+					span('olp-link', 'Event page'),
+					span('olp-button olp-disabled', 'Previous'),
+				]),
+				el('div', { class: 'olp-extras' }, [
+					span('olp-pin', ''),
+					span('olp-popup', 'Shadow'),
+					span('olp-backdrop', span('olp-popup olp-popup-strong', 'Dialog')),
+				]),
 			]),
-			el('div', { class: 'olp-extras' }, [
-				span('olp-pin', ''),
-				span('olp-popup', 'Shadow'),
-				span('olp-backdrop', span('olp-popup olp-popup-strong', 'Dialog')),
-			]),
-		]),
-	]);
+		],
+	);
 }
 
 /* ---------- the page ---------- */
@@ -88,13 +108,24 @@ function setUp(box) {
 		const id = 'cfg-theme-' + mode + role.token;
 		const what = role.label + ', ' + MODE_NAME[mode];
 		const picker = el('input', { type: 'color', class: 'cfg-colour', 'aria-label': 'Pick: ' + what });
-		const text = el('input', { type: 'text', id: id, 'aria-label': what, 'aria-describedby': id + '-note', autocomplete: 'off', spellcheck: 'false' });
-		const reset = button('×', () => {
-			delete state.values[mode][role.token];
-			text.value = '';
-			text.focus();
-			changed();
-		}, 'cfg-link cfg-theme-reset');
+		const text = el('input', {
+			type: 'text',
+			id: id,
+			'aria-label': what,
+			'aria-describedby': id + '-note',
+			autocomplete: 'off',
+			spellcheck: 'false',
+		});
+		const reset = button(
+			'×',
+			() => {
+				delete state.values[mode][role.token];
+				text.value = '';
+				text.focus();
+				changed();
+			},
+			'cfg-link cfg-theme-reset',
+		);
 		reset.setAttribute('aria-label', 'Back to the default: ' + what);
 		reset.title = 'Back to the default';
 		const note = el('div', { class: 'cfg-theme-note', id: id + '-note' });
@@ -122,25 +153,49 @@ function setUp(box) {
 		]);
 	}
 
-	const fields = el('div', { class: 'cfg-theme-fields' }, T.ROLES.map((group, i) => el('section', { 'aria-labelledby': 'cfg-theme-group-' + i }, [
-		el('h3', { id: 'cfg-theme-group-' + i, text: group.group }),
-	].concat(group.items.map((role) => el('div', { class: 'cfg-theme-row', role: 'group', 'aria-label': role.label }, [
-		el('div', { class: 'cfg-theme-label' }, [el('strong', { text: role.label })].concat(role.hint ? [el('small', { class: 'cfg-hint', text: role.hint })] : [])),
-		control(role, 'light'),
-		control(role, 'dark'),
-	]))))));
+	const fields = el(
+		'div',
+		{ class: 'cfg-theme-fields' },
+		T.ROLES.map((group, i) =>
+			el(
+				'section',
+				{ 'aria-labelledby': 'cfg-theme-group-' + i },
+				[el('h3', { id: 'cfg-theme-group-' + i, text: group.group })].concat(
+					group.items.map((role) =>
+						el('div', { class: 'cfg-theme-row', role: 'group', 'aria-label': role.label }, [
+							el(
+								'div',
+								{ class: 'cfg-theme-label' },
+								[el('strong', { text: role.label })].concat(
+									role.hint ? [el('small', { class: 'cfg-hint', text: role.hint })] : [],
+								),
+							),
+							control(role, 'light'),
+							control(role, 'dark'),
+						]),
+					),
+				),
+			),
+		),
+	);
 
 	const previews = { light: preview('light'), dark: preview('dark') };
 	const summary = el('p', { class: 'cfg-theme-summary', role: 'status' });
 	box.append(
 		el('div', { class: 'cfg-theme-side' }, [
 			summary,
-			el('div', { class: 'cfg-theme-previews' }, T.MODES.map((mode) => el('div', {}, [
-				el('div', { class: 'cfg-theme-mode-title', 'aria-hidden': 'true', text: MODE_LABEL[mode] }),
-				previews[mode],
-			]))),
+			el(
+				'div',
+				{ class: 'cfg-theme-previews' },
+				T.MODES.map((mode) =>
+					el('div', {}, [
+						el('div', { class: 'cfg-theme-mode-title', 'aria-hidden': 'true', text: MODE_LABEL[mode] }),
+						previews[mode],
+					]),
+				),
+			),
 		]),
-		fields
+		fields,
 	);
 
 	/* fills the text fields from the state (after loading or a reset) */
@@ -155,7 +210,12 @@ function setUp(box) {
 
 	const code = el('code');
 	const status = el('span', { class: 'cfg-status', role: 'status' });
-	const fileInput = el('input', { type: 'file', accept: '.css,text/css', hidden: '', 'aria-label': 'Import a theme.css' });
+	const fileInput = el('input', {
+		type: 'file',
+		accept: '.css,text/css',
+		hidden: '',
+		'aria-label': 'Import a theme.css',
+	});
 	fileInput.addEventListener('change', () => {
 		const file = fileInput.files[0];
 		fileInput.value = '';
@@ -173,20 +233,34 @@ function setUp(box) {
 		el('p', { class: 'cfg-file' }, ['File: ', el('code', { text: T.FILE })]),
 		el('pre', {}, [code]),
 		el('div', { class: 'cfg-actions' }, [
-			button('Download', () => {
-				downloadBlob(new Blob([css()], { type: 'text/css;charset=utf-8' }), 'theme.css');
-				status.textContent = 'Downloaded theme.css; put it into site/css/.';
-			}, 'cfg-button cfg-primary'),
+			button(
+				'Download',
+				() => {
+					downloadBlob(new Blob([css()], { type: 'text/css;charset=utf-8' }), 'theme.css');
+					status.textContent = 'Downloaded theme.css; put it into site/css/.';
+				},
+				'cfg-button cfg-primary',
+			),
 			button('Copy', () => {
-				const failed = () => { status.textContent = 'Copying failed; select the text and copy it by hand.'; };
+				const failed = () => {
+					status.textContent = 'Copying failed; select the text and copy it by hand.';
+				};
 				if (!navigator.clipboard) failed();
-				else navigator.clipboard.writeText(css()).then(() => { status.textContent = 'Copied to the clipboard.'; }, failed);
+				else
+					navigator.clipboard.writeText(css()).then(() => {
+						status.textContent = 'Copied to the clipboard.';
+					}, failed);
 			}),
 			importButton(),
 			button('Start over', () => {
-				if (!window.confirm(bound
-					? 'Remove all colours set here from ' + T.FILE + ' of the loaded instance? The rest of the file stays.'
-					: 'Clear all colours of this page' + (state.rest.trim() ? ' and the imported theme.css' : '') + '?')) return;
+				if (
+					!window.confirm(
+						bound
+							? 'Remove all colours set here from ' + T.FILE + ' of the loaded instance? The rest of the file stays.'
+							: 'Clear all colours of this page' + (state.rest.trim() ? ' and the imported theme.css' : '') + '?',
+					)
+				)
+					return;
 				state = { rest: bound ? state.rest : '', values: { light: {}, dark: {} } };
 				fill();
 				status.textContent = 'All colours are back to the default.';
@@ -194,7 +268,7 @@ function setUp(box) {
 			}),
 			status,
 			fileInput,
-		])
+		]),
 	);
 
 	/* ----- saving ----- */
@@ -221,22 +295,37 @@ function setUp(box) {
 		bar.textContent = '';
 		bar.classList.add('cfg-import');
 		if (!WS.active()) {
-			bar.append(importButton(), ' or start with the core’s default colours. Your input is kept in this browser. To edit the theme of your instance, ',
-				el('a', { href: '.', text: 'load it on the start page' }), '.');
+			bar.append(
+				importButton(),
+				' or start with the core’s default colours. Your input is kept in this browser. To edit the theme of your instance, ',
+				el('a', { href: '.', text: 'load it on the start page' }),
+				'.',
+			);
 			return;
 		}
 		const name = '“' + WS.instanceName() + '”';
 		if (bound) {
 			bar.append('Editing ' + T.FILE + ' of the loaded instance ' + name + '; changes are saved there. ');
 		} else {
-			bar.append('The loaded instance ' + name + ' has no ' + T.FILE + ' yet. ', button('Add this one', () => {
-				bound = true;
-				WS.saveText(T.FILE, css());
-				status.textContent = 'Added ' + T.FILE + ' to the loaded instance.';
-				renderBar();
-			}));
+			bar.append(
+				'The loaded instance ' + name + ' has no ' + T.FILE + ' yet. ',
+				button('Add this one', () => {
+					bound = true;
+					WS.saveText(T.FILE, css());
+					status.textContent = 'Added ' + T.FILE + ' to the loaded instance.';
+					renderBar();
+				}),
+			);
 		}
-		bar.append(' ', button('Download all (ZIP)', () => { save(); downloadZip(status); }), ' ', el('a', { href: '.', text: 'Overview' }));
+		bar.append(
+			' ',
+			button('Download all (ZIP)', () => {
+				save();
+				downloadZip(status);
+			}),
+			' ',
+			el('a', { href: '.', text: 'Overview' }),
+		);
 	}
 
 	/* ----- showing the state ----- */
@@ -252,11 +341,22 @@ function setUp(box) {
 			// at the text's field; at the ground's only if it was chosen
 			const isText = pair.fg === token;
 			if (result.ok || !(isText || (chosen && T.groundTokens(pair.on).indexOf(token) >= 0))) return;
-			notes.push(ratioText(result.ratio) + ' ' + (isText ? 'on “' + T.labelOf(pair.on) + '”' : 'under “' + T.labelOf(pair.fg) + '”')
-				+ ', needs ' + pair.min + ':1' + (before[i][c.mode].ratio === result.ratio ? ' (as in the default)' : ''));
+			notes.push(
+				ratioText(result.ratio) +
+					' ' +
+					(isText ? 'on “' + T.labelOf(pair.on) + '”' : 'under “' + T.labelOf(pair.fg) + '”') +
+					', needs ' +
+					pair.min +
+					':1' +
+					(before[i][c.mode].ratio === result.ratio ? ' (as in the default)' : ''),
+			);
 		});
 		if (token === '--color-accent-500') {
-			close.filter((hit) => hit.mode === c.mode).forEach((hit) => notes.push('Close to the state colour “' + T.labelOf(hit.state) + '”: the two are easily confused.'));
+			close
+				.filter((hit) => hit.mode === c.mode)
+				.forEach((hit) =>
+					notes.push('Close to the state colour “' + T.labelOf(hit.state) + '”: the two are easily confused.'),
+				);
 		}
 		return notes;
 	}
@@ -268,21 +368,40 @@ function setUp(box) {
 		sample.setAttribute('aria-hidden', 'true');
 		sample.style.color = T.toHex(r.fg, true);
 		sample.style.background = T.toHex(r.bg);
-		return el('td', { class: r.ok ? '' : 'cfg-theme-fail' }, [sample, ' ' + ratioText(r.ratio) + (r.ok ? '' : ' too low')]);
+		return el('td', { class: r.ok ? '' : 'cfg-theme-fail' }, [
+			sample,
+			' ' + ratioText(r.ratio) + (r.ok ? '' : ' too low'),
+		]);
 	}
 
 	function renderTable(pairs) {
 		table.textContent = '';
-		table.appendChild(el('div', { class: 'cfg-list' }, [el('table', {}, [
-			el('thead', {}, [el('tr', {}, ['Colour', 'On', 'Needs', 'Light', 'Dark'].map((t) => el('th', { scope: 'col', text: t })))]),
-			el('tbody', {}, pairs.map((pair) => el('tr', {}, [
-				el('td', { text: T.labelOf(pair.fg) }),
-				el('td', { text: T.labelOf(pair.on) }),
-				el('td', { text: pair.min + ':1' }),
-				result(pair, 'light'),
-				result(pair, 'dark'),
-			]))),
-		])]));
+		table.appendChild(
+			el('div', { class: 'cfg-list' }, [
+				el('table', {}, [
+					el('thead', {}, [
+						el(
+							'tr',
+							{},
+							['Colour', 'On', 'Needs', 'Light', 'Dark'].map((t) => el('th', { scope: 'col', text: t })),
+						),
+					]),
+					el(
+						'tbody',
+						{},
+						pairs.map((pair) =>
+							el('tr', {}, [
+								el('td', { text: T.labelOf(pair.fg) }),
+								el('td', { text: T.labelOf(pair.on) }),
+								el('td', { text: pair.min + ':1' }),
+								result(pair, 'light'),
+								result(pair, 'dark'),
+							]),
+						),
+					),
+				]),
+			]),
+		);
 	}
 
 	function setText(node, text) {
@@ -295,11 +414,13 @@ function setUp(box) {
 		const pairs = T.pairs(set);
 		const before = T.pairs(plain);
 		const close = T.closeStates(set);
-		T.MODES.forEach((mode) => Object.keys(set[mode]).forEach((name) => {
-			const c = set[mode][name];
-			if (c) previews[mode].style.setProperty(name, T.toHex(c, true));
-			else previews[mode].style.removeProperty(name);
-		}));
+		T.MODES.forEach((mode) =>
+			Object.keys(set[mode]).forEach((name) => {
+				const c = set[mode][name];
+				if (c) previews[mode].style.setProperty(name, T.toHex(c, true));
+				else previews[mode].style.removeProperty(name);
+			}),
+		);
 		rows.forEach((c) => {
 			const colour = set[c.mode][c.role.token];
 			c.colour = colour;
@@ -317,9 +438,18 @@ function setUp(box) {
 		const failing = (list) => list.reduce((n, pair) => n + T.MODES.filter((mode) => !pair[mode].ok).length, 0);
 		const n = failing(pairs);
 		const total = pairs.length * T.MODES.length;
-		setText(summary, n
-			? '⚠ ' + n + ' of ' + total + ' colour pairs have too little contrast (' + failing(before) + ' without your changes). They are marked in the form and in the contrast table. You can keep them.'
-			: '✓ All ' + total + ' colour pairs have enough contrast.');
+		setText(
+			summary,
+			n
+				? '⚠ ' +
+						n +
+						' of ' +
+						total +
+						' colour pairs have too little contrast (' +
+						failing(before) +
+						' without your changes). They are marked in the form and in the contrast table. You can keep them.'
+				: '✓ All ' + total + ' colour pairs have enough contrast.',
+		);
 		summary.classList.toggle('cfg-theme-bad', n > 0);
 		renderTable(pairs);
 		code.textContent = css() || '/* nothing set: the core’s default colours apply */\n';
@@ -342,7 +472,8 @@ function setUp(box) {
 	} else {
 		try {
 			const draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
-			if (draft && typeof draft.rest === 'string' && draft.values && draft.values.light && draft.values.dark) state = draft;
+			if (draft && typeof draft.rest === 'string' && draft.values && draft.values.light && draft.values.dark)
+				state = draft;
 		} catch (e) {}
 		fill();
 	}

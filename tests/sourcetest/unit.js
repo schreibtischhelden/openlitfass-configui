@@ -28,36 +28,70 @@ function parse(layout, value) {
 test('events over several days: kept while the last day is ahead, with a note', () => {
 	// Arrange
 	const cfg = { type: 'json', mapping: { title: { path: 't' }, dateRange: { path: 'r' } } };
-	const sample = JSON.stringify([{ t: 'running', r: '1. Mai 2031 – 30. Juni 2031' }, { t: 'over', r: '1. Mai 2031 – 2. Mai 2031' }]);
+	const sample = JSON.stringify([
+		{ t: 'running', r: '1. Mai 2031 – 30. Juni 2031' },
+		{ t: 'over', r: '1. Mai 2031 – 2. Mai 2031' },
+	]);
 	// Act
 	const rows = ST.run(cfg, sample, { now: Date.UTC(2031, 5, 1) }).rows;
 	// Assert
-	eq(rows.map((r) => [r.event.date, r.lastDay, r.dropped]), [['2031-05-01', '2031-06-30', ''], ['2031-05-01', '2031-05-02', 'in the past']]);
-	ok(rows[0].notes.some((n) => n.indexOf('several days, to 2031-06-30') >= 0), rows[0].notes.join(' '));
+	eq(
+		rows.map((r) => [r.event.date, r.lastDay, r.dropped]),
+		[
+			['2031-05-01', '2031-06-30', ''],
+			['2031-05-01', '2031-05-02', 'in the past'],
+		],
+	);
+	ok(
+		rows[0].notes.some((n) => n.indexOf('several days, to 2031-06-30') >= 0),
+		rows[0].notes.join(' '),
+	);
 });
 
 test('events over several days: an end after midnight stays on one day', () => {
 	// Arrange
 	const cfg = { type: 'json', mapping: { title: { path: 't' }, start: { path: 's' }, end: { path: 'e' } } };
-	const sample = JSON.stringify([{ t: 'party', s: '2031-05-01T22:00:00+02:00', e: '2031-05-02T03:00:00+02:00' }, { t: 'fair', s: '2031-05-01T10:00:00+02:00', e: '2031-05-03T00:00:00+02:00' }]);
+	const sample = JSON.stringify([
+		{ t: 'party', s: '2031-05-01T22:00:00+02:00', e: '2031-05-02T03:00:00+02:00' },
+		{ t: 'fair', s: '2031-05-01T10:00:00+02:00', e: '2031-05-03T00:00:00+02:00' },
+	]);
 	// Act
 	const rows = ST.run(cfg, sample, { now: Date.UTC(2031, 0, 1) }).rows;
 	// Assert
-	eq(rows.map((r) => r.lastDay), ['', '2031-05-02']);
+	eq(
+		rows.map((r) => r.lastDay),
+		['', '2031-05-02'],
+	);
 });
 
 test('formatFloat: like Go’s %v', () => {
 	// Arrange
-	const cases = [[1234567, '1.234567e+06'], [123456, '123456'], [1e6, '1e+06'], [1e21, '1e+21'], [0.5, '0.5'], [0.00001, '1e-05'], [0.0001, '0.0001'], [-3.5, '-3.5'], [100, '100'], [12.5, '12.5']];
+	const cases = [
+		[1234567, '1.234567e+06'],
+		[123456, '123456'],
+		[1e6, '1e+06'],
+		[1e21, '1e+21'],
+		[0.5, '0.5'],
+		[0.00001, '1e-05'],
+		[0.0001, '0.0001'],
+		[-3.5, '-3.5'],
+		[100, '100'],
+		[12.5, '12.5'],
+	];
 	// Act
 	const got = cases.map((c) => I.formatFloat(c[0]));
 	// Assert
-	eq(got, cases.map((c) => c[1]));
+	eq(
+		got,
+		cases.map((c) => c[1]),
+	);
 });
 
 test('JSON numbers keep their text, as the core keeps them (UseNumber)', () => {
 	// Arrange
-	const v = I.parseJSONKeepNumbers('{"id":1234567,"big":9007199254740993,"price":12.5,"neg":-3,"tiny":0.00001,"huge":1e21,"on":1,"off":0,"inf":1e400,"list":[1,2.50]}');
+	const v = I.parseJSONKeepNumbers(
+		'{"id":1234567,"big":9007199254740993,"price":12.5,"neg":-3,"tiny":0.00001,"huge":1e21,"on":1,"off":0,"inf":1e400,"list":[1,2.50]}',
+	);
 	// Act
 	const strs = ['id', 'big', 'price', 'neg', 'tiny', 'huge', 'list'].map((p) => I.getString(v, p));
 	// Assert
@@ -83,8 +117,25 @@ test('regex: the value group, joined groups, whole match', () => {
 });
 
 test('regex: what Go rejects', () => {
-	eq(['a(?=b)', 'a(?!b)', '(?<=a)b', '(a)\\1', 'a**', 'a{2}{3}', 'x{2,1}', 'a{1001}', '\\8', '[z-a]', '(?P<x>a)(?P<x>b)', '\\Z', '(', '[[:nope:]]'].map(errorKind),
-		['go', 'go', 'go', 'go', 'go', 'go', 'go', 'go', 'go', 'go', 'go', 'go', 'go', 'go']);
+	eq(
+		[
+			'a(?=b)',
+			'a(?!b)',
+			'(?<=a)b',
+			'(a)\\1',
+			'a**',
+			'a{2}{3}',
+			'x{2,1}',
+			'a{1001}',
+			'\\8',
+			'[z-a]',
+			'(?P<x>a)(?P<x>b)',
+			'\\Z',
+			'(',
+			'[[:nope:]]',
+		].map(errorKind),
+		['go', 'go', 'go', 'go', 'go', 'go', 'go', 'go', 'go', 'go', 'go', 'go', 'go', 'go'],
+	);
 });
 
 test('regex: Go syntax JavaScript writes differently', () => {
@@ -132,12 +183,22 @@ test('time: layouts', () => {
 });
 
 test('time: what Go refuses', () => {
-	const bad = [['2.1.2006', '30.2.2031'], ['15:04', '24:00'], ['02.01.2006', '1.2.2031'], ['Mon 2.1.2006', 'Mo 1.2.2031'], ['2006-01-02', '2031-01-02 x'], ['2006-01-02T15:04:05Z07:00', '2031-06-01T10:00:00']];
+	const bad = [
+		['2.1.2006', '30.2.2031'],
+		['15:04', '24:00'],
+		['02.01.2006', '1.2.2031'],
+		['Mon 2.1.2006', 'Mo 1.2.2031'],
+		['2006-01-02', '2031-01-02 x'],
+		['2006-01-02T15:04:05Z07:00', '2031-06-01T10:00:00'],
+	];
 	bad.forEach(([layout, value]) => ok(I.parseLayout(layout, value).error, layout + ' / ' + value + ' should fail'));
 });
 
 test('time: Go’s choice in the DST gap and overlap', () => {
-	eq(I.localParts(I.wallToInstant({ year: 2031, month: 3, day: 30, hour: 2, min: 30, sec: 0 }, TZ), TZ), ['2031-03-30', '03:30']);
+	eq(I.localParts(I.wallToInstant({ year: 2031, month: 3, day: 30, hour: 2, min: 30, sec: 0 }, TZ), TZ), [
+		'2031-03-30',
+		'03:30',
+	]);
 	const second = I.wallToInstant({ year: 2031, month: 10, day: 26, hour: 2, min: 30, sec: 0 }, TZ);
 	eq(new Date(second).toISOString(), '2031-10-26T01:30:00.000Z');
 });
@@ -160,19 +221,24 @@ test('time: German month names', () => {
 });
 
 test('text: entities the way Go decodes them', () => {
-	eq(I.unescapeHTML('&amp; &amp &#150; &#x1F600; &auml; &notit; &unknown; &#0; &#xD800;'), '& & – 😀 ä ¬it; &unknown; � �');
+	eq(
+		I.unescapeHTML('&amp; &amp &#150; &#x1F600; &auml; &notit; &unknown; &#0; &#xD800;'),
+		'& & – 😀 ä ¬it; &unknown; � �',
+	);
 	eq(I.cleanText('  <b>Lesung</b>&nbsp;&amp;­ Ge​spräch \n '), 'Lesung & Gespräch');
 });
 
 test('text: description truncated at 1200 characters', () => {
-	const long = ('Wörter über Äpfel ').repeat(100);
+	const long = 'Wörter über Äpfel '.repeat(100);
 	const got = I.cleanMultiline(long);
 	ok(got.endsWith(' …'), 'ends with …');
 	ok(Array.from(got).length <= 1202, 'at most 1200 characters and “ …”');
 });
 
 test('selectors: what the core’s htmlsel accepts', () => {
-	['div', '#a .b', 'ul > li:nth-of-type(2)', 'a[href*=detail]', '[data-x="1"]', 'p:first-of-type', '*'].forEach((s) => I.parseSelector(s));
+	['div', '#a .b', 'ul > li:nth-of-type(2)', 'a[href*=detail]', '[data-x="1"]', 'p:first-of-type', '*'].forEach((s) =>
+		I.parseSelector(s),
+	);
 	['div, p', 'a + b', 'li:hover', 'li:nth-of-type(2n)', '> a', 'a >', '[', '.', ''].forEach((s) => {
 		let failed = false;
 		try {
@@ -187,12 +253,19 @@ test('selectors: what the core’s htmlsel accepts', () => {
 test('run: past events and daysAhead are reported as dropped', () => {
 	// Arrange
 	const cfg = { type: 'json', daysAhead: 10, mapping: { title: { path: 't' }, date: { path: 'd' } } };
-	const sample = JSON.stringify([{ t: 'old', d: '2031-01-01' }, { t: 'soon', d: '2031-03-05' }, { t: 'later', d: '2031-04-01' }]);
+	const sample = JSON.stringify([
+		{ t: 'old', d: '2031-01-01' },
+		{ t: 'soon', d: '2031-03-05' },
+		{ t: 'later', d: '2031-04-01' },
+	]);
 	// Act
 	const r = ST.run(cfg, sample, { now: Date.UTC(2031, 2, 1, 12) });
 	// Assert
 	eq(r.error, '');
-	eq(r.rows.map((x) => x.dropped), ['in the past', '', 'after daysAhead (2031-03-11)']);
+	eq(
+		r.rows.map((x) => x.dropped),
+		['in the past', '', 'after daysAhead (2031-03-11)'],
+	);
 });
 
 test('run: a regex that is invalid in Go fails the source, like the core (core #227)', () => {
@@ -213,11 +286,15 @@ test('run: notes for values the mapping can’t read', () => {
 	const cfg = { type: 'json', mapping: { title: { path: 't', regex: 'x' }, start: { path: 'd', format: '2.1.2006' } } };
 	const r = ST.run(cfg, '[{"t":"x","d":"morgen"}]', { now: Date.UTC(2031, 0, 1) });
 	eq(r.rows[0].event.title, 'x');
-	ok(r.rows[0].notes.some((n) => /^start: “morgen” matches none of the formats “2.1.2006”/.test(n)), 'format note');
+	ok(
+		r.rows[0].notes.some((n) => /^start: “morgen” matches none of the formats “2.1.2006”/.test(n)),
+		'format note',
+	);
 });
 
 test('run: iCalendar dates outside the fetch window are reported', () => {
-	const ics = 'BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:x\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Weit weg\r\nRRULE:FREQ=WEEKLY\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n';
+	const ics =
+		'BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:x\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Weit weg\r\nRRULE:FREQ=WEEKLY\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n';
 	const r = ST.run({ type: 'ical', daysAhead: 30 }, ics, { now: Date.UTC(2031, 0, 1) });
 	eq(r.rows.length, 1);
 	ok(/outside the iCalendar fetch window/.test(r.rows[0].dropped), r.rows[0].dropped);
@@ -229,12 +306,26 @@ test('run: presets are expanded like the core does', () => {
 	const preset = {
 		name: 'p',
 		params: { host: { required: true }, lang: { default: 'de' } },
-		source: { type: 'json', url: 'https://{host}/api?l={lang}', itemsPath: 'items', mapping: { title: { path: 'name' }, date: { path: 'day' } }, categoryMap: { A: 'B' } },
+		source: {
+			type: 'json',
+			url: 'https://{host}/api?l={lang}',
+			itemsPath: 'items',
+			mapping: { title: { path: 'name' }, date: { path: 'day' } },
+			categoryMap: { A: 'B' },
+		},
 	};
-	const file = { preset: 'p', params: { host: 'example.org' }, mapping: { title: { regex: '^(\\w+)' } }, categoryMap: { C: 'D' } };
+	const file = {
+		preset: 'p',
+		params: { host: 'example.org' },
+		mapping: { title: { regex: '^(\\w+)' } },
+		categoryMap: { C: 'D' },
+	};
 	// Act
 	const cfg = ST.expandPreset(file, preset);
-	const r = ST.run(file, '{"items":[{"name":"Hallo Welt","day":"2031-02-02"}]}', { presets: { p: preset }, now: Date.UTC(2031, 0, 1) });
+	const r = ST.run(file, '{"items":[{"name":"Hallo Welt","day":"2031-02-02"}]}', {
+		presets: { p: preset },
+		now: Date.UTC(2031, 0, 1),
+	});
 	// Assert
 	eq(cfg.url, 'https://example.org/api?l=de');
 	eq(cfg.mapping.title, { path: 'name', regex: '^(\\w+)' });
@@ -244,7 +335,10 @@ test('run: presets are expanded like the core does', () => {
 });
 
 test('run: errors for samples the core can’t read', () => {
-	eq(ST.run({ type: 'html', itemSelector: 'li' }, '<p>x</p>').error, 'itemSelector “li” matched nothing in the sample.');
+	eq(
+		ST.run({ type: 'html', itemSelector: 'li' }, '<p>x</p>').error,
+		'itemSelector “li” matched nothing in the sample.',
+	);
 	ok(ST.run({ type: 'json' }, '{').error.startsWith('parse json:'), 'json');
 	ok(ST.run({ type: 'rss' }, '<rss>').error.startsWith('parse rss:'), 'rss');
 	ok(ST.run({ type: 'wcs' }, '').error, 'wcs');
@@ -264,67 +358,189 @@ test('safeURL: links with userinfo are dropped, as in the core (#132)', () => {
 	// Act
 	const got = cases.map((c) => I.safeURL(c[0], c[1]));
 	// Assert
-	eq(got, cases.map((c) => c[2]));
+	eq(
+		got,
+		cases.map((c) => c[2]),
+	);
 });
 
 test('goParseFloat: like strconv.ParseFloat, Inf and NaN as NaN', () => {
 	// Arrange: results of strconv.ParseFloat in Go 1.27, 'NaN' where it fails.
-	const cases = [['1_0', '10'], ['1_0.5', '10.5'], ['1__0', 'NaN'], ['_1', 'NaN'], ['1_', 'NaN'], ['1_.5', 'NaN'], ['1._5', 'NaN'], ['1e1_0', '10000000000'], ['1_e5', 'NaN'],
-		['0x1p4', '16'], ['0x1P4', '16'], ['0x1', 'NaN'], ['0x_1p0', '1'], ['0x1_0p0', '16'], ['0x.8p1', '1'], ['0X1.8p-1', '0.75'], ['0x1.p0', '1'], ['0x_.8p1', 'NaN'], ['0x1p_4', 'NaN'],
-		['0x1.00000000000008p0', '1'], ['0x1.000000000000080000001p0', '1.0000000000000002'], ['0x1.00000000000018p0', '1.0000000000000004'], ['0x1fffffffffffffffp0', String(2 ** 61)],
-		['+5', '5'], ['-.5', '-0.5'], ['5.', '5'], ['.', 'NaN'], ['', 'NaN'], ['1e5', '100000'], ['1E+1', '10'], ['5.e1', '50'], ['1e', 'NaN'],
-		['inf', 'NaN'], ['Infinity', 'NaN'], ['nan', 'NaN'], [' 1', 'NaN'], ['1 ', 'NaN'], ['1e400', 'Infinity'], ['1e-400', '0'], ['0x1p-2000', '0'], ['0x0p99999', '0'],
-		['0b1', 'NaN'], ['0o7', 'NaN'], ['١', 'NaN']];
+	const cases = [
+		['1_0', '10'],
+		['1_0.5', '10.5'],
+		['1__0', 'NaN'],
+		['_1', 'NaN'],
+		['1_', 'NaN'],
+		['1_.5', 'NaN'],
+		['1._5', 'NaN'],
+		['1e1_0', '10000000000'],
+		['1_e5', 'NaN'],
+		['0x1p4', '16'],
+		['0x1P4', '16'],
+		['0x1', 'NaN'],
+		['0x_1p0', '1'],
+		['0x1_0p0', '16'],
+		['0x.8p1', '1'],
+		['0X1.8p-1', '0.75'],
+		['0x1.p0', '1'],
+		['0x_.8p1', 'NaN'],
+		['0x1p_4', 'NaN'],
+		['0x1.00000000000008p0', '1'],
+		['0x1.000000000000080000001p0', '1.0000000000000002'],
+		['0x1.00000000000018p0', '1.0000000000000004'],
+		['0x1fffffffffffffffp0', String(2 ** 61)],
+		['+5', '5'],
+		['-.5', '-0.5'],
+		['5.', '5'],
+		['.', 'NaN'],
+		['', 'NaN'],
+		['1e5', '100000'],
+		['1E+1', '10'],
+		['5.e1', '50'],
+		['1e', 'NaN'],
+		['inf', 'NaN'],
+		['Infinity', 'NaN'],
+		['nan', 'NaN'],
+		[' 1', 'NaN'],
+		['1 ', 'NaN'],
+		['1e400', 'Infinity'],
+		['1e-400', '0'],
+		['0x1p-2000', '0'],
+		['0x0p99999', '0'],
+		['0b1', 'NaN'],
+		['0o7', 'NaN'],
+		['١', 'NaN'],
+	];
 	// Act
 	const got = cases.map((c) => String(I.goParseFloat(c[0])));
 	// Assert
-	eq(got, cases.map((c) => c[1]));
+	eq(
+		got,
+		cases.map((c) => c[1]),
+	);
 });
 
 test('parseGeo: like sources.parseGeo, also hex and every invalid form', () => {
 	// Arrange
-	const cases = [['52.553;13.462', [52.553, 13.462]], [' 52.5 ; 13.4 ', [52.5, 13.4]], ['-90;180', [-90, 180]], ['90;-180', [90, -180]], ['+5.25e1;-1.34E1', [52.5, -13.4]],
-		['0x1.ap5;0x1.ap3', [52, 13]], ['5_2.5;1_3.4', [52.5, 13.4]], ['0;13', [0, 13]], ['0x1p-2000;13', [0, 13]],
-		['90.01;13', null], ['-90.01;13', null], ['52;180.5', null], ['52;-180.5', null], ['north;east', null], ['52.5,13.4', null], ['0;0', null], ['-0;0.0', null],
-		['52.5', null], ['52.5;', null], [';13', null], ['', null], ['52.5;13.4;1', null], ['NaN;13', null], ['52;Inf', null], ['1e400;13', null], ['52_;13', null],
-		['0x34;13', null], ['52.5\\;13.4', null]];
+	const cases = [
+		['52.553;13.462', [52.553, 13.462]],
+		[' 52.5 ; 13.4 ', [52.5, 13.4]],
+		['-90;180', [-90, 180]],
+		['90;-180', [90, -180]],
+		['+5.25e1;-1.34E1', [52.5, -13.4]],
+		['0x1.ap5;0x1.ap3', [52, 13]],
+		['5_2.5;1_3.4', [52.5, 13.4]],
+		['0;13', [0, 13]],
+		['0x1p-2000;13', [0, 13]],
+		['90.01;13', null],
+		['-90.01;13', null],
+		['52;180.5', null],
+		['52;-180.5', null],
+		['north;east', null],
+		['52.5,13.4', null],
+		['0;0', null],
+		['-0;0.0', null],
+		['52.5', null],
+		['52.5;', null],
+		[';13', null],
+		['', null],
+		['52.5;13.4;1', null],
+		['NaN;13', null],
+		['52;Inf', null],
+		['1e400;13', null],
+		['52_;13', null],
+		['0x34;13', null],
+		['52.5\\;13.4', null],
+	];
 	// Act
 	const got = cases.map((c) => I.parseGeo(c[0]));
 	// Assert
-	eq(got, cases.map((c) => c[1]));
+	eq(
+		got,
+		cases.map((c) => c[1]),
+	);
 });
 
 test('resolveCoords: like mapping.resolveCoords, digit separators but no hex', () => {
 	// Arrange: inputs as resolveString gives them, results of the core.
-	const cases = [[['52.5', '13.4'], [52.5, 13.4]], [[' 5_2.5 ', '1_3'], [52.5, 13]], [['5.25e0_1', '-1_3.4'], [52.5, -13.4]], [['1_0', '1e1_0'], null],
-		[['1__0', '13'], null], [['_1', '13'], null], [['1_', '13'], null], [['1_.5', '13'], null], [['1._5', '13'], null], [['1_e1', '13'], null],
-		[['0x1p4', '13'], null], [['52', '13X'], null], [['NaN', '13'], null], [['52', 'Inf'], null], [['1e400', '13'], null], [['', '13'], null],
-		[['0', '0'], null], [['-0', '0_0'], null], [['90.01', '13'], null], [['52', '-180.5'], null]];
+	const cases = [
+		[
+			['52.5', '13.4'],
+			[52.5, 13.4],
+		],
+		[
+			[' 5_2.5 ', '1_3'],
+			[52.5, 13],
+		],
+		[
+			['5.25e0_1', '-1_3.4'],
+			[52.5, -13.4],
+		],
+		[['1_0', '1e1_0'], null],
+		[['1__0', '13'], null],
+		[['_1', '13'], null],
+		[['1_', '13'], null],
+		[['1_.5', '13'], null],
+		[['1._5', '13'], null],
+		[['1_e1', '13'], null],
+		[['0x1p4', '13'], null],
+		[['52', '13X'], null],
+		[['NaN', '13'], null],
+		[['52', 'Inf'], null],
+		[['1e400', '13'], null],
+		[['', '13'], null],
+		[['0', '0'], null],
+		[['-0', '0_0'], null],
+		[['90.01', '13'], null],
+		[['52', '-180.5'], null],
+	];
 	// Act
 	const got = cases.map((c) => I.resolveCoords(c[0][0], c[0][1]));
 	// Assert
-	eq(got, cases.map((c) => c[1]));
+	eq(
+		got,
+		cases.map((c) => c[1]),
+	);
 });
 
 test('run: iCalendar GEO gives the coordinates, an invalid GEO a note', () => {
 	// Arrange
-	const ics = 'BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:a\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Mit\r\nLOCATION:Kiez\r\nGEO:52.553;13.462\r\nEND:VEVENT\r\n'
-		+ 'BEGIN:VEVENT\r\nUID:b\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Kaputt\r\nGEO:0;0\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n';
+	const ics =
+		'BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:a\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Mit\r\nLOCATION:Kiez\r\nGEO:52.553;13.462\r\nEND:VEVENT\r\n' +
+		'BEGIN:VEVENT\r\nUID:b\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Kaputt\r\nGEO:0;0\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n';
 	// Act
 	const r = ST.run({ type: 'ical' }, ics, { now: Date.UTC(2031, 0, 1) });
 	// Assert
-	eq(r.rows.map((row) => [row.event.location.lat, row.event.location.lng]), [[52.553, 13.462], [undefined, undefined]]);
+	eq(
+		r.rows.map((row) => [row.event.location.lat, row.event.location.lng]),
+		[
+			[52.553, 13.462],
+			[undefined, undefined],
+		],
+	);
 	eq(r.rows[0].notes, []);
-	ok(r.rows[1].notes.some((n) => n.includes('GEO:0;0')), JSON.stringify(r.rows[1].notes));
+	ok(
+		r.rows[1].notes.some((n) => n.includes('GEO:0;0')),
+		JSON.stringify(r.rows[1].notes),
+	);
 });
 
 test('a source with authEnv: the test mode says it never uses credentials', () => {
 	// Arrange
-	const cfg = { type: 'json', url: 'https://example.org/feed', authEnv: 'OL_AUTH_X', mapping: { title: { path: 't' } } };
+	const cfg = {
+		type: 'json',
+		url: 'https://example.org/feed',
+		authEnv: 'OL_AUTH_X',
+		mapping: { title: { path: 't' } },
+	};
 	// Act
 	const r = ST.run(cfg, '[{"t":"x"}]', { now: Date.UTC(2031, 0, 1) });
 	// Assert
-	ok(r.warnings.some((w) => w.includes('OL_AUTH_X') && w.includes('never uses credentials')), JSON.stringify(r.warnings));
+	ok(
+		r.warnings.some((w) => w.includes('OL_AUTH_X') && w.includes('never uses credentials')),
+		JSON.stringify(r.warnings),
+	);
 });
 
 /* instance.json form: the serve limits (bounds and defaults are the core's,
@@ -345,7 +561,9 @@ test('serve limits: the form knows every limit of the core and nothing else', ()
 test('serve limits: bounds and defaults of the form are those of the core', () => {
 	// Arrange
 	const byKey = {};
-	LIMITS.forEach((l) => { byKey[l.key] = l; });
+	LIMITS.forEach((l) => {
+		byKey[l.key] = l;
+	});
 	// Act and assert
 	CFG.serveLimits.forEach((l) => {
 		const c = byKey[l.key];
@@ -368,7 +586,8 @@ test('serve limits: validation accepts the bounds and rejects values outside the
 
 test('log client addresses: truncated, full and off are valid, other values are not', () => {
 	// Arrange
-	const problems = (v) => instanceSpec.validate({ name: 'x', logClientIp: v }).filter((p) => p.indexOf('Log client addresses') === 0);
+	const problems = (v) =>
+		instanceSpec.validate({ name: 'x', logClientIp: v }).filter((p) => p.indexOf('Log client addresses') === 0);
 	// Act and assert
 	['truncated', 'full', 'off'].forEach((v) => eq(problems(v), []));
 	ok(problems('some').length === 1, 'some accepted');
@@ -377,8 +596,10 @@ test('log client addresses: truncated, full and off are valid, other values are 
 /* The languages are those tests/instance/languages.json lists, checked
    against the core by the parity tests. */
 const LANGUAGES = window.INSTANCE_LANGUAGES || {};
-const languageProblems = (fields) => instanceSpec.validate(Object.assign({ name: 'x' }, fields))
-	.filter((p) => p.indexOf('Language') === 0 || p.indexOf('Further languages') === 0);
+const languageProblems = (fields) =>
+	instanceSpec
+		.validate(Object.assign({ name: 'x' }, fields))
+		.filter((p) => p.indexOf('Language') === 0 || p.indexOf('Further languages') === 0);
 
 test('languages: the form offers the interface languages and default of the core', () => {
 	// Act and assert

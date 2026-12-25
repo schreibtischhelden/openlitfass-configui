@@ -12,7 +12,13 @@ window.COMPOSE_INPUTS = {
 		port: '8085',
 		metricsPort: '9095',
 		memory: '512',
-		variables: { static_pages: 'true', sitemap: 'true', fetch_interval: '1h', shutdown_delay: '10s', user_agent_contact: 'mailto:a$b@example.org' },
+		variables: {
+			static_pages: 'true',
+			sitemap: 'true',
+			fetch_interval: '1h',
+			shutdown_delay: '10s',
+			user_agent_contact: 'mailto:a$b@example.org',
+		},
 		credentials: 'OL_AUTH_ONE\nOL_AUTH_TWO',
 	},
 	traefik: {

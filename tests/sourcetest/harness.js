@@ -4,7 +4,15 @@ const tests = [];
 
 function canonical(v) {
 	if (Array.isArray(v)) return '[' + v.map(canonical).join(',') + ']';
-	if (v && typeof v === 'object') return '{' + Object.keys(v).sort().map((k) => JSON.stringify(k) + ':' + canonical(v[k])).join(',') + '}';
+	if (v && typeof v === 'object')
+		return (
+			'{' +
+			Object.keys(v)
+				.sort()
+				.map((k) => JSON.stringify(k) + ':' + canonical(v[k]))
+				.join(',') +
+			'}'
+		);
 	// JSON.stringify writes NaN and the infinities as null, which would hide
 	// a difference to the core
 	if (typeof v === 'number' && !Number.isFinite(v)) return String(v);

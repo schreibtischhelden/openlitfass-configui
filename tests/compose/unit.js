@@ -19,7 +19,9 @@ Object.keys(inputs).forEach((name) => {
 test('compose: the offered variables are those of variables.json', () => {
 	const plain = C.variables.map((v) => {
 		const out = { env: v.env, type: v.type, def: v.def };
-		['choices', 'min', 'max'].forEach((key) => { if (key in v) out[key] = v[key]; });
+		['choices', 'min', 'max'].forEach((key) => {
+			if (key in v) out[key] = v[key];
+		});
 		return out;
 	});
 	eq(plain, window.COMPOSE_VARIABLES.offered);
@@ -42,7 +44,9 @@ test('compose: an unchanged select is not written, false is', () => {
 });
 
 test('compose: an invalid value is reported and left out', () => {
-	const got = build({ variables: { fetch_interval: '6', connection_limit: '0', shutdown_delay: '2m', further_languages: 'fr' } });
+	const got = build({
+		variables: { fetch_interval: '6', connection_limit: '0', shutdown_delay: '2m', further_languages: 'fr' },
+	});
 	eq(got.problems.length, 4);
 	lacks(got.compose, 'OL_');
 });

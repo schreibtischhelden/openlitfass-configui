@@ -8,11 +8,34 @@ import { test, eq } from '../sourcetest/harness.js';
 
 /* field paths without an input, each with its reason; a path covers the
    fields below it */
-const RULE_TARGETS = ['sourceId', 'title', 'description', 'category', 'organizer', 'url', 'image', 'locationName', 'locationAddress', 'locationLat', 'locationLng', 'placeRef', 'date', 'startTime', 'endTime', 'dateRange', 'hours'];
+const RULE_TARGETS = [
+	'sourceId',
+	'title',
+	'description',
+	'category',
+	'organizer',
+	'url',
+	'image',
+	'locationName',
+	'locationAddress',
+	'locationLat',
+	'locationLng',
+	'placeRef',
+	'date',
+	'startTime',
+	'endTime',
+	'dateRange',
+	'hours',
+];
 const WITHOUT_INPUT = {
-	source: Object.assign({
-		status: 'written by fetch',
-	}, ...RULE_TARGETS.map((t) => ({ ['mapping.' + t + '.format']: 'the core parses only start, end and endDate with a format' }))),
+	source: Object.assign(
+		{
+			status: 'written by fetch',
+		},
+		...RULE_TARGETS.map((t) => ({
+			['mapping.' + t + '.format']: 'the core parses only start, end and endDate with a format',
+		})),
+	),
 	inbox: {
 		id: 'ignored: the id comes from the file name',
 		lastSeen: 'ignored by the core',
@@ -61,10 +84,12 @@ function offered(groups) {
 			if (d.type === 'meta') keys = d.fills || [];
 			else if (d.type === 'flags') keys = Object.values(d.flags);
 			else keys = [d.key || d.name];
-			keys.filter((key) => (group.mapKeys || []).indexOf(key) < 0).forEach((key) => {
-				const renamed = group.rename && key in group.rename ? group.rename[key] : key;
-				paths.add((group.prefix || '') + renamed.replace(/^origin\.[^.]+\./, 'origin.*.'));
-			});
+			keys
+				.filter((key) => (group.mapKeys || []).indexOf(key) < 0)
+				.forEach((key) => {
+					const renamed = group.rename && key in group.rename ? group.rename[key] : key;
+					paths.add((group.prefix || '') + renamed.replace(/^origin\.[^.]+\./, 'origin.*.'));
+				});
 		});
 	});
 	return { paths: paths, missing: missing };
@@ -107,7 +132,10 @@ function parityTests() {
 		});
 
 		test('fields: ' + kind + ': the forms offer no field the core does not have', () => {
-			eq(Array.from(offered(forms[kind]).paths).filter((path) => core.indexOf(path) < 0), []);
+			eq(
+				Array.from(offered(forms[kind]).paths).filter((path) => core.indexOf(path) < 0),
+				[],
+			);
 		});
 	});
 }

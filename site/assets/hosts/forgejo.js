@@ -37,8 +37,15 @@ export const host = {
 		const query = repo.ref ? '?ref=' + encodeURIComponent(repo.ref) : '';
 		const base = repo.dir ? repo.dir + '/' : '';
 		const folder = async (rel) => {
-			const items = await http.json(api + '/contents/' + http.encodePath(base + rel) + query,
-				rel ? rel : 'the repository ' + repo.project + (repo.ref ? ' with the branch ' + repo.ref : '') + (repo.dir ? ' and the folder ' + repo.dir : ''));
+			const items = await http.json(
+				api + '/contents/' + http.encodePath(base + rel) + query,
+				rel
+					? rel
+					: 'the repository ' +
+							repo.project +
+							(repo.ref ? ' with the branch ' + repo.ref : '') +
+							(repo.dir ? ' and the folder ' + repo.dir : ''),
+			);
 			if (!Array.isArray(items)) throw new Error((base + rel || repo.project) + ' is not a folder.');
 			return items;
 		};
@@ -58,7 +65,8 @@ export const host = {
 				dir = hit ? (dir ? dir + '/' : '') + hit.name : null;
 				if (dir !== null && !listed[dir]) listed[dir] = await folder(dir);
 			}
-			if (dir) listed[dir].filter((item) => item.type === 'file').forEach((item) => out.push(file(dir + '/' + item.name)));
+			if (dir)
+				listed[dir].filter((item) => item.type === 'file').forEach((item) => out.push(file(dir + '/' + item.name)));
 		}
 		return out;
 	},

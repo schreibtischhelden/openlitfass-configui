@@ -21,10 +21,14 @@ export function enhanceSidebar(header) {
 		var next = (document.documentElement.getAttribute('data-theme') || systemTheme()) === 'dark' ? 'light' : 'dark';
 		if (next === systemTheme()) {
 			document.documentElement.removeAttribute('data-theme');
-			try { localStorage.removeItem(THEME_KEY); } catch (e) {}
+			try {
+				localStorage.removeItem(THEME_KEY);
+			} catch (e) {}
 		} else {
 			document.documentElement.setAttribute('data-theme', next);
-			try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+			try {
+				localStorage.setItem(THEME_KEY, next);
+			} catch (e) {}
 		}
 		label();
 	});

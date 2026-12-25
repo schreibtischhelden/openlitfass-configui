@@ -28,7 +28,12 @@ test('migration: every step has a case that starts below it, the newest version 
 	// Arrange
 	const starts = CASES.map((c) => M.status(JSON.parse(c.before['instance.json'])).version);
 	// Act and assert
-	M.versions.forEach((v) => ok(starts.some((s) => M.compare(s, v) < 0), 'no case for ' + v));
+	M.versions.forEach((v) =>
+		ok(
+			starts.some((s) => M.compare(s, v) < 0),
+			'no case for ' + v,
+		),
+	);
 	eq(M.versions.slice().sort(M.compare), M.versions);
 	eq(M.LATEST, M.versions[M.versions.length - 1]);
 });
@@ -53,8 +58,16 @@ test('migration: an empty language counts as missing', () => {
 });
 
 test('schemaVersion: compared as a version, not as text', () => {
-	eq([undefined, null, '0.9.0', '0.15.9', '0.16.0', '0.16.1', '0.100.0', '1.0.0'].map(state),
-		['outdated', 'outdated', 'outdated', 'outdated', 'current', 'newer', 'newer', 'newer']);
+	eq([undefined, null, '0.9.0', '0.15.9', '0.16.0', '0.16.1', '0.100.0', '1.0.0'].map(state), [
+		'outdated',
+		'outdated',
+		'outdated',
+		'outdated',
+		'current',
+		'newer',
+		'newer',
+		'newer',
+	]);
 	eq(['', '0.16', 'v0.16.0', '0.16.0-rc.1', 0.16].map(state), ['invalid', 'invalid', 'invalid', 'invalid', 'invalid']);
 });
 
@@ -69,7 +82,10 @@ test('loaded instance: offers the migration and applies it only on request', asy
 	eq(WS.migration().to, '0.16.0');
 	eq(WS.text('instance.json'), CASES[0].before['instance.json']);
 	eq(WS.migrate(), ['instance.json', THEME]);
-	eq([WS.text('instance.json'), WS.text(THEME), WS.text('inbox/x.json')], [CASES[0].after['instance.json'], CASES[0].after[THEME], other]);
+	eq(
+		[WS.text('instance.json'), WS.text(THEME), WS.text('inbox/x.json')],
+		[CASES[0].after['instance.json'], CASES[0].after[THEME], other],
+	);
 	eq(WS.migration(), null);
 	eq(WS.migrate(), []);
 	WS.clear();
@@ -84,12 +100,18 @@ test('loaded instance: a theme with old names added after the migration is repor
 	const problems = WS.check();
 	WS.clear();
 	// Assert
-	eq(problems.map((p) => p.path), [THEME]);
+	eq(
+		problems.map((p) => p.path),
+		[THEME],
+	);
 	ok(problems[0].text.indexOf('--color-fehler-500 → --color-danger-500') >= 0, problems[0].text);
 });
 
 test('loaded instance: the theme is found in a picked instance folder and in site/', async () => {
-	for (const files of [{ 'kiez/instance.json': '{}', 'kiez/site/css/theme.css': 'a', 'kiez/public/css/theme.css': 'b' }, { 'site/css/theme.css': 'a', 'site/impressum.md': 'c' }]) {
+	for (const files of [
+		{ 'kiez/instance.json': '{}', 'kiez/site/css/theme.css': 'a', 'kiez/public/css/theme.css': 'b' },
+		{ 'site/css/theme.css': 'a', 'site/impressum.md': 'c' },
+	]) {
 		// Act
 		await WS.importEntries(entries(files), true);
 		const text = WS.text(THEME);

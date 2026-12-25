@@ -100,46 +100,90 @@ const DEFAULTS = {
 
 /* the colours the form offers, in its order */
 const ROLES = [
-	{ group: 'Brand and controls', items: [
-		{ token: '--color-primary-500', label: 'Brand colour', hint: 'Header, and in light mode also buttons, links and times, unless they have a colour of their own below.' },
-		{ token: '--color-primary', label: 'Header background' },
-		{ token: '--color-on-primary', label: 'Text on the header' },
-		{ token: '--accent-primary', label: 'Buttons and selection', hint: 'Fill of main buttons, selected chips and map pins.' },
-		{ token: '--accent-primary-text', label: 'Text on buttons and selection' },
-		{ token: '--color-primary-text', label: 'Links, times and headings', hint: 'Follows the buttons unless set.' },
-		{ token: '--color-accent-500', label: 'Accent', hint: 'Fills: number of filters and notices. Choose one that differs from the state colours.' },
-		{ token: '--color-on-accent', label: 'Text on the accent' },
-		{ token: '--color-accent-text', label: 'Accent as text', hint: 'Category labels, saved star, active filter button. Follows the accent unless set.' },
-	] },
-	{ group: 'Page and text', items: [
-		{ token: '--color-bg', label: 'Page background' },
-		{ token: '--color-surface', label: 'Card background', hint: 'Event cards, toolbar, fields and chips.' },
-		{ token: '--color-text', label: 'Text' },
-		{ token: '--color-text-muted', label: 'Secondary text', hint: 'Place, price, footer.' },
-		{ token: '--color-border', label: 'Borders', hint: 'Decorative: no minimum contrast.' },
-		{ token: '--focus-ring', label: 'Keyboard focus', hint: 'Outline of the element that has the focus.' },
-		{ token: '--color-disabled', label: 'Disabled controls', hint: 'Text, icon and border of a control that cannot be used at the moment.' },
-	] },
-	{ group: 'States', items: [
-		{ token: '--color-success-500', label: 'Running' , hint: 'Badge and left edge; running cards are tinted with it.' },
-		{ token: '--color-success-text-on-500', label: 'Text on “running”' },
-		{ token: '--color-danger-500', label: 'Cancelled and sold out' },
-		{ token: '--color-danger-text-on-500', label: 'Text on “cancelled” and “sold out”' },
-		{ token: '--color-danger-surface', label: 'Notice of a cancelled event', hint: 'Background of the notice on the event’s page.' },
-		{ token: '--color-on-danger-surface', label: 'Text of that notice' },
-		{ token: '--color-surface-ended', label: 'Card of an ended event', hint: 'Follows the page background unless set.' },
-		{ token: '--color-text-ended', label: 'Text of an ended event', hint: 'Follows the secondary text unless set.' },
-	] },
-	{ group: 'Search, map and shadows', items: [
-		{ token: '--color-search-bg', label: 'Search field' },
-		{ token: '--color-search-text', label: 'Text in the search field' },
-		{ token: '--color-search-hover', label: 'Clear button of the search, pointed at' },
-		{ token: '--color-hover', label: 'Header buttons, pointed at' },
-		{ token: '--color-map-pin-outline', label: 'Outline of map pins' },
-		{ token: '--color-backdrop', label: 'Shade behind dialogs' },
-		{ token: '--color-shadow', label: 'Shadow' },
-		{ token: '--color-shadow-strong', label: 'Strong shadow' },
-	] },
+	{
+		group: 'Brand and controls',
+		items: [
+			{
+				token: '--color-primary-500',
+				label: 'Brand colour',
+				hint: 'Header, and in light mode also buttons, links and times, unless they have a colour of their own below.',
+			},
+			{ token: '--color-primary', label: 'Header background' },
+			{ token: '--color-on-primary', label: 'Text on the header' },
+			{
+				token: '--accent-primary',
+				label: 'Buttons and selection',
+				hint: 'Fill of main buttons, selected chips and map pins.',
+			},
+			{ token: '--accent-primary-text', label: 'Text on buttons and selection' },
+			{ token: '--color-primary-text', label: 'Links, times and headings', hint: 'Follows the buttons unless set.' },
+			{
+				token: '--color-accent-500',
+				label: 'Accent',
+				hint: 'Fills: number of filters and notices. Choose one that differs from the state colours.',
+			},
+			{ token: '--color-on-accent', label: 'Text on the accent' },
+			{
+				token: '--color-accent-text',
+				label: 'Accent as text',
+				hint: 'Category labels, saved star, active filter button. Follows the accent unless set.',
+			},
+		],
+	},
+	{
+		group: 'Page and text',
+		items: [
+			{ token: '--color-bg', label: 'Page background' },
+			{ token: '--color-surface', label: 'Card background', hint: 'Event cards, toolbar, fields and chips.' },
+			{ token: '--color-text', label: 'Text' },
+			{ token: '--color-text-muted', label: 'Secondary text', hint: 'Place, price, footer.' },
+			{ token: '--color-border', label: 'Borders', hint: 'Decorative: no minimum contrast.' },
+			{ token: '--focus-ring', label: 'Keyboard focus', hint: 'Outline of the element that has the focus.' },
+			{
+				token: '--color-disabled',
+				label: 'Disabled controls',
+				hint: 'Text, icon and border of a control that cannot be used at the moment.',
+			},
+		],
+	},
+	{
+		group: 'States',
+		items: [
+			{
+				token: '--color-success-500',
+				label: 'Running',
+				hint: 'Badge and left edge; running cards are tinted with it.',
+			},
+			{ token: '--color-success-text-on-500', label: 'Text on “running”' },
+			{ token: '--color-danger-500', label: 'Cancelled and sold out' },
+			{ token: '--color-danger-text-on-500', label: 'Text on “cancelled” and “sold out”' },
+			{
+				token: '--color-danger-surface',
+				label: 'Notice of a cancelled event',
+				hint: 'Background of the notice on the event’s page.',
+			},
+			{ token: '--color-on-danger-surface', label: 'Text of that notice' },
+			{
+				token: '--color-surface-ended',
+				label: 'Card of an ended event',
+				hint: 'Follows the page background unless set.',
+			},
+			{ token: '--color-text-ended', label: 'Text of an ended event', hint: 'Follows the secondary text unless set.' },
+		],
+	},
+	{
+		group: 'Search, map and shadows',
+		items: [
+			{ token: '--color-search-bg', label: 'Search field' },
+			{ token: '--color-search-text', label: 'Text in the search field' },
+			{ token: '--color-search-hover', label: 'Clear button of the search, pointed at' },
+			{ token: '--color-hover', label: 'Header buttons, pointed at' },
+			{ token: '--color-map-pin-outline', label: 'Outline of map pins' },
+			{ token: '--color-backdrop', label: 'Shade behind dialogs' },
+			{ token: '--color-shadow', label: 'Shadow' },
+			{ token: '--color-shadow-strong', label: 'Strong shadow' },
+		],
+	},
 ];
 
 /* colour tokens without an input: "via" names the role that sets the
@@ -148,7 +192,10 @@ const PALETTE = 'palette step: only the default of other roles';
 const UNUSED = 'not used by the core’s stylesheets';
 const LATER = 'kept for “few places”, which the core does not show yet';
 const NOT_OFFERED = {
-	'--color-accent': { via: '--color-accent-500', why: 'the embed’s accent parameter sets --color-accent-500, so the form does too' },
+	'--color-accent': {
+		via: '--color-accent-500',
+		why: 'the embed’s accent parameter sets --color-accent-500, so the form does too',
+	},
 	'--color-primary-50': { why: PALETTE },
 	'--color-primary-200': { why: PALETTE },
 	'--color-primary-700': { why: PALETTE },
@@ -214,7 +261,11 @@ const STATES = ['--color-danger-500', '--color-success-500'];
 const CLOSE = 0.1;
 
 const LABELS = {};
-ROLES.forEach((group) => group.items.forEach((role) => { LABELS[role.token] = role.label; }));
+ROLES.forEach((group) =>
+	group.items.forEach((role) => {
+		LABELS[role.token] = role.label;
+	}),
+);
 const labelOf = (name) => (GROUNDS[name] ? GROUNDS[name].label : LABELS[name] || name);
 
 /* ---------- colours ---------- */
@@ -246,7 +297,9 @@ function parse(text) {
 		const at = (i) => parseInt(h.slice(i, i + 2), 16);
 		return { r: at(0), g: at(2), b: at(4), a: h.length === 8 ? at(6) / 255 : 1 };
 	}
-	const rgb = /^rgba?\(\s*(\d{1,3})\s*[ ,]\s*(\d{1,3})\s*[ ,]\s*(\d{1,3})\s*(?:[/,]\s*([\d.]+)(%?)\s*)?\)$/i.exec(value);
+	const rgb = /^rgba?\(\s*(\d{1,3})\s*[ ,]\s*(\d{1,3})\s*[ ,]\s*(\d{1,3})\s*(?:[/,]\s*([\d.]+)(%?)\s*)?\)$/i.exec(
+		value,
+	);
 	if (rgb) {
 		const channel = (n) => Math.min(255, Number(n));
 		const alpha = rgb[4] === undefined ? 1 : Number(rgb[4]) / (rgb[5] ? 100 : 1);
@@ -339,8 +392,10 @@ function specificity(selector) {
 
 /* a media condition with the system set to mode */
 function mediaMatches(condition, mode) {
-	const scheme = /\(\s*prefers-color-scheme\s*:\s*(light|dark)\s*\)/ig;
-	const text = condition.replace(scheme, (all, wanted) => (wanted.toLowerCase() === mode ? '(min-width: 0px)' : '(max-width: -1px)'));
+	const scheme = /\(\s*prefers-color-scheme\s*:\s*(light|dark)\s*\)/gi;
+	const text = condition.replace(scheme, (all, wanted) =>
+		wanted.toLowerCase() === mode ? '(min-width: 0px)' : '(max-width: -1px)',
+	);
 	return window.matchMedia(text).matches;
 }
 
@@ -353,35 +408,47 @@ function read(css) {
 	sheet.replaceSync(String(css || '').replace(/@import[^;]*;/gi, ''));
 	const root = document.implementation.createHTMLDocument('').documentElement;
 	const found = empty();
-	const walk = (rules, mode) => Array.prototype.forEach.call(rules, (rule) => {
-		if (!rule.selectorText) {
-			if (rule.cssRules && (!rule.media || mediaMatches(rule.media.mediaText, mode))) walk(rule.cssRules, mode);
-			return;
-		}
-		const weights = rule.selectorText.split(/,(?![^(]*\))/).filter((s) => {
-			try { return root.matches(s); } catch (e) { return false; }
-		}).map(specificity);
-		if (!weights.length) return;
-		const weight = Math.max.apply(null, weights);
-		Array.prototype.forEach.call(rule.style, (name) => {
-			if (name.indexOf('--') !== 0) return;
-			const old = found[mode][name];
-			const important = rule.style.getPropertyPriority(name) === 'important' ? 10000 : 0;
-			if (old && old.weight > weight + important) return;
-			found[mode][name] = { value: rule.style.getPropertyValue(name).trim(), weight: weight + important, rule: rule };
+	const walk = (rules, mode) =>
+		Array.prototype.forEach.call(rules, (rule) => {
+			if (!rule.selectorText) {
+				if (rule.cssRules && (!rule.media || mediaMatches(rule.media.mediaText, mode))) walk(rule.cssRules, mode);
+				return;
+			}
+			const weights = rule.selectorText
+				.split(/,(?![^(]*\))/)
+				.filter((s) => {
+					try {
+						return root.matches(s);
+					} catch (e) {
+						return false;
+					}
+				})
+				.map(specificity);
+			if (!weights.length) return;
+			const weight = Math.max.apply(null, weights);
+			Array.prototype.forEach.call(rule.style, (name) => {
+				if (name.indexOf('--') !== 0) return;
+				const old = found[mode][name];
+				const important = rule.style.getPropertyPriority(name) === 'important' ? 10000 : 0;
+				if (old && old.weight > weight + important) return;
+				found[mode][name] = { value: rule.style.getPropertyValue(name).trim(), weight: weight + important, rule: rule };
+			});
 		});
-	});
 	MODES.forEach((mode) => walk(sheet.cssRules, mode));
-	MODES.forEach((mode) => Object.keys(found[mode]).forEach((name) => {
-		const other = found[mode === 'light' ? 'dark' : 'light'][name];
-		found[mode][name].both = !!other && other.rule === found[mode][name].rule;
-	}));
+	MODES.forEach((mode) =>
+		Object.keys(found[mode]).forEach((name) => {
+			const other = found[mode === 'light' ? 'dark' : 'light'][name];
+			found[mode][name].both = !!other && other.rule === found[mode][name].rule;
+		}),
+	);
 	return found;
 }
 
-const START = '/* openLitfass config UI: colours, start. Written by config.openlitfass.org; put rules of your own outside this block. */';
+const START =
+	'/* openLitfass config UI: colours, start. Written by config.openlitfass.org; put rules of your own outside this block. */';
 const END = '/* openLitfass config UI: colours, end */';
-const BLOCK = /(?:\r?\n)?\/\* openLitfass config UI: colours, start\.[^*]*\*\/([\s\S]*?)\/\* openLitfass config UI: colours, end \*\/[^\S\n]*\n?/;
+const BLOCK =
+	/(?:\r?\n)?\/\* openLitfass config UI: colours, start\.[^*]*\*\/([\s\S]*?)\/\* openLitfass config UI: colours, end \*\/[^\S\n]*\n?/;
 
 /* theme.css → { rest, values }: the colours of the form's block and
    everything else in the file, which the form never changes */
@@ -391,8 +458,12 @@ function split(css) {
 	if (!match) return { rest: text, values: empty() };
 	const values = empty();
 	const found = read(match[1]);
-	Object.keys(found.light).forEach((name) => { values.light[name] = found.light[name].value; });
-	Object.keys(found.dark).forEach((name) => { if (!found.dark[name].both) values.dark[name] = found.dark[name].value; });
+	Object.keys(found.light).forEach((name) => {
+		values.light[name] = found.light[name].value;
+	});
+	Object.keys(found.dark).forEach((name) => {
+		if (!found.dark[name].both) values.dark[name] = found.dark[name].value;
+	});
 	return { rest: text.slice(0, match.index) + text.slice(match.index + match[0].length), values: values };
 }
 
@@ -402,13 +473,17 @@ function split(css) {
 function base(rest) {
 	const found = read(rest);
 	const tokens = { light: Object.assign({}, DEFAULTS.light), dark: Object.assign({}, DEFAULTS.light, DEFAULTS.dark) };
-	Object.keys(found.light).forEach((name) => { tokens.light[name] = found.light[name].value; });
+	Object.keys(found.light).forEach((name) => {
+		tokens.light[name] = found.light[name].value;
+	});
 	Object.keys(found.dark).forEach((name) => {
 		// tokens.css sets its dark values with more weight than a plain :root
 		if (name in DEFAULTS.dark && found.dark[name].weight < 20) return;
 		tokens.dark[name] = found.dark[name].value;
 	});
-	const own = (name) => name in DEFAULTS.dark || MODES.some((mode) => found[mode][name] && (!found[mode][name].both || found[mode][name].weight > 10));
+	const own = (name) =>
+		name in DEFAULTS.dark ||
+		MODES.some((mode) => found[mode][name] && (!found[mode][name].both || found[mode][name].weight > 10));
 	return { tokens: tokens, ownDark: own };
 }
 
@@ -450,7 +525,9 @@ function colours(rest, values) {
 	const result = empty();
 	MODES.forEach((mode) => {
 		const tokens = Object.assign({}, known.tokens[mode]);
-		Object.keys(values.light).forEach((name) => { if (mode === 'light' || !known.ownDark(name)) tokens[name] = values.light[name]; });
+		Object.keys(values.light).forEach((name) => {
+			if (mode === 'light' || !known.ownDark(name)) tokens[name] = values.light[name];
+		});
 		if (mode === 'dark') Object.assign(tokens, values.dark);
 		// one side of a color-mix(): "colour" or "colour 40%"
 		const side = (text, seen) => {
@@ -463,14 +540,18 @@ function colours(rest, values) {
 			const mixed = /^color-mix\(\s*in\s+srgb\s*,([\s\S]*)\)$/i.exec(text);
 			if (mixed && /var\(/i.test(text)) {
 				const sides = splitArguments(mixed[1]).map((part) => side(part, seen));
-				return sides.length === 2 && sides[0] && sides[1] ? mix(sides[0].colour, sides[0].share, sides[1].colour, sides[1].share) : null;
+				return sides.length === 2 && sides[0] && sides[1]
+					? mix(sides[0].colour, sides[0].share, sides[1].colour, sides[1].share)
+					: null;
 			}
 			const ref = /^var\(\s*(--[\w-]+)\s*(?:,([\s\S]*))?\)$/.exec(text);
 			if (!ref) return parse(text);
 			if (ref[1] in tokens && seen.indexOf(ref[1]) < 0) return resolve(tokens[ref[1]], seen.concat([ref[1]]));
 			return ref[2] ? resolve(ref[2], seen) : null;
 		};
-		Object.keys(DEFAULTS.light).forEach((name) => { result[mode][name] = resolve(tokens[name], [name]); });
+		Object.keys(DEFAULTS.light).forEach((name) => {
+			result[mode][name] = resolve(tokens[name], [name]);
+		});
 	});
 	return result;
 }
@@ -478,7 +559,10 @@ function colours(rest, values) {
 /* the opaque colour of a ground; the page lies under everything */
 function ground(set, name) {
 	const white = { r: 255, g: 255, b: 255, a: 1 };
-	const solid = (token) => (set[token] ? over(set[token], token === '--color-bg' || !set['--color-bg'] ? white : over(set['--color-bg'], white)) : null);
+	const solid = (token) =>
+		set[token]
+			? over(set[token], token === '--color-bg' || !set['--color-bg'] ? white : over(set['--color-bg'], white))
+			: null;
 	const def = GROUNDS[name];
 	if (!def) return solid(name);
 	if (def.over) return set[def.over[0]] && solid(def.over[1]) ? over(set[def.over[0]], solid(def.over[1])) : null;
@@ -486,35 +570,46 @@ function ground(set, name) {
 	const b = solid(def.mix[2]);
 	const share = def.mix[1] / 100;
 	if (!a || !b) return null;
-	return { r: a.r * share + b.r * (1 - share), g: a.g * share + b.g * (1 - share), b: a.b * share + b.b * (1 - share), a: 1 };
+	return {
+		r: a.r * share + b.r * (1 - share),
+		g: a.g * share + b.g * (1 - share),
+		b: a.b * share + b.b * (1 - share),
+		a: 1,
+	};
 }
 
 /* the tokens a ground depends on */
-const groundTokens = (name) => (GROUNDS[name] ? (GROUNDS[name].mix || GROUNDS[name].over).filter((t) => typeof t === 'string') : [name]);
+const groundTokens = (name) =>
+	GROUNDS[name] ? (GROUNDS[name].mix || GROUNDS[name].over).filter((t) => typeof t === 'string') : [name];
 
 /* all pairs: [{ fg, on, min, light: { ratio, ok, fg, bg }, dark: … }] */
 function pairs(set) {
 	const list = [];
-	PAIRS.forEach((pair) => pair.on.forEach((on) => {
-		const row = { fg: pair.fg, on: on, min: pair.min };
-		MODES.forEach((mode) => {
-			const fg = set[mode][pair.fg];
-			const bg = ground(set[mode], on);
-			const ratio = fg && bg ? contrast(fg, bg) : null;
-			row[mode] = { ratio: ratio, ok: ratio === null || ratio >= pair.min, fg: fg, bg: bg };
-		});
-		list.push(row);
-	}));
+	PAIRS.forEach((pair) =>
+		pair.on.forEach((on) => {
+			const row = { fg: pair.fg, on: on, min: pair.min };
+			MODES.forEach((mode) => {
+				const fg = set[mode][pair.fg];
+				const bg = ground(set[mode], on);
+				const ratio = fg && bg ? contrast(fg, bg) : null;
+				row[mode] = { ratio: ratio, ok: ratio === null || ratio >= pair.min, fg: fg, bg: bg };
+			});
+			list.push(row);
+		}),
+	);
 	return list;
 }
 
 /* state colours the accent is easily confused with: [{ mode, state }] */
 function closeStates(set) {
 	const list = [];
-	MODES.forEach((mode) => STATES.forEach((state) => {
-		const accent = set[mode]['--color-accent-500'];
-		if (accent && set[mode][state] && distance(accent, set[mode][state]) < CLOSE) list.push({ mode: mode, state: state });
-	}));
+	MODES.forEach((mode) =>
+		STATES.forEach((state) => {
+			const accent = set[mode]['--color-accent-500'];
+			if (accent && set[mode][state] && distance(accent, set[mode][state]) < CLOSE)
+				list.push({ mode: mode, state: state });
+		}),
+	);
 	return list;
 }
 

@@ -20,7 +20,13 @@ const q = (s) => '“' + s + '”';
 
 /* ---------- field names and types (strictjson, encoding/json) ---------- */
 
-const TYPE_NAMES = { s: 'a text', b: 'true or false', i: 'a whole number', u: 'a whole number that is not negative', f: 'a number' };
+const TYPE_NAMES = {
+	s: 'a text',
+	b: 'true or false',
+	i: 'a whole number',
+	u: 'a whole number that is not negative',
+	f: 'a number',
+};
 
 /* the field a JSON key decodes into: the exact name or, as in
    encoding/json, the same name in another case */
@@ -34,7 +40,8 @@ function distance(a, b) {
 	let row = Array.from({ length: b.length + 1 }, (_, i) => i);
 	for (let i = 1; i <= a.length; i++) {
 		const next = [i];
-		for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+		for (let j = 1; j <= b.length; j++)
+			next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
 		row = next;
 	}
 	return row[b.length];
@@ -63,10 +70,14 @@ const join = (path, key) => (path ? path + '.' + key : key);
 function walk(node, value, path, out) {
 	if (value === null || value === undefined || node === '*') return;
 	if (typeof node === 'string') {
-		const ok = node === 's' ? typeof value === 'string'
-			: node === 'b' ? typeof value === 'boolean'
-			: node === 'f' ? typeof value === 'number'
-			: Number.isInteger(value) && (node === 'i' || value >= 0);
+		const ok =
+			node === 's'
+				? typeof value === 'string'
+				: node === 'b'
+					? typeof value === 'boolean'
+					: node === 'f'
+						? typeof value === 'number'
+						: Number.isInteger(value) && (node === 'i' || value >= 0);
 		if (!ok) out.push(q(path) + ' must be ' + TYPE_NAMES[node]);
 		return;
 	}
@@ -163,9 +174,13 @@ function validTimeZone(name) {
 /* ---------- opening hours (internal/openinghours) ---------- */
 
 class HoursError extends Error {}
-const fail = (text) => { throw new HoursError(text); };
+const fail = (text) => {
+	throw new HoursError(text);
+};
 
-const MONTHS = new Map(['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'].map((name, i) => [name, i + 1]));
+const MONTHS = new Map(
+	['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'].map((name, i) => [name, i + 1]),
+);
 const WEEKDAYS = new Map(['mo', 'tu', 'we', 'th', 'fr', 'sa', 'su'].map((name, i) => [name, i]));
 const MONTH_DAYS = [0, 31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 const UNSUPPORTED = new Map([
@@ -185,7 +200,7 @@ const isLetter = (c) => /\p{L}/u.test(c);
 function tokenize(text) {
 	const out = [];
 	const r = Array.from(text);
-	for (let i = 0; i < r.length;) {
+	for (let i = 0; i < r.length; ) {
 		const c = r[i];
 		if (/\s/.test(c) || c === '\u0085') {
 			i++;
@@ -219,7 +234,8 @@ function tokenize(text) {
 				const h = Number(num);
 				const m = Number(r.slice(j + 1, k).join('') || '0');
 				const shown = r.slice(i, k).join('');
-				if (num.length > 2 || k - j - 1 !== 2 || h > 24 || m > 59 || (h === 24 && m !== 0)) fail('invalid time ' + q(shown));
+				if (num.length > 2 || k - j - 1 !== 2 || h > 24 || m > 59 || (h === 24 && m !== 0))
+					fail('invalid time ' + q(shown));
 				out.push({ kind: 'time', text: shown, n: h * 60 + m });
 				i = k;
 			} else {
@@ -297,9 +313,14 @@ function parseHoursPart(toks) {
 					fail('month or day expected after "-"');
 				}
 			}
-			if (year !== 0 && (endYear > year) !== (to < from)) fail('year ranges are not supported');
+			if (year !== 0 && endYear > year !== to < from) fail('year ranges are not supported');
 			t = peek();
-			const more = !!t && t.kind === 'comma' && pos + 1 < toks.length && toks[pos + 1].kind === 'word' && MONTHS.has(toks[pos + 1].text.toLowerCase());
+			const more =
+				!!t &&
+				t.kind === 'comma' &&
+				pos + 1 < toks.length &&
+				toks[pos + 1].kind === 'word' &&
+				MONTHS.has(toks[pos + 1].text.toLowerCase());
 			if (!more) return;
 			next();
 		}
@@ -503,12 +524,14 @@ function instanceProblems(obj) {
 		const seen = [];
 		obj.languages.filter(isString).forEach((entry) => {
 			const code = entry.trim().toLowerCase();
-			if (LANGUAGES.indexOf(code) < 0) p.push('“languages”: there are no interface texts for ' + q(entry) + ', only for ' + LANGUAGES.join(', '));
+			if (LANGUAGES.indexOf(code) < 0)
+				p.push('“languages”: there are no interface texts for ' + q(entry) + ', only for ' + LANGUAGES.join(', '));
 			else if (seen.indexOf(code) >= 0) p.push('“languages” lists ' + q(code) + ' twice');
 			else seen.push(code);
 		});
 		const base = (tagged ? language.trim() : DEFAULT_LANGUAGE).split('-')[0].toLowerCase();
-		if (seen.indexOf(base) >= 0) p.push('“languages” repeats ' + q(base) + ', which is already the language of the site');
+		if (seen.indexOf(base) >= 0)
+			p.push('“languages” repeats ' + q(base) + ', which is already the language of the site');
 	}
 	INT_RANGES.forEach((r) => {
 		const v = obj[r.key];
@@ -517,7 +540,8 @@ function instanceProblems(obj) {
 	});
 	Object.keys(CHOICES).forEach((key) => {
 		const v = str(obj[key]);
-		if (v && CHOICES[key].indexOf(v.trim().toLowerCase()) < 0) p.push(q(key) + ' must be one of ' + CHOICES[key].join(', '));
+		if (v && CHOICES[key].indexOf(v.trim().toLowerCase()) < 0)
+			p.push(q(key) + ' must be one of ' + CHOICES[key].join(', '));
 	});
 	return p;
 }
@@ -548,8 +572,10 @@ function categoriesProblems(obj) {
 	});
 	if (fallback && !names.has(fallback)) p.push('the fallback ' + q(fallback) + ' is not one of the categories');
 	groups.forEach((group, member) => {
-		if (!names.has(group) || group === member) p.push('category ' + q(member) + ': the group ' + q(group) + ' is not another category');
-		else if (groups.has(group)) p.push('category ' + q(member) + ': the group ' + q(group) + ' is itself in a group (only one level)');
+		if (!names.has(group) || group === member)
+			p.push('category ' + q(member) + ': the group ' + q(group) + ' is not another category');
+		else if (groups.has(group))
+			p.push('category ' + q(member) + ': the group ' + q(group) + ' is itself in a group (only one level)');
 	});
 	return p;
 }
@@ -571,17 +597,21 @@ function originProblems(place) {
 	// one day of slack, as in the core
 	const today = new Date();
 	const limit = isoDate(new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1));
-	Object.keys(origin).sort().forEach((key) => {
-		const o = isObject(origin[key]) ? origin[key] : {};
-		const where = 'origin ' + q(key) + ': ';
-		if (ORIGIN_FIELDS.indexOf(key) < 0) p.push(where + 'not a detail that can have a source (' + ORIGIN_FIELDS.join(', ') + ')');
-		else if (!str(place[key]).trim()) p.push(where + 'the place has no ' + key);
-		else if (!str(o.name).trim()) p.push(where + 'the name is missing');
-		else if (Array.from(o.name).length > MAX_ORIGIN_NAME) p.push(where + 'the name is longer than ' + MAX_ORIGIN_NAME + ' characters');
-		else if (str(o.url) && !safeURL(o.url)) p.push(where + 'the url must be an absolute http or https URL');
-		else if (str(o.checked) && !validDate(o.checked)) p.push(where + '“checked” must be a date YYYY-MM-DD');
-		else if (str(o.checked) > limit) p.push(where + '“checked” is in the future');
-	});
+	Object.keys(origin)
+		.sort()
+		.forEach((key) => {
+			const o = isObject(origin[key]) ? origin[key] : {};
+			const where = 'origin ' + q(key) + ': ';
+			if (ORIGIN_FIELDS.indexOf(key) < 0)
+				p.push(where + 'not a detail that can have a source (' + ORIGIN_FIELDS.join(', ') + ')');
+			else if (!str(place[key]).trim()) p.push(where + 'the place has no ' + key);
+			else if (!str(o.name).trim()) p.push(where + 'the name is missing');
+			else if (Array.from(o.name).length > MAX_ORIGIN_NAME)
+				p.push(where + 'the name is longer than ' + MAX_ORIGIN_NAME + ' characters');
+			else if (str(o.url) && !safeURL(o.url)) p.push(where + 'the url must be an absolute http or https URL');
+			else if (str(o.checked) && !validDate(o.checked)) p.push(where + '“checked” must be a date YYYY-MM-DD');
+			else if (str(o.checked) > limit) p.push(where + '“checked” is in the future');
+		});
 	return p;
 }
 
@@ -592,7 +622,8 @@ function placesProblems(obj, ctx) {
 	const p = [];
 	const types = new Set();
 	arr(obj.types).forEach((t, i) => {
-		if (!isObject(t) || !str(t.name) || !arr(t.icon).length) p.push('place type ' + (i + 1) + ' needs a name and an icon');
+		if (!isObject(t) || !str(t.name) || !arr(t.icon).length)
+			p.push('place type ' + (i + 1) + ' needs a name and an icon');
 		else types.add(t.name);
 	});
 	const publicHolidays = str(obj.publicHolidays);
@@ -602,17 +633,28 @@ function placesProblems(obj, ctx) {
 		const id = str(place.id);
 		const name = str(place.name);
 		const who = 'place ' + q(id);
-		if (!PLACE_ID.test(id)) p.push('place ' + (i + 1) + (name ? ' (' + name + ')' : '') + ': the id ' + q(id) + ' must be lower-case letters, digits and hyphens');
+		if (!PLACE_ID.test(id))
+			p.push(
+				'place ' +
+					(i + 1) +
+					(name ? ' (' + name + ')' : '') +
+					': the id ' +
+					q(id) +
+					' must be lower-case letters, digits and hyphens',
+			);
 		else if (ids.has(id)) p.push('the place id ' + q(id) + ' is used twice');
 		ids.add(id);
 		if (!name.trim()) p.push(who + ' has no name');
-		if (str(place.url) && !safeURL(place.url)) p.push(who + ': the url must be a plain http(s) address without user information');
-		if (!types.has(str(place.type))) p.push(who + ': the type ' + q(str(place.type)) + ' is not one of the place types');
+		if (str(place.url) && !safeURL(place.url))
+			p.push(who + ': the url must be a plain http(s) address without user information');
+		if (!types.has(str(place.type)))
+			p.push(who + ': the type ' + q(str(place.type)) + ' is not one of the place types');
 		originProblems(place).forEach((text) => p.push(who + ': ' + text));
 		const hours = str(place.hours);
 		if (!hours.trim()) return;
 		try {
-			if (parseHours(hours).ph && !publicHolidays) p.push(who + ': the hours name public holidays (PH), but “publicHolidays” names no day list');
+			if (parseHours(hours).ph && !publicHolidays)
+				p.push(who + ': the hours name public holidays (PH), but “publicHolidays” names no day list');
 		} catch (e) {
 			if (!(e instanceof HoursError)) throw e;
 			p.push(who + ': hours: ' + e.message);
@@ -622,16 +664,21 @@ function placesProblems(obj, ctx) {
 	const refs = new Map();
 	list.forEach((place) => {
 		const id = str(place.id);
-		arr(place.refs).filter(isString).forEach((ref) => {
-			if (ref.trim() !== ref || ref === '') p.push('place ' + q(id) + ': the ref ' + q(ref) + ' must not be empty or start or end with spaces');
-			else if (ids.has(ref)) p.push('place ' + q(id) + ': the ref ' + q(ref) + ' is the id of a place');
-			else if (refs.has(ref)) p.push('the ref ' + q(ref) + ' is used by ' + q(refs.get(ref)) + ' and ' + q(id));
-			refs.set(ref, id);
-		});
+		arr(place.refs)
+			.filter(isString)
+			.forEach((ref) => {
+				if (ref.trim() !== ref || ref === '')
+					p.push('place ' + q(id) + ': the ref ' + q(ref) + ' must not be empty or start or end with spaces');
+				else if (ids.has(ref)) p.push('place ' + q(id) + ': the ref ' + q(ref) + ' is the id of a place');
+				else if (refs.has(ref)) p.push('the ref ' + q(ref) + ' is used by ' + q(refs.get(ref)) + ' and ' + q(id));
+				refs.set(ref, id);
+			});
 	});
 	if (publicHolidays && ctx && ctx.lists !== undefined) {
-		if (ctx.listsBroken) p.push('“publicHolidays”: holidays.json has mistakes of its own, so the public holidays cannot be read');
-		else if (!ctx.lists || !has(ctx.lists, publicHolidays)) p.push('“publicHolidays” names ' + q(publicHolidays) + ', which is not a day list in holidays.json');
+		if (ctx.listsBroken)
+			p.push('“publicHolidays”: holidays.json has mistakes of its own, so the public holidays cannot be read');
+		else if (!ctx.lists || !has(ctx.lists, publicHolidays))
+			p.push('“publicHolidays” names ' + q(publicHolidays) + ', which is not a day list in holidays.json');
 	}
 	return p;
 }
@@ -678,8 +725,16 @@ function sourceProblems(obj, ctx) {
 				if (!value && declared[key].required) missing.push(key);
 				values[key] = value;
 			});
-			if (missing.length) p.push('the preset ' + q(presetName) + ' needs the parameter' + (missing.length === 1 ? ' ' : 's ') + missing.sort().join(', '));
-			const fill = (text) => Object.keys(values).reduce((s, key) => s.split('{' + key + '}').join(values[key]), str(text));
+			if (missing.length)
+				p.push(
+					'the preset ' +
+						q(presetName) +
+						' needs the parameter' +
+						(missing.length === 1 ? ' ' : 's ') +
+						missing.sort().join(', '),
+				);
+			const fill = (text) =>
+				Object.keys(values).reduce((s, key) => s.split('{' + key + '}').join(values[key]), str(text));
 			const source = isObject(preset.source) ? preset.source : {};
 			base = { type: fill(source.type), url: fill(source.url), authEnv: fill(source.authEnv), area: source.area };
 		}
@@ -695,7 +750,8 @@ function sourceProblems(obj, ctx) {
 	}
 	const authEnv = str(pick('authEnv'));
 	if (authEnv && !AUTH_ENV.test(authEnv)) p.push('“authEnv” must start with OL_AUTH_ followed by A-Z, 0-9 or _');
-	else if (authEnv && complete && !httpsURL(str(pick('url')))) p.push('“authEnv”: credentials are only sent over https, so “url” must start with https://');
+	else if (authEnv && complete && !httpsURL(str(pick('url'))))
+		p.push('“authEnv”: credentials are only sent over https, so “url” must start with https://');
 	const type = str(pick('type'));
 	if (complete && SOURCE_TYPES.indexOf(type) < 0) p.push(type ? 'unknown type ' + q(type) : '“type” is missing');
 	return p;
@@ -703,7 +759,26 @@ function sourceProblems(obj, ctx) {
 
 /* ---------- inbox/*.json (sources.parseInboxFile) ---------- */
 
-const INBOX_WEEKDAYS = ['so', 'su', 'sun', 'mo', 'mon', 'di', 'tu', 'tue', 'mi', 'we', 'wed', 'do', 'th', 'thu', 'fr', 'fri', 'sa', 'sat'];
+const INBOX_WEEKDAYS = [
+	'so',
+	'su',
+	'sun',
+	'mo',
+	'mon',
+	'di',
+	'tu',
+	'tue',
+	'mi',
+	'we',
+	'wed',
+	'do',
+	'th',
+	'thu',
+	'fr',
+	'fri',
+	'sa',
+	'sat',
+];
 
 /* ctx.lists as for places.json; without it set, the entries of "dates"
    and "except" are not checked */
@@ -722,9 +797,14 @@ function inboxProblems(obj, ctx) {
 	if (!weekdays.length && !arr(repeat.dates).length) p.push('repeat needs “weekdays” (with “from”) or “dates”');
 	if (ctx && ctx.lists !== undefined) {
 		const lists = ctx.lists || {};
-		['dates', 'except'].forEach((key) => arr(repeat[key]).filter(isString).forEach((entry) => {
-			if (!has(lists, entry.trim()) && !parseDay(entry)) p.push('repeat: “' + key + '”: ' + q(entry) + ' is neither a day nor a day list in holidays.json');
-		}));
+		['dates', 'except'].forEach((key) =>
+			arr(repeat[key])
+				.filter(isString)
+				.forEach((entry) => {
+					if (!has(lists, entry.trim()) && !parseDay(entry))
+						p.push('repeat: “' + key + '”: ' + q(entry) + ' is neither a day nor a day list in holidays.json');
+				}),
+		);
 	}
 	if (weekdays.length && !unknown.length) {
 		const from = str(repeat.from);
@@ -741,7 +821,13 @@ function inboxProblems(obj, ctx) {
 
 /* ---------- the files of an instance ---------- */
 
-const RULES = { instance: instanceProblems, categories: categoriesProblems, places: placesProblems, source: sourceProblems, inbox: inboxProblems };
+const RULES = {
+	instance: instanceProblems,
+	categories: categoriesProblems,
+	places: placesProblems,
+	source: sourceProblems,
+	inbox: inboxProblems,
+};
 /* what the core does about a mistake in a file of each kind: after the
    path of the file, and as a sentence of its own */
 const EFFECTS = {
