@@ -2,10 +2,8 @@
    renders the forms (field names are the labels in lower case, spaces as
    "_"); the functions here read and write them by name, alone or by the
    field descriptors of assets/descriptors.js. */
+import { formValue, putValue } from './descriptors.js';
 import { el } from './elements.js';
-import { parseIcon } from './iconpaths.js';
-import { getPath, isEmpty, setPath } from './objects.js';
-import { joinLines, splitLines, splitList } from './strings.js';
 
 function fields(root, name) {
 	return Array.prototype.slice.call(root.querySelectorAll(`[name="${CSS.escape(name)}"]`));
@@ -51,92 +49,22 @@ function getRawValue(root, name) {
 
 function readObject(root, descs) {
 	const obj = {};
-	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: split in #113
 	descs.forEach((d) => {
 		if (d.type === 'meta') return;
 		const raw = d.type === 'raw' ? getRawValue(root, d.name) : getValue(root, d.name);
-		if (raw === undefined) return;
-		let value;
-		switch (d.type) {
-			case 'int':
-				value = raw === '' ? undefined : parseInt(raw, 10);
-				break;
-			case 'number':
-				value = raw === '' ? undefined : Number(raw);
-				break;
-			case 'list':
-				value = splitList(raw);
-				break;
-			case 'lines':
-				value = splitLines(raw);
-				break;
-			case 'intlist':
-				value = splitList(raw)
-					.map((n) => parseInt(n, 10))
-					.filter((n) => !Number.isNaN(n));
-				break;
-			case 'icon':
-				value = parseIcon(raw).paths;
-				break;
-			case 'bool':
-				value = raw.length ? true : undefined;
-				break;
-			case 'boolon':
-				value = raw.length ? undefined : false;
-				break;
-			case 'choices':
-				value = raw.slice();
-				break;
-			case 'flags':
-				Object.keys(d.flags).forEach((label) => {
-					if (raw.indexOf(label) >= 0) setPath(obj, d.flags[label], true);
-				});
-				return;
-			default:
-				value = raw;
-		}
-		if (typeof value === 'number' && Number.isNaN(value)) value = undefined;
-		if (!isEmpty(value)) setPath(obj, d.key || d.name, value);
+		if (raw !== undefined) putValue(obj, d, raw);
 	});
 	return obj;
 }
 
 function writeObject(root, descs, obj) {
-	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: split in #113
 	descs.forEach((d) => {
 		if (d.type === 'meta') return;
-		if (d.type === 'flags') {
-			setValue(
-				root,
-				d.name,
-				Object.keys(d.flags).filter((label) => getPath(obj, d.flags[label]) === true),
-			);
-			return;
-		}
-		const value = getPath(obj, d.key || d.name);
-		switch (d.type) {
-			case 'list':
-			case 'intlist':
-				setValue(root, d.name, Array.isArray(value) ? value.join(', ') : value);
-				break;
-			case 'lines':
-				setValue(root, d.name, Array.isArray(value) ? joinLines(value) : value);
-				break;
-			case 'icon':
-				setValue(root, d.name, Array.isArray(value) ? value.join('\n') : value);
-				break;
-			case 'bool':
-				setValue(root, d.name, value === true ? fields(root, d.name).map((c) => c.value) : []);
-				break;
-			case 'boolon':
-				setValue(root, d.name, value === false ? [] : fields(root, d.name).map((c) => c.value));
-				break;
-			case 'choices':
-				setValue(root, d.name, Array.isArray(value) ? value : []);
-				break;
-			default:
-				setValue(root, d.name, value);
-		}
+		setValue(
+			root,
+			d.name,
+			formValue(d, obj, () => fields(root, d.name).map((c) => c.value)),
+		);
 	});
 }
 

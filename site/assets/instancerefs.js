@@ -4,15 +4,15 @@
 import { draftOf } from './drafts.js';
 import { el } from './elements.js';
 import { datalist } from './formfields.js';
+import { categoryNamesOf, filesUsing, missingRefs, placeKeysOf } from './references.js';
 import * as WS from './workspace.js';
 
 function knownCategories() {
 	const fromWs = WS.categoryNames();
 	if (fromWs) return { names: fromWs, from: 'categories.json of the loaded instance' };
 	const draft = draftOf('categories');
-	if (draft && Array.isArray(draft.categories) && draft.categories.length) {
-		return { names: draft.categories.map((c) => c.name).filter(Boolean), from: 'your categories.json draft' };
-	}
+	if (draft && Array.isArray(draft.categories) && draft.categories.length)
+		return { names: categoryNamesOf(draft), from: 'your categories.json draft' };
 	return null;
 }
 
@@ -20,14 +20,23 @@ function knownPlaces() {
 	const fromWs = WS.placeKeys();
 	if (fromWs) return { names: fromWs, from: 'places.json of the loaded instance' };
 	const draft = draftOf('places');
-	if (draft && Array.isArray(draft.places) && draft.places.length) {
-		const keys = [];
-		draft.places.forEach((pl) => {
-			if (pl.id) keys.push(pl.id);
-			(pl.refs || []).forEach((r) => keys.push(r));
-		});
-		return { names: keys, from: 'your places.json draft' };
-	}
+	if (draft && Array.isArray(draft.places) && draft.places.length)
+		return { names: placeKeysOf(draft), from: 'your places.json draft' };
+	return null;
+}
+
+/* the instance's day lists, from the loaded instance or the holidays draft */
+function knownDayLists() {
+	if (WS.active())
+		return {
+			names: WS.dayListNames() || [],
+			from: WS.has('holidays.json')
+				? 'holidays.json of the loaded instance'
+				: 'the loaded instance (it has no holidays.json)',
+		};
+	const draft = draftOf('holidays');
+	if (draft && Object.keys(WS.dayLists(draft)).length)
+		return { names: Object.keys(WS.dayLists(draft)), from: 'your holidays.json draft' };
 	return null;
 }
 
@@ -41,34 +50,11 @@ function instanceDatalists() {
 
 /* refs: [{ where, value }] -> problems against the known categories/places */
 function refProblems(catRefs, placeRefs) {
-	const p = [];
-	const cats = knownCategories();
-	if (cats) {
-		catRefs.forEach((r) => {
-			if (r.value && cats.names.indexOf(r.value) < 0)
-				p.push(`${r.where}: “${r.value}” is not a category in ${cats.from}; such events get the fallback icon.`);
-		});
-	} else if (catRefs.length) {
-		p.push('The categories cannot be checked: load your instance on the start page, or fill in categories.json first.');
-	}
-	const places = knownPlaces();
-	if (places) {
-		placeRefs.forEach((r) => {
-			if (r.value && places.names.indexOf(r.value) < 0)
-				p.push(`${r.where}: “${r.value}” is not an id or ref in ${places.from}.`);
-		});
-	}
-	return p;
+	return missingRefs(catRefs, placeRefs, knownCategories(), knownPlaces());
 }
 
-function filesUsing(refs, value) {
-	return refs
-		.filter((r) => r.value === value)
-		.map((r) => r.path)
-		.filter((p, i, all) => all.indexOf(p) === i);
-}
-
-/* table cell: the files of the loaded instance that use value */
+/* table cell: the files of the loaded instance that use the value, or one
+   of the values */
 function usedIn(refs, value) {
 	const files = filesUsing(refs, value);
 	if (!files.length) return el('span', { class: 'cfg-muted', text: '–' });
@@ -117,21 +103,6 @@ function removeNote(refs, value, consequence) {
 	if (!WS.active()) return `Sources and inbox events that use “${value}” need to be changed as well. ${consequence}`;
 	const files = filesUsing(refs, value);
 	return files.length ? `It is used in: ${files.join(', ')}. ${consequence}` : '';
-}
-
-/* the instance's day lists, from the loaded instance or the holidays draft */
-function knownDayLists() {
-	if (WS.active())
-		return {
-			names: WS.dayListNames() || [],
-			from: WS.has('holidays.json')
-				? 'holidays.json of the loaded instance'
-				: 'the loaded instance (it has no holidays.json)',
-		};
-	const draft = draftOf('holidays');
-	if (draft && Object.keys(WS.dayLists(draft)).length)
-		return { names: Object.keys(WS.dayLists(draft)), from: 'your holidays.json draft' };
-	return null;
 }
 
 export {
