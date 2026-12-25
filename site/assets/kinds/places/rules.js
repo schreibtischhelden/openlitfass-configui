@@ -52,7 +52,8 @@ function placeProblems(pl, obj, types, seen) {
 	const p = [];
 	if (!RE.id.test(pl.id || ''))
 		p.push(`Place “${pl.name || pl.id}”: the ID may only contain lower-case letters, digits and hyphens.`);
-	if (types.indexOf(pl.type) < 0) p.push(`Place “${pl.id}”: the type “${pl.type || ''}” is not one of the place types.`);
+	if (types.indexOf(pl.type) < 0)
+		p.push(`Place “${pl.id}”: the type “${pl.type || ''}” is not one of the place types.`);
 	[pl.id].concat(pl.refs || []).forEach((ref) => {
 		if (!ref) return;
 		if (seen[ref] && seen[ref] !== pl.id)

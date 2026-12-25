@@ -109,7 +109,10 @@ function renderBar(pg) {
 			button('Remove from the instance', () => removeFromInstance(pg), 'cfg-link cfg-danger'),
 		);
 	} else {
-		pg.bar.append(' ', button('Add to the instance', () => addToInstance(pg)));
+		pg.bar.append(
+			' ',
+			button('Add to the instance', () => addToInstance(pg)),
+		);
 	}
 	pg.bar.append(
 		' ',

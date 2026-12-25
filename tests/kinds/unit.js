@@ -1,6 +1,8 @@
 /* Unit tests of the pure logic of the kinds of files
    (site/assets/kinds/<kind>/): what the forms report about a file and the
    values that differ between form and file. */
+
+import { spec as categories } from '../../site/assets/kinds/categories/page.js';
 import { categoriesProblems, membersOf } from '../../site/assets/kinds/categories/rules.js';
 import { forms } from '../../site/assets/kinds/forms.js';
 import {
@@ -12,12 +14,23 @@ import {
 	listsWith,
 	renameInLists,
 } from '../../site/assets/kinds/holidays/days.js';
-import { coordinateProblems, inboxProblems, inboxRefs, paidPrice, priceChoice } from '../../site/assets/kinds/inbox/rules.js';
+import { spec as holidays } from '../../site/assets/kinds/holidays/page.js';
+import { spec as inbox } from '../../site/assets/kinds/inbox/page.js';
+import {
+	coordinateProblems,
+	inboxProblems,
+	inboxRefs,
+	paidPrice,
+	priceChoice,
+} from '../../site/assets/kinds/inbox/rules.js';
+import { spec as instance } from '../../site/assets/kinds/instance/page.js';
 import { instanceProblems } from '../../site/assets/kinds/instance/rules.js';
 import { choiceOf, languagesOf, ownContact, withoutDefaults } from '../../site/assets/kinds/instance/values.js';
 import { PLACE } from '../../site/assets/kinds/places/fields.js';
+import { spec as places } from '../../site/assets/kinds/places/page.js';
 import { originProblems, placeEntryProblem, placesProblems, retype } from '../../site/assets/kinds/places/rules.js';
 import { SOURCE_BY_TYPE } from '../../site/assets/kinds/source/fields.js';
+import { spec as source } from '../../site/assets/kinds/source/page.js';
 import { requestProblems } from '../../site/assets/kinds/source/requests.js';
 import { ruleProblem, sourceProblems } from '../../site/assets/kinds/source/rules.js';
 import {
@@ -40,12 +53,17 @@ import { eq, ok, test } from '../sourcetest/harness.js';
 const iso = (dates) => dates.map((d) => d.toISOString().slice(0, 10));
 const has = (problems, part) => problems.some((p) => p.indexOf(part) >= 0);
 
-test('kinds: every kind page loads and has a spec; the forms name only kind pages', async () => {
-	for (const page of Object.keys(KINDS)) {
-		const kind = await KINDS[page]();
-		ok(kind.spec && typeof kind.spec.build === 'function', `${page}: no spec with build`);
-		ok(typeof kind.spec.load === 'function', `${page}: no spec with load`);
-	}
+// imported here and not through KINDS: headless Chrome with a virtual time budget does not wait for import()
+const SPECS = { instance, categories, places, holidays, inbox, source };
+
+test('kinds: every kind page has a spec; the forms name only kind pages', () => {
+	eq(Object.keys(KINDS), Object.keys(SPECS));
+	Object.keys(SPECS).forEach((page) => {
+		const spec = SPECS[page];
+		ok(typeof spec.build === 'function', `${page}: no spec with build`);
+		ok(typeof spec.load === 'function', `${page}: no spec with load`);
+		ok(typeof spec.validate === 'function', `${page}: no spec with validate`);
+	});
 	Object.keys(forms).forEach((kind) => {
 		forms[kind].forEach((form) => ok(form.page in KINDS, `forms of ${kind}: “${form.page}” is not a kind page`));
 	});
@@ -116,12 +134,33 @@ test('inbox: coordinates come in pairs', () => {
 
 test('inbox: a file needs a name, a title and a date', () => {
 	const form = { stem: 'fest', price: 'free', amount: '' };
-	eq(inboxProblems({ title: 'Fest', date: '2026-06-01' }, form, {}), []);
-	const problems = inboxProblems({}, { stem: '', price: 'free', amount: '' }, {});
+	eq(inboxProblems({ title: 'Fest', date: '2026-06-01' }, form, null), []);
+	const problems = inboxProblems({}, { stem: '', price: 'free', amount: '' }, null);
 	ok(has(problems, 'Give the file a name'));
 	ok(has(problems, 'The title is required'));
 	ok(has(problems, 'Give a date'));
-	ok(has(inboxProblems({ title: 'Fest', date: '2026-06-01' }, { stem: 'a.example', price: 'free', amount: '' }, {}), '.example.json'));
+	ok(
+		has(
+			inboxProblems({ title: 'Fest', date: '2026-06-01' }, { stem: 'a.example', price: 'free', amount: '' }, null),
+			'.example.json',
+		),
+	);
+});
+
+test('inbox: a recurring event names days or known day lists', () => {
+	const form = { stem: 'markt', price: 'free', amount: '' };
+	const lists = { names: ['ferien'], from: 'holidays.json' };
+	const event = (except) => ({ title: 'Markt', repeat: { weekdays: ['sa'], from: '2026-01-01', except: except } });
+	eq(inboxProblems(event(['12-24', 'easter+1', 'ferien']), form, lists), []);
+	ok(has(inboxProblems(event(['feiertage']), form, lists), 'neither a day nor a list in holidays.json'));
+	eq(inboxProblems(event(['feiertage']), form, null), []);
+	ok(has(inboxProblems(event(['not a day!']), form, lists), 'is not a day'));
+	ok(
+		has(
+			inboxProblems({ title: 'Markt', date: '2026-06-01', repeat: { from: '2026-01-01' } }, form, lists),
+			'leave the date empty',
+		),
+	);
 });
 
 test('inbox: the categories and the place a file refers to', () => {
@@ -181,8 +220,12 @@ test('places: a detail checked in the future or without a source is reported', (
 	const today = new Date(2026, 5, 1);
 	eq(originProblems({}, today), []);
 	eq(originProblems({ hours: 'Mo 10-12', origin: { hours: { name: 'OSM', checked: '2026-05-01' } } }, today), []);
-	ok(originProblems({ hours: 'Mo 10-12', origin: { hours: { name: 'OSM', checked: '2026-07-01' } } }, today).length > 0);
-	ok(originProblems({ hours: 'Mo 10-12', origin: { hours: { name: 'OSM', checked: '2026-02-30' } } }, today).length > 0);
+	ok(
+		originProblems({ hours: 'Mo 10-12', origin: { hours: { name: 'OSM', checked: '2026-07-01' } } }, today).length > 0,
+	);
+	ok(
+		originProblems({ hours: 'Mo 10-12', origin: { hours: { name: 'OSM', checked: '2026-02-30' } } }, today).length > 0,
+	);
 	ok(originProblems({ hours: 'Mo 10-12', origin: { hours: { unconfirmed: true } } }, today).length > 0);
 });
 
@@ -191,7 +234,12 @@ test('places: types and refs of an entry, and the file as a whole', () => {
 	ok(placeEntryProblem({ id: 'hall', type: 'bar' }, ['venue']).indexOf('“bar”') >= 0);
 	ok(placeEntryProblem({ id: 'hall', type: 'venue', refs: ['hall'] }, ['venue']) !== '');
 	ok(has(placesProblems({ types: [], places: [] }), 'at least one place type'));
-	ok(has(placesProblems({ types: [{ name: 'venue' }], places: [{ id: 'Hall!', name: 'Hall', type: 'venue' }] }), 'the ID may only contain'));
+	ok(
+		has(
+			placesProblems({ types: [{ name: 'venue' }], places: [{ id: 'Hall!', name: 'Hall', type: 'venue' }] }),
+			'the ID may only contain',
+		),
+	);
 });
 
 test('places: renaming a type renames it in the places', () => {
@@ -222,7 +270,11 @@ test('source: extract and mapping of the form and of the file', () => {
 	]);
 	eq(extractMap(items), extract);
 	eq(extractItems(undefined), []);
-	const mapping = { title: { path: 'title' }, price: { amountPath: 'price' }, start: { path: 'date', format: '02.01.2006' } };
+	const mapping = {
+		title: { path: 'title' },
+		price: { amountPath: 'price' },
+		start: { path: 'date', format: '02.01.2006' },
+	};
 	eq(ruleItems(mapping), [
 		{ target: 'title', path: 'title' },
 		{ target: 'start', path: 'date', format: '02.01.2006' },
@@ -277,7 +329,10 @@ test('source: rules of the field mapping', () => {
 
 test('source: a file with a URL and a type passes; name, URL and mapping are checked', () => {
 	eq(sourceProblems({ type: 'ical', url: 'https://example.org/cal.ics' }, { stem: 'cal' }), []);
-	const problems = sourceProblems({ type: 'html', url: 'example.org', itemSelector: 'li, p' }, { stem: 'a b', pendingVariables: true });
+	const problems = sourceProblems(
+		{ type: 'html', url: 'example.org', itemSelector: 'li, p' },
+		{ stem: 'a b', pendingVariables: true },
+	);
 	ok(has(problems, 'The file name should only contain'));
 	ok(has(problems, 'The URL must start with https://'));
 	ok(has(problems, 'are not part of the file yet'));

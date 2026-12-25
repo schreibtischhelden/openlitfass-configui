@@ -76,7 +76,7 @@ function forEachProblems(each, url, known, inUrl) {
 	const months = each.var === 'months';
 	if (url.indexOf('{item}') < 0 && !(months && url.indexOf('{year}') >= 0)) {
 		p.push(
-			'Repeat the main request: without a query parameter the URL needs ' + (months ? '{year} or {item}.' : '{item}.'),
+			`Repeat the main request: without a query parameter the URL needs ${months ? '{year} or {item}.' : '{item}.'}`,
 		);
 	}
 	inUrl.push('item');

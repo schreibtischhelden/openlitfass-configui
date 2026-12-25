@@ -89,7 +89,9 @@ function render(ed) {
 	const head = el(
 		'tr',
 		{},
-		ed.opts.columns.map((c) => el('th', { scope: 'col', text: c.label })).concat([el('th', { scope: 'col', text: '' })]),
+		ed.opts.columns
+			.map((c) => el('th', { scope: 'col', text: c.label }))
+			.concat([el('th', { scope: 'col', text: '' })]),
 	);
 	const body = el(
 		'tbody',

@@ -46,7 +46,10 @@ test('sitepages: the name of a page', () => {
 	ok(pageNameProblems('a b', null, false)[0].indexOf('“a b” cannot be the name') === 0);
 	ok(pageNameProblems('impressum', 'site/impressum.md', true)[0].indexOf('already exists') >= 0);
 	eq(replaceQuestion(['site/a.md']), 'site/a.md already exists in the loaded instance. Replace it?');
-	eq(replaceQuestion(['site/a.md', 'site/a.html']), 'site/a.md and site/a.html already exist in the loaded instance. Replace them?');
+	eq(
+		replaceQuestion(['site/a.md', 'site/a.html']),
+		'site/a.md and site/a.html already exist in the loaded instance. Replace them?',
+	);
 });
 
 test('legal: name, address and e-mail are required', () => {
@@ -62,7 +65,10 @@ test('legal: the links of instance.json that point elsewhere', () => {
 	const inst = { imprintUrl: 'https://example.org/i', privacyUrl: 'datenschutz.html' };
 	eq(otherLinks(inst), ['imprintUrl']);
 	eq(otherLinks({}), []);
-	eq(linksQuestion(inst, ['imprintUrl']), 'instance.json links imprintUrl to “https://example.org/i”. Point it to the new pages?');
+	eq(
+		linksQuestion(inst, ['imprintUrl']),
+		'instance.json links imprintUrl to “https://example.org/i”. Point it to the new pages?',
+	);
 	eq(existingNote([]), '. ');
 	eq(existingNote(['site/impressum.html']), ' already has site/impressum.html; adding replaces it. ');
 });

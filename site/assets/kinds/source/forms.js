@@ -1,14 +1,7 @@
 /* openLitfass config: sources/<name>.json: the groups of fields of this
    kind of file, for assets/kinds/forms.js. No DOM. */
 /** @import { Field } from '../../descriptors.js' */
-import {
-	DEPRECATED,
-	PRESET_FIELDS,
-	SOURCE_BY_TYPE,
-	SOURCE_COMMON,
-	SOURCE_FILTERS,
-	SOURCE_HOURS,
-} from './fields.js';
+import { DEPRECATED, PRESET_FIELDS, SOURCE_BY_TYPE, SOURCE_COMMON, SOURCE_FILTERS, SOURCE_HOURS } from './fields.js';
 import {
 	BOOL_TARGETS,
 	CATEGORY_MAP,

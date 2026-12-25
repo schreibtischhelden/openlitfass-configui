@@ -95,7 +95,9 @@ function matchItems(obj) {
 function filterKeys(matches, categoryMap, categoryRules) {
 	const out = {};
 	const rulesOf = (kind) =>
-		matches.filter((m) => (m.kind === 'exclude') === (kind === 'exclude')).map((m) => ({ field: m.field, regex: m.regex }));
+		matches
+			.filter((m) => (m.kind === 'exclude') === (kind === 'exclude'))
+			.map((m) => ({ field: m.field, regex: m.regex }));
 	if (rulesOf('include').length) out.include = rulesOf('include');
 	if (rulesOf('exclude').length) out.exclude = rulesOf('exclude');
 	const map = {};

@@ -100,7 +100,8 @@ function presetProblems(obj, preset, loaded) {
 
 function urlProblems(obj) {
 	if (!obj.url) return ['The URL is required.'];
-	if (!WHOLE_PLACEHOLDER.test(obj.url) && !RE.url.test(obj.url)) return ['The URL must start with https:// (or http://).'];
+	if (!WHOLE_PLACEHOLDER.test(obj.url) && !RE.url.test(obj.url))
+		return ['The URL must start with https:// (or http://).'];
 	return [];
 }
 

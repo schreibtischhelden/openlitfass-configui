@@ -2,9 +2,10 @@
    cases.json, which the core is held to as well (verdict_test.go), the
    field list against the core's structs and what the loaded instance
    reports. */
-import { logChoices, SERVE_LIMITS as serveLimits } from '../../site/assets/kinds/instance/fields.js';
+
 import * as CORE from '../../site/assets/corecheck.js';
 import { CORE_SCHEMA } from '../../site/assets/coreschema.js';
+import { logChoices, SERVE_LIMITS as serveLimits } from '../../site/assets/kinds/instance/fields.js';
 import { LATEST } from '../../site/assets/migrations.js';
 import { HoursError, parseHours } from '../../site/assets/openinghours.js';
 import * as WS from '../../site/assets/workspace.js';

@@ -65,7 +65,8 @@ function whenProblems(obj) {
 function paidProblems(pr, amountText) {
 	const p = [];
 	const labelled = pr.advance !== undefined || pr.door !== undefined;
-	if (pr.amount === undefined && !labelled) p.push('Enter the amount, an advance or a door price, or choose “unknown”.');
+	if (pr.amount === undefined && !labelled)
+		p.push('Enter the amount, an advance or a door price, or choose “unknown”.');
 	if (labelled && amountText !== '')
 		p.push('Price: the amount is ignored next to advance or door prices. Clear one of them.');
 	if (pr.advance > 0 && pr.door === 0)

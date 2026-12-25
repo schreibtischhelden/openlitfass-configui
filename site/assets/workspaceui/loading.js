@@ -64,7 +64,10 @@ async function loadRepo(ws, presetId, address, branch) {
 		return;
 	}
 	try {
-		localStorage.setItem(REPO_KEY, JSON.stringify({ preset: result.origin.preset, url: address, ref: result.origin.ref }));
+		localStorage.setItem(
+			REPO_KEY,
+			JSON.stringify({ preset: result.origin.preset, url: address, ref: result.origin.ref }),
+		);
 	} catch {}
 	ws.repo.form.hidden = true;
 	await importAndReport(ws, result.entries, true, result.origin);

@@ -4,6 +4,7 @@
    between the files (missingrefs.js). */
 import { formValue, putValue, topKeys } from '../../site/assets/descriptors.js';
 import { clash, keepUnknownKeys, move, objectsOf } from '../../site/assets/listitems.js';
+import { categoryNamesOf, filesUsing, missingRefs, placeKeysOf } from '../../site/assets/missingrefs.js';
 import {
 	extraKeys,
 	fileNameProblems,
@@ -12,7 +13,6 @@ import {
 	startFile,
 	withExtras,
 } from '../../site/assets/pagefile.js';
-import { categoryNamesOf, filesUsing, missingRefs, placeKeysOf } from '../../site/assets/missingrefs.js';
 import { eq, ok, test } from '../sourcetest/harness.js';
 
 const put = (d, raw) => {
@@ -43,9 +43,15 @@ test('descriptors: checkboxes become Booleans, choices and flags', () => {
 	eq(put({ name: 'b', type: 'boolon' }, ['on']), {});
 	eq(put({ name: 'b', type: 'boolon' }, []), { b: false });
 	eq(put({ name: 'c', type: 'choices' }, ['x', 'y']), { c: ['x', 'y'] });
-	eq(put({ name: 'f', type: 'flags', flags: { Hours: 'origin.hours.unconfirmed', Season: 'origin.season.unconfirmed' } }, ['Season']), {
-		origin: { season: { unconfirmed: true } },
-	});
+	eq(
+		put(
+			{ name: 'f', type: 'flags', flags: { Hours: 'origin.hours.unconfirmed', Season: 'origin.season.unconfirmed' } },
+			['Season'],
+		),
+		{
+			origin: { season: { unconfirmed: true } },
+		},
+	);
 });
 
 test('descriptors: the form shows what the file holds', () => {
@@ -57,9 +63,14 @@ test('descriptors: the form shows what the file holds', () => {
 	eq(formValue({ name: 'b', type: 'bool' }, {}, boxes), []);
 	eq(formValue({ name: 'b', type: 'boolon' }, {}, boxes), ['on']);
 	eq(formValue({ name: 'b', type: 'boolon' }, { b: false }, boxes), []);
-	eq(formValue({ name: 'f', type: 'flags', flags: { Hours: 'origin.hours.unconfirmed' } }, { origin: { hours: { unconfirmed: true } } }, boxes), [
-		'Hours',
-	]);
+	eq(
+		formValue(
+			{ name: 'f', type: 'flags', flags: { Hours: 'origin.hours.unconfirmed' } },
+			{ origin: { hours: { unconfirmed: true } } },
+			boxes,
+		),
+		['Hours'],
+	);
 });
 
 test('descriptors: topKeys gives the top-level keys, without the fields that are not in the file', () => {
@@ -75,7 +86,10 @@ test('descriptors: topKeys gives the top-level keys, without the fields that are
 });
 
 test('listitems: unknown keys of an edited entry are kept', () => {
-	eq(keepUnknownKeys({ name: 'new' }, { name: 'old', extra: 1, known: 2 }, ['name', 'known']), { name: 'new', extra: 1 });
+	eq(keepUnknownKeys({ name: 'new' }, { name: 'old', extra: 1, known: 2 }, ['name', 'known']), {
+		name: 'new',
+		extra: 1,
+	});
 });
 
 test('listitems: clash finds another entry with the same key, not the edited one', () => {
@@ -116,7 +130,10 @@ test('pagefile: a page of a folder starts with the requested file, else the one 
 	const spec = { folder: 'sources/' };
 	const has = (path) => path === 'sources/a.json' || path === 'sources/b.json';
 	eq(startFile(spec, { active: false, requested: 'sources/a.json', stored: null, has: has }), null);
-	eq(startFile(spec, { active: true, requested: 'sources/a.json', stored: 'sources/b.json', has: has }), 'sources/a.json');
+	eq(
+		startFile(spec, { active: true, requested: 'sources/a.json', stored: 'sources/b.json', has: has }),
+		'sources/a.json',
+	);
 	eq(startFile(spec, { active: true, requested: null, stored: 'sources/b.json', has: has }), 'sources/b.json');
 	eq(startFile(spec, { active: true, requested: 'sources/x.json', stored: 'sources/b.json', has: has }), null);
 	eq(startFile(spec, { active: true, requested: 'inbox/a.json', stored: null, has: () => true }), null);

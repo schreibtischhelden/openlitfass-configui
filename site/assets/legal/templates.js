@@ -80,9 +80,9 @@ function hostingLines(v) {
 		];
 	}
 	return [
-			(v.hostingCompany ? `Die Website liegt bei ${mdText(v.hostingCompany.replace(/\s*\r?\n\s*/g, ', '))}. ` : '') +
-				'Beim Aufruf jeder Seite verarbeitet der Server technisch notwendige Daten – deine IP-Adresse, Datum und Uhrzeit, die aufgerufene Adresse und Angaben zu deinem Browser –, um die Seite auszuliefern und vor Missbrauch zu schützen. ' +
-				'**[Ergänze, ob diese Daten in Protokolldateien gespeichert werden und wann sie gelöscht werden.]**',
+		(v.hostingCompany ? `Die Website liegt bei ${mdText(v.hostingCompany.replace(/\s*\r?\n\s*/g, ', '))}. ` : '') +
+			'Beim Aufruf jeder Seite verarbeitet der Server technisch notwendige Daten – deine IP-Adresse, Datum und Uhrzeit, die aufgerufene Adresse und Angaben zu deinem Browser –, um die Seite auszuliefern und vor Missbrauch zu schützen. ' +
+			'**[Ergänze, ob diese Daten in Protokolldateien gespeichert werden und wann sie gelöscht werden.]**',
 	];
 }
 
@@ -109,13 +109,13 @@ function frontEndLines() {
 function statisticsLines(v) {
 	if (!v.statistics) return [];
 	return [
-			'## Statistik',
-			'',
-			'Um zu sehen, wie die Website genutzt wird, setzt sie ' +
-				mdText(v.statistics) +
-				' ein. ' +
-				'**[Ergänze, welche Daten dabei verarbeitet werden, durch wen, wo und auf welcher Rechtsgrundlage, und wie man widersprechen kann.]**',
-			'',
+		'## Statistik',
+		'',
+		'Um zu sehen, wie die Website genutzt wird, setzt sie ' +
+			mdText(v.statistics) +
+			' ein. ' +
+			'**[Ergänze, welche Daten dabei verarbeitet werden, durch wen, wo und auf welcher Rechtsgrundlage, und wie man widersprechen kann.]**',
+		'',
 	];
 }
 

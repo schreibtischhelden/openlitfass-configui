@@ -50,14 +50,4 @@ function draftOf(name) {
 	return draft?.obj ? draft.obj : null;
 }
 
-export {
-	binding,
-	DRAFT_PREFIX,
-	draftOf,
-	forgetBinding,
-	forgetDraft,
-	keepBinding,
-	keepDraft,
-	PAGES_PAGE,
-	readDraft,
-};
+export { binding, DRAFT_PREFIX, draftOf, forgetBinding, forgetDraft, keepBinding, keepDraft, PAGES_PAGE, readDraft };

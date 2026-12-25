@@ -32,7 +32,8 @@ function downloadMarkdown(pg) {
 
 function startOver(pg) {
 	const wasBound = pg.bound;
-	if (!window.confirm(`Clear the page?${wasBound ? ` ${wasBound} in the loaded instance stays as it is.` : ''}`)) return;
+	if (!window.confirm(`Clear the page?${wasBound ? ` ${wasBound} in the loaded instance stays as it is.` : ''}`))
+		return;
 	flush(pg);
 	dropDraft();
 	bind(pg, null);
