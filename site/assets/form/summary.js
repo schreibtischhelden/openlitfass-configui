@@ -16,15 +16,17 @@ const MAX_LENGTH = 40;
 
 const shortened = (text) => (text.length > MAX_LENGTH ? `${text.slice(0, MAX_LENGTH - 1)}…` : text);
 
-const isList = ({ field }) => field.control === 'list' || field.control === 'map';
+const isList = ({ field }) => ['list', 'map', 'members'].includes(field.control);
 
-const entryCount = (rows) =>
-	rows.length === 1 ? t('form.section.entry') : t('form.section.entries', { count: rows.length });
+function entryCount(value) {
+	const count = Object.keys(value || {}).length;
+	return count === 1 ? t('form.section.entry') : t('form.section.entries', { count });
+}
 
 /* the value in words; '' for one that has no short form */
 function valueText(held) {
 	const { field, value } = held;
-	if (isList(held)) return Array.isArray(value) ? entryCount(value) : '';
+	if (isList(held)) return entryCount(value);
 	if (field.control === 'select') return choiceLabel(field, value);
 	if (['choices', 'lines'].includes(field.control) && Array.isArray(value)) return value.join(', ');
 	if (['text', 'textarea', 'number'].includes(field.control)) return String(value);

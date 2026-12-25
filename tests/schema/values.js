@@ -48,6 +48,7 @@ function edit(schema, loaded, change) {
 const eqText = (actual, expected) => ok(JSON.stringify(actual) === JSON.stringify(expected), JSON.stringify(actual));
 
 const REQUIRED = { type: 'json', name: 'x' };
+/** @type {(values: any) => void} */
 const nothing = () => {};
 
 /* ---------- toForm ---------- */
@@ -199,6 +200,39 @@ test('values: a condition can ask for any value', () => {
 	eq(saved({ days: ['mo'], from: 'x' }), { file: { days: ['mo'], from: 'x' }, leftOut: [] });
 	eq(saved({ days: [], from: 'x' }), { file: { days: [] }, leftOut: ['from'] });
 	eq(saved({ from: 'x' }), { file: {}, leftOut: ['from'] });
+});
+
+test('values: a field stays as loaded when the condition with “keep” hid it there as well', () => {
+	const schema = kindOf({
+		preset: ['s', { control: 'text' }],
+		path: ['s', { control: 'text', when: { key: 'preset', filled: false, keep: true } }],
+	});
+	const saved = (loaded, change = nothing) => {
+		const values = toForm(schema, loaded);
+		change(values);
+		return toFile(schema, values, loaded);
+	};
+	const withPreset = { preset: 'a', path: 'x' };
+	eq(saved(withPreset), { file: withPreset, leftOut: [] });
+	eq(
+		saved(withPreset, (values) => {
+			values.preset = 'b';
+			values.path = 'typed';
+		}),
+		{ file: { preset: 'b', path: 'x' }, leftOut: [] },
+	);
+	eq(
+		saved({ path: 'x' }, (values) => {
+			values.preset = 'a';
+		}),
+		{ file: { preset: 'a' }, leftOut: ['path'] },
+	);
+	eq(
+		saved(withPreset, (values) => {
+			values.preset = undefined;
+		}),
+		{ file: { path: 'x' }, leftOut: [] },
+	);
 });
 
 /* ---------- toFile: keys without an input, unknown keys ---------- */

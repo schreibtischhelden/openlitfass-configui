@@ -28,6 +28,7 @@ import '../form/controls.js';
 import '../form/form.js';
 import '../forms/unit.js';
 import '../kinds/inbox.js';
+import '../kinds/source.js';
 import '../kinds/unit.js';
 import '../pages/unit.js';
 import '../result/unit.js';

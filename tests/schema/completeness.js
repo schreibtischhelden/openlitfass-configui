@@ -20,10 +20,11 @@ const FITS = {
 	object: (type) => !!keysOf(type),
 	list: (type) => !!type.l && !!keysOf(type.l),
 	map: (type) => !!type.m,
+	members: (type) => !!keysOf(type) && Object.values(keysOf(type)).every(keysOf),
 	custom: () => true,
 };
 const SECTION_TEXTS = ['title', 'intro', 'docs', 'docsPage', 'empty'];
-const SUGGESTIONS = ['categories', 'places', 'dayLists', 'placeTypes', 'timezones'];
+const SUGGESTIONS = ['categories', 'places', 'dayLists', 'placeTypes', 'timezones', 'stepVariables'];
 
 function controlProblems(field, { widgets }) {
 	const fits = Object.hasOwn(FITS, field.control) ? FITS[field.control] : null;
@@ -45,7 +46,7 @@ function propertyProblems(field) {
 
 const conditionProblems = (when, keys) =>
 	when
-		.filter((c) => !(c.filled || c.in?.length) || !keys.some((known) => Object.hasOwn(known, c.key)))
+		.filter((c) => !(c.filled !== undefined || c.in?.length) || !keys.some((known) => Object.hasOwn(known, c.key)))
 		.map((c) => `a condition without a known key or values: “${c.key}”`);
 
 /* sections: those the field has to be in one of; null for the entries below

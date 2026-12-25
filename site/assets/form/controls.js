@@ -7,6 +7,7 @@ import { icon } from './controls/icon.js';
 import { lines } from './controls/lines.js';
 import { list } from './controls/list.js';
 import { map } from './controls/map.js';
+import { members } from './controls/members.js';
 import { number } from './controls/number.js';
 import { object } from './controls/object.js';
 import { select } from './controls/select.js';
@@ -14,4 +15,18 @@ import { text } from './controls/text.js';
 import { textarea } from './controls/textarea.js';
 
 /** @type {Record<string, import('./form.js').Factory>} */
-export const CONTROLS = { checkbox, choices, colour, icon, lines, list, map, number, object, select, text, textarea };
+export const CONTROLS = {
+	checkbox,
+	choices,
+	colour,
+	icon,
+	lines,
+	list,
+	map,
+	members,
+	number,
+	object,
+	select,
+	text,
+	textarea,
+};

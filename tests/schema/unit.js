@@ -104,6 +104,23 @@ test('schema: sections are closed and without a condition unless they say so', (
 	eq(sections, [{ id: 'main', open: false, when: [], textKeys: ['small.section.main'] }]);
 });
 
+test('schema: a section goes with its keys in a format that has none of them', () => {
+	const entry = (section) => ({ section, control: /** @type {const} */ ('text') });
+	const { sections } = resolve(
+		'small',
+		{ o: { a: 's' } },
+		{
+			migrated: true,
+			sections: [{ id: 'main' }, { id: 'new' }, { id: 'text' }],
+			fields: { a: entry('main'), b: entry('main'), c: entry('new') },
+		},
+	);
+	eq(
+		sections.map(({ id }) => id),
+		['main', 'text'],
+	);
+});
+
 test('schema: the elements of a list are described like an object, with sections of their own', () => {
 	const { item } = fixture.root.fields.steps;
 	eq([item.control, item.fields.note.section], ['object', 'notes']);

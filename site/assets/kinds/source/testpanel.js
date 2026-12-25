@@ -4,6 +4,7 @@ import * as CORE from '../../corecheck.js';
 import { button, el } from '../../elements.js';
 import * as SOURCE_TEST from '../../sourcetest.js';
 import * as WS from '../../workspace.js';
+import { presets } from './presets.js';
 import { testTables } from './testrows.js';
 
 const SAMPLE_KEY = 'ol-config-sample';
@@ -58,12 +59,11 @@ function render(panel) {
 	panel.output.textContent = '';
 	const config = panel.config;
 	if (!config) return;
-	const ctx = panel.ctx;
 	panel.hint.textContent = `${SAMPLE_HINTS[config.type] || 'What the source’s URL returns.'} Kept in this browser tab only.`;
 	// a source the instance does not load has no events to preview
 	const refused = CORE.source(config, {
 		schema: WS.schemaCore(),
-		presets: ctx.presetsLoaded && Object.keys(ctx.presets).length ? ctx.presets : undefined,
+		presets: Object.keys(presets.byName).length ? presets.byName : undefined,
 	});
 	if (refused.length) {
 		panel.output.appendChild(refusedBox(refused));
@@ -76,7 +76,7 @@ function render(panel) {
 	const instance = WS.get('instance.json') || {};
 	const result = SOURCE_TEST.run(config, panel.area.value, {
 		tz: instance.timezone || undefined,
-		presets: ctx.presets,
+		presets: presets.byName,
 	});
 	panel.output.append(...resultNodes(result));
 }
@@ -118,7 +118,7 @@ function listen(panel, fileInput) {
 	});
 }
 
-function panelOf(ctx) {
+function panelOf() {
 	const area = el('textarea', {
 		id: 'cfg-sample',
 		rows: '10',
@@ -131,7 +131,6 @@ function panelOf(ctx) {
 		area.value = sessionStorage.getItem(SAMPLE_KEY) || '';
 	} catch {}
 	return {
-		ctx: ctx,
 		area: area,
 		hint: el('small', { class: 'cfg-hint', id: 'cfg-sample-hint' }),
 		output: el('div', { class: 'cfg-test-output', 'aria-live': 'polite' }),
@@ -140,10 +139,10 @@ function panelOf(ctx) {
 	};
 }
 
-function sourceTestPanel(ctx) {
-	const box = ctx.main.querySelector('[data-cfg-sourcetest]');
+function sourceTestPanel(main) {
+	const box = main.querySelector('[data-cfg-sourcetest]');
 	if (!box) return null;
-	const panel = panelOf(ctx);
+	const panel = panelOf();
 	const fileInput = el('input', { type: 'file', hidden: '', accept: '.html,.htm,.json,.xml,.rss,.atom,.ics,.txt' });
 	listen(panel, fileInput);
 	box.classList.add('cfg-test');

@@ -1,13 +1,8 @@
-/* openLitfass config: the fields each kind of file has a form for.
+/* openLitfass config: the fields each kind of file has a form for that is
+   not built from the schema. None is left; tests/fields/fields.js holds this
+   to the core's config structs. */
 
-   Per kind, groups of field descriptors on a page: `prefix` is the JSON
-   path the keys are below ("*" for every list entry or map key),
-   `mapKeys` are fields that name an entry of a map rather than a key of
-   it, `rename` translates a key. tests/fields/fields.js compares this
-   with the core's config structs. No DOM. */
-import { forms as source } from './source/forms.js';
-
-/* the kinds whose form is not built from the schema yet */
-const forms = { source };
+/** @type {Record<string, any[]>} */
+const forms = {};
 
 export { forms };

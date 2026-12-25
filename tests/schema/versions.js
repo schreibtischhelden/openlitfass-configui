@@ -76,6 +76,14 @@ test('versions: an older format resolves completely without the entries for keys
 	eq(completenessProblems({ ...schema, ignored: [] }, F.texts, F.widgets), []);
 });
 
+/* the texts without those of the sections an older format does not have */
+function textsFor(kind, { sections }) {
+	const known = sections.map(({ id }) => id);
+	const gone = (ADDITIONS[kind].sections || []).filter(({ id }) => !known.includes(id));
+	const isGone = (key) => gone.some(({ id }) => key.startsWith(`${kind}.section.${id}.`));
+	return Object.fromEntries(Object.entries(texts).filter(([key]) => !isGone(key)));
+}
+
 test('versions: every frozen version resolves completely for the migrated kinds', async () => {
 	for (const { id } of FROZEN) {
 		const loaded = await load(id);
@@ -83,7 +91,7 @@ test('versions: every frozen version resolves completely for the migrated kinds'
 		for (const kind of Object.keys(ADDITIONS)) {
 			const schema = loaded.schema(kind);
 			if (!schema.migrated) continue;
-			eq(completenessProblems({ ...schema, ignored: [] }, texts, widgetsOf(kind)), []);
+			eq(completenessProblems({ ...schema, ignored: [] }, textsFor(kind, schema), widgetsOf(kind)), []);
 		}
 	}
 });

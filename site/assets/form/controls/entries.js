@@ -29,6 +29,7 @@ import { choiceLabel, hintOf, labelOf, textOf } from '../wording.js';
  * @property {(row: Row) => string} nameOf
  * @property {(row: Row, others: Row[]) => Shown[]} problems What only the other entries can tell.
  * @property {(rest: string, rows: Row[]) => { index: number, rest: string } | null} into
+ * @property {boolean} [sorted] The file has an order of its own, so the entries cannot be moved.
  * @property {Control & { arrange?: () => void }} control The fields of an entry as one control.
  */
 
@@ -169,6 +170,7 @@ function rowsOf(field, ctx, parts, { onChange, onNew, onOpen, onClose, check }) 
 		write: parts.write,
 		clear: () => parts.write(NEW),
 		nameOf: parts.nameOf,
+		sorted: parts.sorted,
 		summaryOf: (row) => rowSummary(columns(), row, parts.nameOf(row)),
 		empty: textOf(field, 'empty') || t('form.list.empty'),
 		addText: textOf(field, 'add') || t('form.list.add'),

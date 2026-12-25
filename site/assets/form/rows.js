@@ -31,6 +31,7 @@ import { openAround } from './sections.js';
  * @property {() => void} closed
  * @property {((from: string, to: string) => string | void) | undefined} [renamed]
  * @property {((row: any) => string) | undefined} [removeNote]
+ * @property {boolean} [sorted] The file has an order of its own: no buttons to move an entry.
  */
 
 const FOCUSABLE = 'input:not([hidden] *), textarea:not([hidden] *), select:not([hidden] *)';
@@ -117,7 +118,8 @@ class Rows {
 		this.panel.hidden = false;
 		this.add.hidden = isNew;
 		this.submit.textContent = isNew ? this.options.addText : t('form.list.save');
-		for (const node of [this.up, this.down, this.remove]) node.hidden = isNew;
+		for (const node of [this.up, this.down]) node.hidden = isNew || !!this.options.sorted;
+		this.remove.hidden = isNew;
 		if (!isNew) this.label(index);
 		this.place();
 		this.message.textContent = '';
