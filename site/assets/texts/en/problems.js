@@ -15,6 +15,13 @@ export const problems = {
 	'problem.language-base':
 		'Clear “{value}” in “{label}”: it is already the “Language” of the site (empty means {byDefault}).',
 	'problem.timezone': 'Choose a “{label}” from the list: “{value}” is none of them.',
+	'problem.map-placeholders': 'Enter “{label}” with {z}, {x} and {y} once each, such as tiles/{z}/{x}/{y}.webp.',
+	'problem.map-address':
+		'Enter “{label}” as an https:// address or as a path within the site that starts without a slash.',
+	'problem.map-area-incomplete': 'Enter all four sides of the area, or clear them all.',
+	'problem.map-north': 'Enter a “{label}” greater than “South”.',
+	'problem.map-east': 'Enter an “{label}” greater than “West”.',
+	'problem.map-zoom': 'Enter a “{label}” that is not below the lowest one.',
 
 	'problem.fallback-unknown': 'Choose one of the categories as “{label}”: “{value}” is none of them.',
 	'problem.group-self': 'Choose another category as “{label}”, or leave it empty.',

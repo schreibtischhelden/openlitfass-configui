@@ -14,6 +14,7 @@
    tests (tests/corecheck) hold both to the core. Pure functions, no DOM. */
 
 import { parseDay, validDate } from './days.js';
+import { mapProblems } from './kinds/instance/map.js';
 import { HoursError, parseHours } from './openinghours.js';
 import { instance } from './schema/fields/instance.js';
 import { keyFor } from './schema/names.js';
@@ -147,6 +148,13 @@ function languagesProblems({ language, languages }) {
 	return p;
 }
 
+/* the sides of the area of the map */
+function areaRanges(area) {
+	return Object.entries(instance.fields.mapArea.fields)
+		.filter(([side, { min, max }]) => area?.[side] < min || area?.[side] > max)
+		.map(([side, { min, max }]) => found(`mapArea.${side}`, 'range', { min, max }));
+}
+
 /* schemaVersion is not looked at here: assets/migrations.js knows the
    formats */
 function instanceProblems(obj) {
@@ -162,6 +170,7 @@ function instanceProblems(obj) {
 		if (!Number.isInteger(v) || (zeroUnset && v === 0)) return;
 		if (v < min || v > max) p.push(found(key, 'range', { min, max }));
 	});
+	p.push(...areaRanges(obj.mapArea), ...mapProblems(obj));
 	CHOICES.forEach(([key, entry]) => {
 		const v = str(obj[key]);
 		if (v && choiceFor(entry, v) === undefined) p.push(found(key, 'choice', { value: v }));

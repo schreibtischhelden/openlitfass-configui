@@ -150,6 +150,151 @@
 		}
 	},
 	{
+		"name": "instance: map tiles without a placeholder",
+		"file": "instance.json",
+		"want": "rejected",
+		"files": {
+			"instance.json": { "schemaVersion": "{schemaVersion}", "name": "Kiez", "mapTiles": "tiles/{z}/{x}.webp" }
+		}
+	},
+	{
+		"name": "instance: map tiles with a placeholder twice",
+		"file": "instance.json",
+		"want": "rejected",
+		"files": {
+			"instance.json": { "schemaVersion": "{schemaVersion}", "name": "Kiez", "mapTiles": "tiles/{z}/{x}/{y}/{y}.webp" }
+		}
+	},
+	{
+		"name": "instance: map tiles without https",
+		"file": "instance.json",
+		"want": "rejected",
+		"files": {
+			"instance.json": {
+				"schemaVersion": "{schemaVersion}",
+				"name": "Kiez",
+				"mapTiles": "http://tiles.example/{z}/{x}/{y}.png"
+			}
+		}
+	},
+	{
+		"name": "instance: map tiles with a leading slash",
+		"file": "instance.json",
+		"want": "rejected",
+		"files": {
+			"instance.json": { "schemaVersion": "{schemaVersion}", "name": "Kiez", "mapTiles": "/tiles/{z}/{x}/{y}.webp" }
+		}
+	},
+	{
+		"name": "instance: map tiles with a password",
+		"file": "instance.json",
+		"want": "rejected",
+		"files": {
+			"instance.json": {
+				"schemaVersion": "{schemaVersion}",
+				"name": "Kiez",
+				"mapTiles": "https://me:secret@tiles.example/{z}/{x}/{y}.png"
+			}
+		}
+	},
+	{
+		"name": "instance: map tiles with a character no address has",
+		"file": "instance.json",
+		"want": "rejected",
+		"files": {
+			"instance.json": { "schemaVersion": "{schemaVersion}", "name": "Kiez", "mapTiles": "tiles/{z}/{x}/{y}.webp\"" }
+		}
+	},
+	{
+		"name": "instance: map area upside down",
+		"file": "instance.json",
+		"want": "rejected",
+		"files": {
+			"instance.json": {
+				"schemaVersion": "{schemaVersion}",
+				"name": "Kiez",
+				"mapArea": { "south": 52.6, "west": 13.4, "north": 52.5, "east": 13.5 }
+			}
+		}
+	},
+	{
+		"name": "instance: map area whose east is its west",
+		"file": "instance.json",
+		"want": "rejected",
+		"files": {
+			"instance.json": {
+				"schemaVersion": "{schemaVersion}",
+				"name": "Kiez",
+				"mapArea": { "south": 52.5, "west": 13.4, "north": 52.6, "east": 13.4 }
+			}
+		}
+	},
+	{
+		"name": "instance: map area beyond the map",
+		"file": "instance.json",
+		"want": "rejected",
+		"files": {
+			"instance.json": {
+				"schemaVersion": "{schemaVersion}",
+				"name": "Kiez",
+				"mapArea": { "south": 52.5, "west": 13.4, "north": 86, "east": 13.5 }
+			}
+		}
+	},
+	{
+		"name": "instance: map area with an unknown side",
+		"file": "instance.json",
+		"want": "rejected",
+		"files": {
+			"instance.json": {
+				"schemaVersion": "{schemaVersion}",
+				"name": "Kiez",
+				"mapArea": { "south": 52.5, "west": 13.4, "north": 52.6, "east": 13.5, "top": 1 }
+			}
+		}
+	},
+	{
+		"name": "instance: zoom level too high",
+		"file": "instance.json",
+		"want": "rejected",
+		"files": { "instance.json": { "schemaVersion": "{schemaVersion}", "name": "Kiez", "mapMaxZoom": 21 } }
+	},
+	{
+		"name": "instance: lowest zoom level above the highest",
+		"file": "instance.json",
+		"want": "rejected",
+		"files": {
+			"instance.json": { "schemaVersion": "{schemaVersion}", "name": "Kiez", "mapMinZoom": 15, "mapMaxZoom": 14 }
+		}
+	},
+	{
+		"name": "instance: map with tiles of its own",
+		"file": "instance.json",
+		"want": "ok",
+		"files": {
+			"instance.json": {
+				"schemaVersion": "{schemaVersion}",
+				"name": "Kiez",
+				"mapTiles": "tiles/{z}/{x}/{y}.webp",
+				"mapArea": { "south": 52.5, "west": 13.4, "north": 52.6, "east": 13.5 },
+				"mapMinZoom": 12,
+				"mapMaxZoom": 17
+			}
+		}
+	},
+	{
+		"name": "instance: map tiles of a server",
+		"file": "instance.json",
+		"want": "ok",
+		"files": {
+			"instance.json": {
+				"schemaVersion": "{schemaVersion}",
+				"name": "Kiez",
+				"mapTiles": " HTTPS://tiles.example:8443/v1/{z}/{x}/{y}@2x.png?key=a%20b "
+			}
+		}
+	},
+	{
 		"name": "instance: negative fetch interval",
 		"file": "instance.json",
 		"want": "rejected",

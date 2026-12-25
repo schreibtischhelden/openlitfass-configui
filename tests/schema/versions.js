@@ -34,7 +34,7 @@ test('versions: “none” lacks the keys added since 0.15.x, and “de” is it
 	// Assert
 	const keys = (schema) => Object.keys(schema.root.fields);
 	const added = (kind) => keys(current.schema(kind)).filter((key) => !keys(none.schema(kind)).includes(key));
-	eq(added('instance').sort(), ['languages', 'schemaVersion']);
+	eq(added('instance').sort(), ['languages', 'mapArea', 'mapMaxZoom', 'mapMinZoom', 'mapTiles', 'schemaVersion']);
 	eq(added('source'), ['hours']);
 	const targets = (loaded) => Object.keys(loaded.core.source.o.mapping.o);
 	eq(

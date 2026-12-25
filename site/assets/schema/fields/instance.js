@@ -4,6 +4,9 @@
 
 const YEAR_MINUTES = 365 * 24 * 60;
 const DAY_SECONDS = 24 * 60 * 60;
+/* where the projection of map tiles ends */
+const MAP_LATITUDE = 85.0511;
+const MAP_ZOOM = 20;
 
 /** @type {import('../resolve.js').Additions} */
 export const instance = {
@@ -29,6 +32,10 @@ export const instance = {
 		'staticPages',
 		'sitemap',
 		'embed',
+		'mapTiles',
+		'mapArea',
+		'mapMinZoom',
+		'mapMaxZoom',
 		'fuzzyMerge',
 		'fetchIntervalMinutes',
 		'fetchTimeoutMinutes',
@@ -47,6 +54,7 @@ export const instance = {
 		{ id: 'address', open: true },
 		{ id: 'links' },
 		{ id: 'output' },
+		{ id: 'map' },
 		{ id: 'fetching' },
 		{ id: 'server' },
 		{ id: 'monitoring' },
@@ -87,6 +95,21 @@ export const instance = {
 		staticPages: { section: 'output', control: 'checkbox', default: false, env: 'OL_STATIC_PAGES' },
 		sitemap: { section: 'output', control: 'checkbox', default: false, env: 'OL_SITEMAP_GENERATOR' },
 		embed: { section: 'output', control: 'checkbox', default: false, env: 'OL_EMBED' },
+
+		mapTiles: { section: 'map', control: 'text', env: 'OL_MAP_TILES' },
+		mapArea: {
+			section: 'map',
+			control: 'object',
+			fields: {
+				south: { control: 'number', min: -MAP_LATITUDE, max: MAP_LATITUDE },
+				west: { control: 'number', min: -180, max: 180 },
+				north: { control: 'number', min: -MAP_LATITUDE, max: MAP_LATITUDE },
+				east: { control: 'number', min: -180, max: 180 },
+			},
+		},
+		// no default: it is 12 with map tiles and 0 without
+		mapMinZoom: { section: 'map', control: 'number', min: 0, max: MAP_ZOOM },
+		mapMaxZoom: { section: 'map', control: 'number', min: 0, max: MAP_ZOOM, default: 17 },
 
 		userAgentContact: { section: 'fetching', control: 'custom', widget: 'contact', env: 'OL_USER_AGENT_CONTACT' },
 		fetchIntervalMinutes: {

@@ -28,6 +28,7 @@
 		"OL_PUBLIC_DIR": "the default is inside /instance",
 		"OL_LISTEN_ADDR": "the image listens on 8080, the generator maps the port",
 		"OL_HEALTH_ADDR": "the image's HEALTHCHECK relies on the default",
+		"OL_MAP_TILES": "instance.json mapTiles",
 		"OL_FETCH_TIMEOUT": "instance.json fetchTimeoutMinutes",
 		"OL_HTTP_CACHE_MAX_MB": "instance.json httpCacheMaxMB",
 		"OL_MAX_EVENTS_PER_SOURCE": "instance.json maxEventsPerSource",

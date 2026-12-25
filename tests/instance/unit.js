@@ -44,15 +44,15 @@ const coreProblems = (file) => CORE.file('instance.json', { name: 'Kiez', ...fil
 
 test('instance: every number has limits and a default, every checkbox a default', () => {
 	const incomplete = Object.entries(instance.fields).filter(
-		([, { control, min, max, default: byDefault }]) =>
-			(control === 'number' && [min, max, byDefault].includes(undefined)) ||
+		([key, { control, min, max, default: byDefault }]) =>
+			(control === 'number' && [min, max, key === 'mapMinZoom' ? 0 : byDefault].includes(undefined)) ||
 			(control === 'checkbox' && byDefault === undefined),
 	);
 	eq(
 		incomplete.map(([key]) => key),
 		[],
 	);
-	eq(numbers.length, 15);
+	eq(numbers.length, 17);
 });
 
 test('instance: the form and the check of a loaded instance take the limits and nothing outside them', async () => {
@@ -65,6 +65,18 @@ test('instance: the form and the check of a loaded instance take the limits and 
 		}
 		eq(await pathsOf({ [key]: 1.5 }), [key], `${key}: 1.5`);
 	}
+});
+
+test('instance: the map settings', async () => {
+	const area = { south: 51.12, west: 10.4, north: 51.2, east: 10.5 };
+	const tiles = 'tiles/{z}/{x}/{y}.webp';
+	eq(await problems({ mapTiles: tiles, mapArea: area, mapMinZoom: 12, mapMaxZoom: 17 }), []);
+	eq(await pathsOf({ mapTiles: tiles.replace('{z}', '12') }), ['mapTiles']);
+	eq(await pathsOf({ mapTiles: `/${tiles}` }), ['mapTiles']);
+	eq(await pathsOf({ mapArea: { ...area, north: 51 } }), ['mapArea.north']);
+	eq(await pathsOf({ mapArea: { south: 51.12 } }), ['mapArea.west']);
+	eq(await pathsOf({ mapMinZoom: 15, mapMaxZoom: 14 }), ['mapMaxZoom']);
+	eq(coreProblems({ mapArea: { ...area, north: 86 } }).length, 1);
 });
 
 test('instance: the choices are taken in any case, as in the core, and kept as they are', () =>
