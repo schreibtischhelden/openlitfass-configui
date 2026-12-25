@@ -12,10 +12,7 @@
 		},
 		{
 			"title": "Events",
-			"children": [
-				{ "title": "Sources", "page": "source" },
-				{ "title": "Single events", "page": "inbox" }
-			]
+			"children": [{ "title": "Sources", "page": "source" }, { "title": "Single events", "page": "inbox" }]
 		},
 		{
 			"title": "Look and pages",
