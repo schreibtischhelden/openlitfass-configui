@@ -50,8 +50,9 @@ function refProblems(catRefs, placeRefs) {
  *
  * @param {() => { path: string, value: string }[]} refsOf
  * @param {(row: any) => string | string[]} keyOf The name of the entry, or all it is known by.
+ * @param {(row: any) => boolean} [atRunTime] Whether openLitfass can use an entry no file names.
  */
-function usageColumn(refsOf, keyOf) {
+function usageColumn(refsOf, keyOf, atRunTime) {
 	// read once per table, not once per row
 	let refs = null;
 	return {
@@ -65,7 +66,8 @@ function usageColumn(refsOf, keyOf) {
 				});
 			}
 			const count = filesUsing(refs, keyOf(row)).length;
-			return count ? t('form.list.usedIn', { count }) : t('form.list.unused');
+			if (count) return t('form.list.usedIn', { count });
+			return t(atRunTime?.(row) ? 'form.list.atRunTime' : 'form.list.unused');
 		},
 	};
 }
