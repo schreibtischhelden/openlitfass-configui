@@ -3,7 +3,7 @@
 import { schemaPage } from '../../form/page.js';
 import { autoFill, field, getValue } from '../../formfields.js';
 import { iconPreview } from '../../iconfield.js';
-import { removeNote, renameElsewhere } from '../../instancerefs.js';
+import { removeNote, renameElsewhere, usageColumn } from '../../instancerefs.js';
 import { slug } from '../../strings.js';
 import * as WS from '../../workspace.js';
 import { placesRules, retype } from './rules.js';
@@ -30,6 +30,17 @@ function noteOnType({ value }, form) {
 	return count ? `${countOf(count, 'place has', 'places have')} this type; give them another one afterwards.` : '';
 }
 
+// a row starts with the ID, its unique field
+const COLUMNS = [
+	{ label: 'Name', render: ({ value }) => value.name },
+	{ label: 'Type', render: ({ value }) => value.type || '' },
+];
+// a place is used by its id or one of its refs
+const USED_IN = usageColumn(
+	() => WS.placeRefs(),
+	({ value }) => [value.id, ...(value.refs || [])],
+);
+
 /* fills the ID from the name; the one of the page that is open */
 let autoId = null;
 
@@ -47,11 +58,9 @@ const spec = schemaPage({
 			removeNote: noteOnType,
 		},
 		places: {
-			// a row starts with the ID, its unique field
-			columns: [
-				{ label: 'Name', render: ({ value }) => value.name },
-				{ label: 'Type', render: ({ value }) => value.type || '' },
-			],
+			get columns() {
+				return WS.active() ? [...COLUMNS, USED_IN] : COLUMNS;
+			},
 			renamed: (from, to) => renameElsewhere('place id', from, to, WS.placeRefs(), WS.renamePlace),
 			removeNote: ({ value }) =>
 				removeNote(WS.placeRefs(), value.id, 'Events linked to it lose the link to the place.'),
