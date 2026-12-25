@@ -22,6 +22,7 @@ const FITS = {
 	map: (type) => !!type.m,
 	custom: () => true,
 };
+const SECTION_TEXTS = ['title', 'intro', 'empty'];
 const SUGGESTIONS = ['categories', 'places', 'dayLists', 'timezones'];
 
 function controlProblems(field, { widgets }) {
@@ -47,11 +48,37 @@ const conditionProblems = (when, keys) =>
 		.filter((c) => !c.in?.length || !keys.some((known) => Object.hasOwn(known, c.key)))
 		.map((c) => `a condition without a known key or values: “${c.key}”`);
 
-/* top: a field of the file itself, which names its section; the entries
-   below it are in the same one */
-function sectionProblems(field, { schema, top }) {
-	if (!top && !field.section) return [];
-	return schema.sections.some((s) => s.id === field.section) ? [] : [`unknown section “${field.section}”`];
+/* sections: those the field has to be in one of; null for the entries below
+   it, which are in the same one */
+function sectionProblems(field, { sections }) {
+	if (!sections && !field.section) return [];
+	return sections?.some((s) => s.id === field.section) ? [] : [`unknown section “${field.section}”`];
+}
+
+/* the sections of the file (path '') or of the elements of a list */
+const describedSections = (sections, path, keys, ctx) =>
+	sections.flatMap((s) =>
+		[
+			...conditionProblems(s.when, [keys, ctx.schema.root.fields || {}]),
+			...(textKey(s.textKeys, 'title', ctx.texts) ? [] : ['no title']),
+		].map((text) => `${path ? `${path} ` : ''}section ${s.id}: ${text}`),
+	);
+
+const sectionsBelow = (field) => [
+	...(field.item?.sections || []),
+	...[...Object.values(field.fields || {}), field.item, field.key, field.value].filter(Boolean).flatMap(sectionsBelow),
+];
+
+/* texts of sections that do not exist, or that no page shows */
+function strayTexts({ kind, sections, root }, texts) {
+	const known = new Set(
+		[...sections, ...sectionsBelow(root)].flatMap((s) =>
+			s.textKeys.flatMap((key) => SECTION_TEXTS.map((part) => `${key}.${part}`)),
+		),
+	);
+	return Object.keys(texts)
+		.filter((key) => key.startsWith(`${kind}.`) && key.includes('.section.') && !known.has(key))
+		.map((key) => `text without a section: ${key}`);
 }
 
 function fieldProblems(field, ctx) {
@@ -66,13 +93,24 @@ function fieldProblems(field, ctx) {
 	];
 }
 
+const walkKeys = (keys, ctx) => Object.values(keys).flatMap((field) => walk(field, { ...ctx, siblings: keys }));
+
+/* an element of a list: no input of its own, but sections and keys */
+function walkItem(item, ctx) {
+	const sections = item.sections.length ? item.sections : null;
+	return [
+		...describedSections(item.sections, item.path, item.fields, ctx),
+		...walkKeys(item.fields, { ...ctx, sections }),
+	];
+}
+
 function walk(field, ctx) {
-	const inner = { ...ctx, top: false };
-	const keys = field.fields || field.item || {};
+	const inner = { ...ctx, sections: null, siblings: {} };
 	return [
 		...fieldProblems(field, ctx).map((text) => `${field.path}: ${text}`),
-		...Object.values(keys).flatMap((f) => walk(f, { ...inner, siblings: keys })),
-		...[field.key, field.value].filter(Boolean).flatMap((f) => walk(f, { ...inner, siblings: {} })),
+		...walkKeys(field.fields || {}, inner),
+		...(field.item ? walkItem(field.item, inner) : []),
+		...[field.key, field.value].filter(Boolean).flatMap((f) => walk(f, inner)),
 	];
 }
 
@@ -84,16 +122,12 @@ function walk(field, ctx) {
  */
 export function completenessProblems(schema, texts, widgets) {
 	const { root, sections, ignored } = schema;
-	const ctx = { schema, texts, widgets, siblings: root.fields || {}, top: true };
+	const ctx = { schema, texts, widgets, siblings: {}, sections };
 	return [
 		...ignored.map((path) => `${path}: the core has no such key`),
-		...sections.flatMap((s) => [
-			...conditionProblems(s.when, [root.fields || {}]).map((text) => `section ${s.id}: ${text}`),
-			...(textKey(s.textKeys, 'title', texts) ? [] : [`section ${s.id}: no title`]),
-		]),
+		...describedSections(sections, '', root.fields || {}, ctx),
+		...strayTexts(schema, texts),
 		// an object with fixed keys is the page itself: no label, no section
-		...(root.fields
-			? Object.values(root.fields).flatMap((f) => walk(f, ctx))
-			: walk(root, { ...ctx, top: sections.length > 0 })),
+		...(root.fields ? walkKeys(root.fields, ctx) : walk(root, { ...ctx, sections: sections.length ? sections : null })),
 	];
 }

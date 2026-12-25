@@ -47,10 +47,18 @@
  *   when?: Condition | Condition[],
  *   text?: string,
  *   fields?: Record<string, Entry>,
- *   item?: Record<string, Entry>,
+ *   item?: Item,
  *   key?: Entry,
  *   value?: Entry,
  * }} Entry
+ */
+
+/** @typedef {{ id: string, open?: boolean, when?: Condition | Condition[] }} SectionEntry */
+
+/**
+ * The entries of each element of a list.
+ *
+ * @typedef {{ fields: Record<string, Entry>, sections?: SectionEntry[], keyOrder?: string[] }} Item
  */
 
 /**
@@ -60,7 +68,7 @@
  * @typedef {object} Additions
  * @property {boolean} migrated
  * @property {string | ((obj: any) => string)} [file]
- * @property {{ id: string, open?: boolean, when?: Condition | Condition[] }[]} [sections]
+ * @property {SectionEntry[]} [sections]
  * @property {string[]} [keyOrder]
  * @property {Record<string, Entry>} [fields]
  * @property {Entry} [root]
@@ -76,7 +84,7 @@
  *   textKeys: string[],
  *   when: Condition[],
  *   fields?: Record<string, Field>,
- *   item?: Record<string, Field>,
+ *   item?: Field & { sections: Section[] },
  *   key?: Field,
  *   value?: Field,
  * }} Field
@@ -108,12 +116,27 @@ const keysOf = (node) => node?.o || node?.c;
 
 const holdsKeys = (node) => !!node && (!!keysOf(node) || holdsKeys(node.l) || holdsKeys(node.m));
 
+const textKeysOf = (place) => (place.shared ? [place.text, place.shared] : [place.text]);
+
 /** @returns {Place} */
 const below = (place, name) => ({
 	path: join(place.path, name),
 	text: `${place.text}.${name}`,
 	shared: place.shared && `${place.shared}.${name}`,
 });
+
+/**
+ * @param {SectionEntry[]} sections
+ * @param {Place} place The file or the element of a list they are in.
+ * @returns {Section[]}
+ */
+const describeSections = (sections, place) =>
+	sections.map(({ id, open = false, when }) => ({
+		id,
+		open,
+		when: conditions(when),
+		textKeys: textKeysOf(below(below(place, 'section'), id)),
+	}));
 
 /**
  * The descriptions of the keys of one object, in the order of the entries;
@@ -151,7 +174,7 @@ function misplaced(entry, node, place) {
 	const names = (entries) => Object.keys(entries || {});
 	return [
 		...(keysOf(node) ? [] : names(entry.fields)),
-		...(keysOf(l) ? [] : names(entry.item).map((name) => `*.${name}`)),
+		...(keysOf(l) ? [] : names(entry.item?.fields).map((name) => `*.${name}`)),
 		...(m || !entry.key ? [] : ['key']),
 		...(m || !entry.value ? [] : ['*']),
 	].map((name) => join(place.path, name));
@@ -173,7 +196,7 @@ function describe(entry, node, place, ignored) {
 		...own,
 		path: place.path,
 		type: node,
-		textKeys: here.shared ? [here.text, here.shared] : [here.text],
+		textKeys: textKeysOf(here),
 		when: conditions(when),
 	};
 	for (const path of misplaced(entry, node, place)) ignored.add(path);
@@ -184,8 +207,12 @@ function describe(entry, node, place, ignored) {
 		const inner = describeKeys(fields || {}, keysOf(node), keyOrder, here, ignored);
 		Object.assign(field, { fields: inner.keys, keyOrder: inner.keyOrder });
 	} else if (keysOf(l)) {
-		const inner = describeKeys(item || {}, keysOf(l), keyOrder, below(here, '*'), ignored);
-		Object.assign(field, { item: inner.keys, keyOrder: inner.keyOrder });
+		const { sections, ...rest } = item || { fields: {} };
+		const element = below(here, '*');
+		field.item = {
+			...describe({ control: 'object', ...rest }, l, element, ignored),
+			sections: describeSections(sections || [], element),
+		};
 	} else if (m) {
 		if (key) field.key = describe(key, 's', below(here, 'key'), ignored);
 		if (value || holdsKeys(m)) field.value = describe(value, m, below(here, '*'), ignored);
@@ -206,7 +233,8 @@ function override(entry, change) {
 	/** @type {Entry} */
 	const out = { ...entry, ...own };
 	if (fields) out.fields = overrideKeys(entry?.fields, fields);
-	if (item) out.item = overrideKeys(entry?.item, item);
+	// an item has `fields` like an entry, its other properties are replaced
+	if (item) out.item = /** @type {Item} */ (override(/** @type {Entry} */ (entry?.item), /** @type {Entry} */ (item)));
 	if (key) out.key = override(entry?.key, key);
 	if (value) out.value = override(entry?.value, value);
 	return out;
@@ -233,7 +261,7 @@ function overrideKeys(entries, changes) {
  * @returns {Schema}
  */
 export function resolve(kind, node, additions, overrides) {
-	const { migrated, file, sections = [], keyOrder, root } = additions;
+	const { migrated, file, sections, keyOrder, root } = additions;
 	const fields = overrides ? overrideKeys(additions.fields, overrides) : additions.fields;
 	/** @type {Set<string>} */
 	const ignored = new Set();
@@ -243,12 +271,7 @@ export function resolve(kind, node, additions, overrides) {
 		kind,
 		migrated,
 		file,
-		sections: sections.map(({ id, open = false, when }) => ({
-			id,
-			open,
-			when: conditions(when),
-			textKeys: [`${kind}.section.${id}`],
-		})),
+		sections: describeSections(sections || [], { path: '', text: kind }),
 		root: describe(entry, node, { path: '', text: kind }, ignored),
 		ignored: [...ignored],
 	};

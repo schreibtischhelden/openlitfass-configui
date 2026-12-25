@@ -50,10 +50,16 @@ test('versions: “none” lacks the keys added since 0.15.x, and “de” is it
 
 test('versions: overrides replace properties and keep the rest of an entry, at any depth', () => {
 	// Arrange
-	const overrides = { area: { fields: { lat: { min: 0 } } }, name: { default: 'x' } };
+	const overrides = {
+		area: { fields: { lat: { min: 0 } } },
+		name: { default: 'x' },
+		steps: { item: { fields: { url: { default: 'y' } } } },
+	};
 	// Act
 	const { root } = resolve('fixture', F.node, F.additions, overrides);
 	// Assert
+	const { url, note } = root.fields.steps.item.fields;
+	eq([url.control, url.default, note.control], ['text', 'y', 'textarea']);
 	const { lat, lng } = root.fields.area.fields;
 	eq([lat.control, lat.min, lat.max, lng.control], ['number', 0, 90, 'number']);
 	eq([root.fields.name.control, root.fields.name.default], ['text', 'x']);

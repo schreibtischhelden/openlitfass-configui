@@ -2,8 +2,9 @@
    cases.json, which the core is held to as well (verdict_test.go), and what
    the loaded instance reports. The field list is held to the core in
    tests/schema/. */
-import { logChoices, serveLimits } from '../../site/assets/configui.js';
+
 import * as CORE from '../../site/assets/corecheck.js';
+import { logChoices, SERVE_LIMITS as serveLimits } from '../../site/assets/kinds/instance/fields.js';
 import { LATEST } from '../../site/assets/migrations.js';
 import { HoursError, parseHours } from '../../site/assets/openinghours.js';
 import * as WS from '../../site/assets/workspace.js';
@@ -228,6 +229,10 @@ test('loaded instance: an instance in an older format is migrated first, not che
 	const due = !!WS.migration();
 	WS.clear();
 	eq([problems, due], [[], true]);
+});
+
+test('core check: the day lists of holidays.json are not checked here', () => {
+	eq(CORE.fields('holidays', { ferien: 'not a list' }), []);
 });
 
 test('loaded instance: sources with a preset are checked with the presets of the core', async () => {

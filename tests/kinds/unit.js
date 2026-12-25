@@ -1,0 +1,375 @@
+/* Unit tests of the pure logic of the kinds of files
+   (site/assets/kinds/<kind>/): what the forms report about a file and the
+   values that differ between form and file. */
+
+import { spec as categories } from '../../site/assets/kinds/categories/page.js';
+import { categoriesProblems, membersOf } from '../../site/assets/kinds/categories/rules.js';
+import { forms } from '../../site/assets/kinds/forms.js';
+import {
+	daysInYear,
+	daysText,
+	easterSunday,
+	itemsOf,
+	listsOf,
+	listsWith,
+	renameInLists,
+} from '../../site/assets/kinds/holidays/days.js';
+import { spec as holidays } from '../../site/assets/kinds/holidays/page.js';
+import { spec as inbox } from '../../site/assets/kinds/inbox/page.js';
+import {
+	coordinateProblems,
+	inboxProblems,
+	inboxRefs,
+	paidPrice,
+	priceChoice,
+} from '../../site/assets/kinds/inbox/rules.js';
+import { spec as instance } from '../../site/assets/kinds/instance/page.js';
+import { instanceProblems } from '../../site/assets/kinds/instance/rules.js';
+import { choiceOf, languagesOf, ownContact, withoutDefaults } from '../../site/assets/kinds/instance/values.js';
+import { PLACE } from '../../site/assets/kinds/places/fields.js';
+import { spec as places } from '../../site/assets/kinds/places/page.js';
+import { originProblems, placeEntryProblem, placesProblems, retype } from '../../site/assets/kinds/places/rules.js';
+import { SOURCE_BY_TYPE } from '../../site/assets/kinds/source/fields.js';
+import { spec as source } from '../../site/assets/kinds/source/page.js';
+import { requestProblems } from '../../site/assets/kinds/source/requests.js';
+import { ruleProblem, sourceProblems } from '../../site/assets/kinds/source/rules.js';
+import {
+	categoryAttributes,
+	categoryMapItems,
+	denyingNone,
+	extractItems,
+	extractMap,
+	familyFriendlyNames,
+	filterKeys,
+	mappingOf,
+	matchItems,
+	presetParams,
+	ruleItems,
+	unknownForEach,
+} from '../../site/assets/kinds/source/values.js';
+import { KINDS } from '../../site/assets/pages.js';
+import { eq, ok, test } from '../sourcetest/harness.js';
+
+const iso = (dates) => dates.map((d) => d.toISOString().slice(0, 10));
+const has = (problems, part) => problems.some((p) => p.indexOf(part) >= 0);
+
+// imported here and not through KINDS: headless Chrome with a virtual time budget does not wait for import()
+const SPECS = { instance, categories, places, holidays, inbox, source };
+
+test('kinds: every kind page has a spec; the forms name only kind pages', () => {
+	eq(Object.keys(KINDS), Object.keys(SPECS));
+	Object.keys(SPECS).forEach((page) => {
+		const spec = SPECS[page];
+		ok(typeof spec.build === 'function', `${page}: no spec with build`);
+		ok(typeof spec.load === 'function', `${page}: no spec with load`);
+		ok(typeof spec.validate === 'function', `${page}: no spec with validate`);
+	});
+	Object.keys(forms).forEach((kind) => {
+		forms[kind].forEach((form) => ok(form.page in KINDS, `forms of ${kind}: “${form.page}” is not a kind page`));
+	});
+});
+
+test('categories: fallback, icons and groups are checked', () => {
+	eq(categoriesProblems({ fallback: 'a', categories: [{ name: 'a', icon: ['M0 0'] }] }), []);
+	const problems = categoriesProblems({
+		fallback: 'x',
+		categories: [
+			{ name: 'a' },
+			{ name: 'b', icon: ['M0 0'], group: 'none' },
+			{ name: 'c', icon: ['M0 0'], group: 'd' },
+			{ name: 'd', icon: ['M0 0'], group: 'a' },
+		],
+	});
+	ok(has(problems, 'fallback “x”'));
+	ok(has(problems, '“a” has no icon'));
+	ok(has(problems, 'the group “none” is not a category'));
+	ok(has(problems, 'is itself in a group'));
+	ok(has(categoriesProblems({ fallback: '', categories: [] }), 'at least one category'));
+	eq(membersOf([{ name: 'a' }, { name: 'b', group: 'a' }], 'a'), ['b']);
+});
+
+test('holidays: Easter Sunday', () => {
+	eq(iso([easterSunday(2024), easterSunday(2025), easterSunday(2026)]), ['2024-03-31', '2025-04-20', '2026-04-05']);
+});
+
+test('holidays: the days of a list in a year, with lists in lists', () => {
+	const lists = { fixed: ['05-01', '2026-12-24', '2027-01-06'], all: ['fixed', 'easter+1', 'all', 'nonsense'] };
+	eq(iso(daysInYear(lists.all, lists, 2026)), ['2026-04-06', '2026-05-01', '2026-12-24']);
+	eq(iso(daysInYear(['02-29'], {}, 2026)), []);
+	eq(iso(daysInYear(['02-29'], {}, 2028)), ['2028-02-29']);
+});
+
+test('holidays: more than eight days are shortened', () => {
+	const days = Array.from({ length: 10 }, (_, i) => new Date(Date.UTC(2026, 0, i + 1)));
+	const text = daysText(days);
+	eq(text.all.length, 10);
+	ok(/, … \(10 days\)$/.test(text.shown));
+	eq(daysText(days.slice(0, 2)).shown, '1 Jan, 2 Jan');
+});
+
+test('holidays: lists of a file and of the editor', () => {
+	const items = itemsOf({ a: ['05-01'], b: ['a', ' a '] });
+	eq(items, [
+		{ name: 'a', days: ['05-01'] },
+		{ name: 'b', days: ['a', ' a '] },
+	]);
+	eq(listsWith(items, 'a'), ['b']);
+	renameInLists(items, 'a', 'c');
+	eq(listsOf(items), { a: ['05-01'], b: ['c', 'c'] });
+});
+
+test('inbox: the price of the form and the choice a file stands for', () => {
+	eq(paidPrice({ amount: '12.5', advance: '', door: 'x' }), { free: false, amount: 12.5 });
+	eq(priceChoice(undefined), 'free');
+	eq(priceChoice({ free: true }), 'free');
+	eq(priceChoice({ free: false }), 'unknown');
+	eq(priceChoice({ free: false, door: 5 }), 'paid');
+});
+
+test('inbox: coordinates come in pairs', () => {
+	eq(coordinateProblems(undefined), []);
+	eq(coordinateProblems({ lat: 52.5 }).length, 1);
+	eq(coordinateProblems({ lat: 52.5, lng: 13.4 }), []);
+});
+
+test('inbox: a file needs a name, a title and a date', () => {
+	const form = { stem: 'fest', price: 'free', amount: '' };
+	eq(inboxProblems({ title: 'Fest', date: '2026-06-01' }, form, null), []);
+	const problems = inboxProblems({}, { stem: '', price: 'free', amount: '' }, null);
+	ok(has(problems, 'Give the file a name'));
+	ok(has(problems, 'The title is required'));
+	ok(has(problems, 'Give a date'));
+	ok(
+		has(
+			inboxProblems({ title: 'Fest', date: '2026-06-01' }, { stem: 'a.example', price: 'free', amount: '' }, null),
+			'.example.json',
+		),
+	);
+});
+
+test('inbox: a recurring event names days or known day lists', () => {
+	const form = { stem: 'markt', price: 'free', amount: '' };
+	const lists = { names: ['ferien'], from: 'holidays.json' };
+	const event = (except) => ({ title: 'Markt', repeat: { weekdays: ['sa'], from: '2026-01-01', except: except } });
+	eq(inboxProblems(event(['12-24', 'easter+1', 'ferien']), form, lists), []);
+	ok(has(inboxProblems(event(['feiertage']), form, lists), 'neither a day nor a list in holidays.json'));
+	eq(inboxProblems(event(['feiertage']), form, null), []);
+	ok(has(inboxProblems(event(['not a day!']), form, lists), 'is not a day'));
+	ok(
+		has(
+			inboxProblems({ title: 'Markt', date: '2026-06-01', repeat: { from: '2026-01-01' } }, form, lists),
+			'leave the date empty',
+		),
+	);
+});
+
+test('inbox: the categories and the place a file refers to', () => {
+	eq(inboxRefs({ category: 'music', categories: ['art'], place: 'hall' }), {
+		catRefs: [
+			{ where: 'Category', value: 'music' },
+			{ where: 'Further categories', value: 'art' },
+		],
+		placeRefs: [{ where: 'Place', value: 'hall' }],
+	});
+	eq(inboxRefs({}), { catRefs: [], placeRefs: [] });
+});
+
+test('instance: defaults of the core are not written', () => {
+	eq(
+		withoutDefaults({
+			baseUrl: 'https://example.org',
+			userAgentContact: 'https://example.org',
+			logClientIp: 'truncated',
+			logFormat: 'text',
+			logLevel: 'info',
+		}),
+		{ baseUrl: 'https://example.org' },
+	);
+	eq(withoutDefaults({ logLevel: 'debug', logFormat: 'json' }), { logLevel: 'debug', logFormat: 'json' });
+});
+
+test('instance: values the core takes in any case', () => {
+	eq(languagesOf({ languages: [' EN ', 'de'] }), ['en', 'de']);
+	eq(languagesOf({ languages: 'en' }), []);
+	eq(choiceOf(' JSON ', 'text'), 'json');
+	eq(choiceOf(undefined, 'text'), 'text');
+	eq(ownContact({ baseUrl: 'https://a.example', userAgentContact: 'https://a.example' }), '');
+	eq(ownContact({ baseUrl: 'https://a.example', userAgentContact: 'mailto:a@a.example' }), 'mailto:a@a.example');
+});
+
+test('instance: name, base URL, time zone and contact are checked', () => {
+	const zones = ['Europe/Berlin'];
+	const problems = instanceProblems(
+		{ baseUrl: 'example.org', timezone: 'Mars/Olympus', userAgentContact: 'me (at) example' },
+		zones,
+	);
+	ok(has(problems, 'Name is required'));
+	ok(has(problems, 'Base URL must start with https://'));
+	ok(has(problems, 'User-Agent contact'));
+	ok(problems.length >= 4, 'the time zone is reported too');
+});
+
+test('places: the fields of a place end with the unconfirmed flags, one source per detail', () => {
+	const names = PLACE.map((d) => d.name);
+	eq(names[names.length - 1], 'unconfirmed');
+	eq(names.filter((name) => /_source$/.test(name)).length, Object.keys(PLACE[PLACE.length - 1].flags).length);
+	ok(names.indexOf('id') === 0);
+});
+
+test('places: a detail checked in the future or without a source is reported', () => {
+	const today = new Date(2026, 5, 1);
+	eq(originProblems({}, today), []);
+	eq(originProblems({ hours: 'Mo 10-12', origin: { hours: { name: 'OSM', checked: '2026-05-01' } } }, today), []);
+	ok(
+		originProblems({ hours: 'Mo 10-12', origin: { hours: { name: 'OSM', checked: '2026-07-01' } } }, today).length > 0,
+	);
+	ok(
+		originProblems({ hours: 'Mo 10-12', origin: { hours: { name: 'OSM', checked: '2026-02-30' } } }, today).length > 0,
+	);
+	ok(originProblems({ hours: 'Mo 10-12', origin: { hours: { unconfirmed: true } } }, today).length > 0);
+});
+
+test('places: types and refs of an entry, and the file as a whole', () => {
+	eq(placeEntryProblem({ id: 'hall', type: 'venue' }, ['venue']), '');
+	ok(placeEntryProblem({ id: 'hall', type: 'bar' }, ['venue']).indexOf('“bar”') >= 0);
+	ok(placeEntryProblem({ id: 'hall', type: 'venue', refs: ['hall'] }, ['venue']) !== '');
+	ok(has(placesProblems({ types: [], places: [] }), 'at least one place type'));
+	ok(
+		has(
+			placesProblems({ types: [{ name: 'venue' }], places: [{ id: 'Hall!', name: 'Hall', type: 'venue' }] }),
+			'the ID may only contain',
+		),
+	);
+});
+
+test('places: renaming a type renames it in the places', () => {
+	const places = [{ type: 'a' }, { type: 'b' }, { type: 'a' }];
+	eq(retype(places, 'a', 'c'), 2);
+	eq(
+		places.map((pl) => pl.type),
+		['c', 'b', 'c'],
+	);
+});
+
+test('source: iCalendar and WCS share fields, each has its own', () => {
+	const names = (type) => SOURCE_BY_TYPE[type].map((d) => d.name);
+	ok(names('ical').indexOf('utc_times_as') >= 0);
+	ok(names('wcs').indexOf('utc_times_as') < 0);
+	ok(names('wcs').indexOf('wcs_type_ids') >= 0);
+	ok(names('ical').indexOf('wcs_type_ids') < 0);
+	eq(names('ical')[0], names('wcs')[0]);
+	eq(Object.keys(SOURCE_BY_TYPE), ['ical', 'wcs', 'json', 'html']);
+});
+
+test('source: extract and mapping of the form and of the file', () => {
+	const extract = { title: 'h2', link: { selector: 'a', attr: 'href' } };
+	const items = extractItems(extract);
+	eq(items, [
+		{ name: 'title', selector: 'h2' },
+		{ name: 'link', selector: 'a', attr: 'href' },
+	]);
+	eq(extractMap(items), extract);
+	eq(extractItems(undefined), []);
+	const mapping = {
+		title: { path: 'title' },
+		price: { amountPath: 'price' },
+		start: { path: 'date', format: '02.01.2006' },
+	};
+	eq(ruleItems(mapping), [
+		{ target: 'title', path: 'title' },
+		{ target: 'start', path: 'date', format: '02.01.2006' },
+	]);
+	eq(mappingOf(ruleItems(mapping), { amountPath: 'price' }), mapping);
+	eq(mappingOf([], {}), undefined);
+});
+
+test('source: filters of the form and of the file', () => {
+	const obj = {
+		include: [{ field: 'title', regex: 'a' }],
+		exclude: [{ field: 'title', regex: 'b' }],
+		categoryMap: { Musik: 'music' },
+	};
+	const matches = matchItems(obj);
+	eq(matches, [
+		{ kind: 'include', field: 'title', regex: 'a' },
+		{ kind: 'exclude', field: 'title', regex: 'b' },
+	]);
+	const map = categoryMapItems(obj.categoryMap);
+	eq(map, [{ from: 'Musik', to: 'music' }]);
+	eq(filterKeys(matches, map, []), obj);
+	eq(filterKeys([], [], [{ field: 'title', regex: 'x', category: 'art', extra: 1 }]), {
+		categoryRules: [{ field: 'title', regex: 'x', category: 'art' }],
+	});
+	eq(matchItems({}), []);
+});
+
+test('source: family-friendly categories keep the other attributes of the file', () => {
+	const loaded = { Kinder: { familyFriendly: true }, Theater: { familyFriendly: true, other: 1 }, Musik: { other: 2 } };
+	eq(familyFriendlyNames(loaded), ['Kinder', 'Theater']);
+	eq(categoryAttributes(loaded, ['Musik']), { Theater: { other: 1 }, Musik: { other: 2, familyFriendly: true } });
+	eq(familyFriendlyNames(undefined), []);
+	eq(denyingNone(['x']), ['', 'x']);
+	eq(denyingNone(['', 'x']), ['', 'x']);
+	eq(denyingNone(undefined), ['']);
+});
+
+test('source: preset parameters and unknown forEach keys', () => {
+	eq(presetParams({ a: ' x ', b: '', c: undefined }), { a: 'x' });
+	eq(unknownForEach({ var: 'ids', param: 'id', batch: 5, other: true }), { other: true });
+});
+
+test('source: rules of the field mapping', () => {
+	eq(ruleProblem({ target: 'title', path: 'title' }), '');
+	ok(ruleProblem({ target: 'price', path: 'x' }) !== '');
+	ok(ruleProblem({ target: 'title' }) !== '');
+	ok(ruleProblem({ target: 'title', path: 'x', equals: 'y' }) !== '');
+	ok(ruleProblem({ target: 'title', path: 'x', format: 'y' }) !== '');
+	eq(ruleProblem({ target: 'start', path: 'x', format: '2006-01-02' }), '');
+});
+
+test('source: a file with a URL and a type passes; name, URL and mapping are checked', () => {
+	eq(sourceProblems({ type: 'ical', url: 'https://example.org/cal.ics' }, { stem: 'cal' }), []);
+	const problems = sourceProblems(
+		{ type: 'html', url: 'example.org', itemSelector: 'li, p' },
+		{ stem: 'a b', pendingVariables: true },
+	);
+	ok(has(problems, 'The file name should only contain'));
+	ok(has(problems, 'The URL must start with https://'));
+	ok(has(problems, 'are not part of the file yet'));
+	ok(has(problems, 'html: add the values'));
+	ok(has(problems, 'Selector lists'));
+	ok(has(problems, 'needs a rule for title'));
+	ok(has(problems, 'needs a rule for start'));
+});
+
+test('source: an html rule may only read extracted values', () => {
+	const obj = {
+		type: 'html',
+		url: 'https://example.org/',
+		itemSelector: 'li',
+		sectionSelector: 'h3',
+		extract: { title: 'h2', day: '.day' },
+		mapping: { title: { path: 'title' }, start: { template: '{section} {day|time}' } },
+	};
+	const problems = sourceProblems(obj, { stem: 'page' });
+	eq(problems, ['start: “time” is not one of the extracted values.']);
+});
+
+test('source: a preset is checked for its parameters only', () => {
+	const preset = { params: { id: { required: true, label: 'ID' } } };
+	const form = { stem: 'p', preset: preset, presetsLoaded: true };
+	eq(sourceProblems({ preset: 'infomax', params: { id: '7' } }, form), []);
+	const problems = sourceProblems({ preset: 'infomax', params: { other: 'x' } }, form);
+	eq(problems, ['Preset: “ID” is required.', 'Preset: “infomax” has no parameter “other”.']);
+	eq(sourceProblems({ preset: 'gone' }, { stem: 'p', presetsLoaded: true }).length, 1);
+	eq(sourceProblems({ preset: 'gone' }, { stem: 'p', presetsLoaded: false }), []);
+});
+
+test('source: a repeated request needs its variable and a place for it in the URL', () => {
+	const steps = [{ url: 'https://example.org/list', collect: { ids: { selector: 'a', attr: 'href' } } }];
+	eq(requestProblems({ url: 'https://example.org/e/{item}', steps: steps, forEach: { var: 'ids' } }), []);
+	ok(has(requestProblems({ url: 'https://example.org/e', steps: steps, forEach: { var: 'ids' } }), 'needs {item}'));
+	ok(has(requestProblems({ url: 'https://example.org/e/{item}', forEach: { var: 'ids' } }), 'no step collects “ids”'));
+	ok(has(requestProblems({ url: 'https://example.org/e', forEach: {} }), 'give the variable'));
+	eq(requestProblems({ url: 'https://example.org/{year}/{month}', forEach: { var: 'months' } }), []);
+});

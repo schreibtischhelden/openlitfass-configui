@@ -114,11 +114,13 @@ function walk(node, value, path, out) {
 }
 
 /* the fields of obj, a file of the given kind, that the core does not
-   know or cannot decode; schema: the generated part of the version of the
-   format to check against (load() of assets/schema/versions.js) */
+   know or cannot decode; kinds without rules below, such as the day lists
+   of holidays.json, are not checked. schema: the generated part of the
+   version of the format to check against (load() of
+   assets/schema/versions.js) */
 function fieldProblems(kind, obj, schema = CURRENT_SCHEMA) {
 	const out = [];
-	if (schema[kind] && isObject(obj)) walk(schema[kind], obj, '', out);
+	if (has(RULES, kind) && isObject(obj)) walk(schema[kind], obj, '', out);
 	return out;
 }
 
