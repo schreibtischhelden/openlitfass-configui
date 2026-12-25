@@ -108,7 +108,7 @@ test('versions: the overrides name only keys of their version', async () => {
 test('versions: checked against “none”, the hours of a source are an unknown field', async () => {
 	// Arrange
 	const { core } = await load('none');
-	const source = { type: 'ical', url: 'https://example.org/', hours: 'Mo-Fr 10:00-18:00' };
+	const source = { type: 'ical', url: 'https://example.test/', hours: 'Mo-Fr 10:00-18:00' };
 	// Act and assert
 	eq(CORE.fieldIssues('source', source), []);
 	eq(

@@ -99,7 +99,7 @@ const requests = {
 	'source.steps.*.url.label': 'Step URL',
 	'source.steps.*.url.hint':
 		'The page to read; {today}, {until} and {name}, a variable of an earlier step, are filled in.',
-	'source.steps.*.url.example': 'https://example.org/list?from={today}&to={until}',
+	'source.steps.*.url.example': 'https://buehne.example/list?from={today}&to={until}',
 	'source.steps.*.collect.label': 'Variables of the step',
 	'source.steps.*.collect.add': 'Add variable',
 	'source.steps.*.collect.empty': 'No variables yet.',
@@ -152,7 +152,7 @@ const types = {
 	'source.organizer.example': 'Beispiel-Bühne',
 	'source.locationDefault.label': 'Default location',
 	'source.locationDefault.hint': 'Venue for events without one: “Venue, Street 1, 12345 City”.',
-	'source.locationDefault.example': 'Beispiel-Bühne, Musterstraße 5, 12345 Musterstadt',
+	'source.locationDefault.example': 'Beispiel-Bühne, Musterstraße 5, 99999 Musterstadt',
 	'source.familyFriendly.label': 'Family-friendly: every event',
 	'source.familyFriendly.hint': 'Mark every event of this source as family-friendly.',
 	'source.icalUTCAs.label': 'UTC times as',
@@ -222,9 +222,9 @@ const filters = {
 	'source.area.hint':
 		'Keep only events within this radius; events without own or place coordinates are dropped, and the test below ignores it.',
 	'source.area.lat.label': 'Area latitude',
-	'source.area.lat.example': '52.5',
+	'source.area.lat.example': '51.16',
 	'source.area.lng.label': 'Area longitude',
-	'source.area.lng.example': '13.4',
+	'source.area.lng.example': '10.45',
 	'source.area.radiusKm.label': 'Area radius km',
 	'source.area.radiusKm.example': '2',
 	'source.images.label': 'Event images: keep the images the source provides',
@@ -316,7 +316,7 @@ export const source = {
 	'source.type.choice.openlitfass': 'Another openLitfass instance',
 	'source.url.label': 'URL',
 	'source.url.hint': 'The feed, API or page to fetch; for wcs and openlitfass the site’s base URL.',
-	'source.url.example': 'https://example.org/events.ics',
+	'source.url.example': 'https://buehne.example/events.ics',
 
 	'source.ignoreRobots.label': 'Ignore robots: fetch even if robots.txt disallows it',
 	'source.ignoreRobots.hint':
@@ -329,7 +329,8 @@ export const source = {
 		'Only with the publisher’s permission; also for none and noarchive (X-Robots-Tag header, robots meta tag).',
 	'source.permission.label': 'Permission',
 	'source.permission.hint': 'The licence, or who allowed what and when; fill it in whenever you tick an Ignore box.',
-	'source.permission.example': 'E-Mail von Erika Muster (Kulturhaus), 2026-12-01: Abruf trotz robots.txt erlaubt',
+	'source.permission.example':
+		'E-Mail von Erika Mustermann (Beispiel-Kulturzentrum), 2026-12-01: Abruf trotz robots.txt erlaubt',
 	'source.authEnv.label': 'Credentials variable',
 	'source.authEnv.hint':
 		'Only the NAME of the OL_AUTH_ variable that holds the credentials, never the password or token: source files are public.',
@@ -340,7 +341,7 @@ export const source = {
 	'source.label.example': 'Beispiel-Bühne',
 	'source.homepage.label': 'Homepage',
 	'source.homepage.hint': 'The organiser’s website, linked in the list of sources.',
-	'source.homepage.example': 'https://example.org',
+	'source.homepage.example': 'https://buehne.example',
 	'source.name.label': 'Source name',
 	'source.name.hint': 'Stable identifier in logs and events.json; leave it empty to use the file name.',
 	'source.priority.label': 'Priority',

@@ -60,7 +60,7 @@ test('tree: a long list starts closed unless its page is shown', () => {
 });
 
 test('tree: the address of a file and back', () => {
-	eq(stemOf('sources/kino-toni.json'), 'kino-toni');
+	eq(stemOf('sources/beispiel-buehne.json'), 'beispiel-buehne');
 	eq(fileHref('inbox', 'inbox/a b.json'), '?page=inbox&file=a%20b');
 	eq(requestedPath('sources/', 'kino'), 'sources/kino.json');
 	eq(requestedPath('sources/', 'kino.json'), 'sources/kino.json');

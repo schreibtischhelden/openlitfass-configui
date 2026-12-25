@@ -76,7 +76,7 @@ if (cases && expected) {
 		}
 		let got;
 		try {
-			const cfg = Object.assign({ url: 'https://example.org/' }, c.config);
+			const cfg = Object.assign({ url: 'https://example.test/' }, c.config);
 			got = ST.run(cfg, c.sample, { tz: c.timezone || undefined, window: window_ });
 		} catch (e) {
 			report(false, name, String(e?.stack || e));

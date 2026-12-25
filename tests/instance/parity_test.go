@@ -215,7 +215,7 @@ func pair(e configUIEntry) (doc, env string) {
 	case len(e.Choices) > 1:
 		return fmt.Sprintf(`{"%s": %q}`, e.Key, e.Choices[0]), e.Choices[1]
 	}
-	return fmt.Sprintf(`{"%s": "mailto:a@kiez.example"}`, e.Key), "mailto:b@kiez.example"
+	return fmt.Sprintf(`{"%s": "mailto:a@kiez.test"}`, e.Key), "mailto:b@kiez.test"
 }
 
 // envProblems: the core reports a variable that differs from its key.

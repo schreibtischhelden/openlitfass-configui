@@ -372,7 +372,7 @@
 						"id": "bibliothek",
 						"name": "Bibliothek am See",
 						"type": "Bibliothek",
-						"url": "https://bibliothek.example.org/",
+						"url": "https://bibliothek.example.test/",
 						"address": "Seeweg 1",
 						"lat": 52.5,
 						"lon": 13.4,
@@ -435,7 +435,7 @@
 						"name": "Park",
 						"type": "Park",
 						"address": "Am Park 1",
-						"origin": { "address": { "name": "Amt", "link": "https://example.org" } }
+						"origin": { "address": { "name": "Amt", "link": "https://example.test" } }
 					}
 				]
 			}
@@ -498,7 +498,7 @@
 		"files": {
 			"places.json": {
 				"types": [{ "name": "Park", "icon": ["M0 0"] }],
-				"places": [{ "id": "park", "name": "Park", "type": "Park", "url": "ftp://example.org/" }]
+				"places": [{ "id": "park", "name": "Park", "type": "Park", "url": "ftp://example.test/" }]
 			}
 		}
 	},
@@ -509,7 +509,7 @@
 		"files": {
 			"places.json": {
 				"types": [{ "name": "Park", "icon": ["M0 0"] }],
-				"places": [{ "id": "park", "name": "Park", "type": "Park", "url": "https://user@example.org/" }]
+				"places": [{ "id": "park", "name": "Park", "type": "Park", "url": "https://user@example.test/" }]
 			}
 		}
 	},
@@ -578,7 +578,7 @@
 						"name": "Park",
 						"type": "Park",
 						"address": "Am Park 1",
-						"origin": { "address": { "url": "https://example.org" } }
+						"origin": { "address": { "url": "https://example.test" } }
 					}
 				]
 			}
@@ -863,7 +863,7 @@
 		"name": "source: calendar feed",
 		"file": "sources/verein.json",
 		"want": "ok",
-		"files": { "sources/verein.json": { "type": "ical", "url": "https://verein.example.org/termine.ics" } }
+		"files": { "sources/verein.json": { "type": "ical", "url": "https://verein.example.test/termine.ics" } }
 	},
 	{
 		"name": "source: page with values, mapping, area and credentials",
@@ -873,7 +873,7 @@
 			"sources/theater.json": {
 				"label": "Theater",
 				"type": "html",
-				"url": "https://theater.example.org/spielplan",
+				"url": "https://theater.example.test/spielplan",
 				"itemSelector": ".termin",
 				"extract": { "title": "h2", "link": { "selector": "a", "attr": "href" } },
 				"mapping": {
@@ -883,14 +883,14 @@
 					"price": { "amountPath": "price", "unknownIfMissing": true }
 				},
 				"categoryMap": { "Bühne": "Theater" },
-				"area": { "lat": 52.55, "lng": 13.46, "radiusKm": 2 },
+				"area": { "lat": 51.16, "lng": 10.45, "radiusKm": 2 },
 				"authEnv": "OL_AUTH_THEATER",
 				"permission": "Frau Beispiel, 2026-01-15",
 				"status": { "lastSuccess": "2026-01-15T10:00:00Z" },
 				"steps": [
 					{
 						"type": "html",
-						"url": "https://theater.example.org/",
+						"url": "https://theater.example.test/",
 						"collect": { "ids": { "selector": "a", "attr": "data-id" } }
 					}
 				],
@@ -905,7 +905,7 @@
 		"files": {
 			"sources/verein.json": {
 				"type": "rss",
-				"url": "https://verein.example.org/feed",
+				"url": "https://verein.example.test/feed",
 				"disabled": true,
 				"categories": null
 			}
@@ -918,7 +918,7 @@
 		"files": {
 			"sources/verein.json": {
 				"type": "ical",
-				"url": "https://verein.example.org/termine.ics",
+				"url": "https://verein.example.test/termine.ics",
 				"auth_env": "OL_AUTH_VEREIN"
 			}
 		}
@@ -930,7 +930,7 @@
 		"files": {
 			"sources/verein.json": {
 				"type": "json",
-				"url": "https://verein.example.org/api",
+				"url": "https://verein.example.test/api",
 				"mapping": { "title": { "paht": "name" } }
 			}
 		}
@@ -942,7 +942,7 @@
 		"files": {
 			"sources/verein.json": {
 				"type": "json",
-				"url": "https://verein.example.org/api",
+				"url": "https://verein.example.test/api",
 				"mapping": { "titel": { "path": "name" } }
 			}
 		}
@@ -954,7 +954,7 @@
 		"files": {
 			"sources/verein.json": {
 				"type": "html",
-				"url": "https://verein.example.org/",
+				"url": "https://verein.example.test/",
 				"extract": { "title": { "selektor": "h2" } }
 			}
 		}
@@ -966,9 +966,9 @@
 		"files": {
 			"sources/verein.json": {
 				"type": "html",
-				"url": "https://verein.example.org/",
+				"url": "https://verein.example.test/",
 				"steps": [
-					{ "url": "https://verein.example.org/", "collect": { "ids": { "selector": "a", "attribute": "href" } } }
+					{ "url": "https://verein.example.test/", "collect": { "ids": { "selector": "a", "attribute": "href" } } }
 				]
 			}
 		}
@@ -978,7 +978,7 @@
 		"file": "sources/verein.json",
 		"want": "rejected",
 		"files": {
-			"sources/verein.json": { "type": "ical", "url": "https://verein.example.org/termine.ics", "daysAhead": "60" }
+			"sources/verein.json": { "type": "ical", "url": "https://verein.example.test/termine.ics", "daysAhead": "60" }
 		}
 	},
 	{
@@ -986,7 +986,7 @@
 		"file": "sources/verein.json",
 		"want": "rejected",
 		"files": {
-			"sources/verein.json": { "type": "ical", "url": "https://verein.example.org/termine.ics", "disabled": "true" }
+			"sources/verein.json": { "type": "ical", "url": "https://verein.example.test/termine.ics", "disabled": "true" }
 		}
 	},
 	{
@@ -994,7 +994,11 @@
 		"file": "sources/verein.json",
 		"want": "rejected",
 		"files": {
-			"sources/verein.json": { "type": "json", "url": "https://verein.example.org/api", "mapping": { "title": "name" } }
+			"sources/verein.json": {
+				"type": "json",
+				"url": "https://verein.example.test/api",
+				"mapping": { "title": "name" }
+			}
 		}
 	},
 	{
@@ -1004,7 +1008,7 @@
 		"files": {
 			"sources/verein.json": {
 				"type": "ical",
-				"url": "https://verein.example.org/termine.ics",
+				"url": "https://verein.example.test/termine.ics",
 				"area": { "lat": 91, "lng": 13.4, "radiusKm": 2 }
 			}
 		}
@@ -1016,7 +1020,7 @@
 		"files": {
 			"sources/verein.json": {
 				"type": "ical",
-				"url": "https://verein.example.org/termine.ics",
+				"url": "https://verein.example.test/termine.ics",
 				"area": { "lat": 52.5, "lng": 13.4 }
 			}
 		}
@@ -1028,7 +1032,7 @@
 		"files": {
 			"sources/verein.json": {
 				"type": "ical",
-				"url": "https://verein.example.org/termine.ics",
+				"url": "https://verein.example.test/termine.ics",
 				"authEnv": "GITHUB_TOKEN"
 			}
 		}
@@ -1040,7 +1044,7 @@
 		"files": {
 			"sources/verein.json": {
 				"type": "ical",
-				"url": "http://verein.example.org/termine.ics",
+				"url": "http://verein.example.test/termine.ics",
 				"authEnv": "OL_AUTH_VEREIN"
 			}
 		}
@@ -1049,13 +1053,13 @@
 		"name": "source: unknown type",
 		"file": "sources/verein.json",
 		"want": "rejected",
-		"files": { "sources/verein.json": { "type": "atom", "url": "https://verein.example.org/feed" } }
+		"files": { "sources/verein.json": { "type": "atom", "url": "https://verein.example.test/feed" } }
 	},
 	{
 		"name": "source: no type",
 		"file": "sources/verein.json",
 		"want": "rejected",
-		"files": { "sources/verein.json": { "url": "https://verein.example.org/feed" } }
+		"files": { "sources/verein.json": { "url": "https://verein.example.test/feed" } }
 	},
 	{
 		"name": "source: preset with its parameters",
@@ -1065,7 +1069,7 @@
 		"files": {
 			"sources/region.json": {
 				"preset": "infomax",
-				"params": { "host": "widget.example.org", "permalink": "stadt", "widgetToken": "abc" },
+				"params": { "host": "widget.example.test", "permalink": "stadt", "widgetToken": "abc" },
 				"daysAhead": 30
 			}
 		}
@@ -1075,7 +1079,7 @@
 		"presets": true,
 		"file": "sources/region.json",
 		"want": "rejected",
-		"files": { "sources/region.json": { "preset": "infomaxx", "params": { "host": "widget.example.org" } } }
+		"files": { "sources/region.json": { "preset": "infomaxx", "params": { "host": "widget.example.test" } } }
 	},
 	{
 		"name": "source: preset with a parameter it does not have",
@@ -1085,7 +1089,7 @@
 		"files": {
 			"sources/region.json": {
 				"preset": "infomax",
-				"params": { "host": "widget.example.org", "permalink": "stadt", "widgetToken": "abc", "token": "x" }
+				"params": { "host": "widget.example.test", "permalink": "stadt", "widgetToken": "abc", "token": "x" }
 			}
 		}
 	},
@@ -1095,7 +1099,7 @@
 		"file": "sources/region.json",
 		"want": "rejected",
 		"files": {
-			"sources/region.json": { "preset": "infomax", "params": { "host": "widget.example.org", "permalink": "stadt" } }
+			"sources/region.json": { "preset": "infomax", "params": { "host": "widget.example.test", "permalink": "stadt" } }
 		}
 	},
 	{
@@ -1106,7 +1110,7 @@
 		"files": {
 			"sources/region.json": {
 				"preset": "infomax",
-				"params": { "host": "widget.example.org", "permalink": "stadt", "widgetToken": "abc" },
+				"params": { "host": "widget.example.test", "permalink": "stadt", "widgetToken": "abc" },
 				"days_ahead": 30
 			}
 		}

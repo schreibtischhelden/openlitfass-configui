@@ -89,7 +89,7 @@
 		"name": "html: the example template, German months, all-day fallback, cancelled title",
 		"config": {
 			"type": "html",
-			"url": "https://example.org/veranstaltungen.html",
+			"url": "https://example.test/veranstaltungen.html",
 			"itemSelector": "#events .event",
 			"extract": {
 				"day": ".date .day",
@@ -107,9 +107,9 @@
 				"title": { "path": "title" },
 				"description": { "path": "description" },
 				"category": { "path": "category" },
-				"url": { "path": "link", "default": "https://example.org/veranstaltungen.html" },
+				"url": { "path": "link", "default": "https://example.test/veranstaltungen.html" },
 				"locationName": { "path": "place", "default": "Beispiel-Stadtteilzentrum" },
-				"locationAddress": { "default": "Musterstraße 23, 10115 Berlin" },
+				"locationAddress": { "default": "Musterstraße 23, 99999 Musterstadt" },
 				"start": { "template": "{day} {month} {year} {start}", "format": "2 Jan 2006 15:04|2 Jan 2006" },
 				"end": { "template": "{day} {month} {year} {end}", "format": "2 Jan 2006 15:04" }
 			}
@@ -120,7 +120,7 @@
 		"name": "html: sections, nth-of-type, attribute selectors, regex groups joined, equals",
 		"config": {
 			"type": "html",
-			"url": "https://example.org/kalender/index.html",
+			"url": "https://example.test/kalender/index.html",
 			"itemSelector": "main div.entry[data-kind]",
 			"sectionSelector": "h3",
 			"extract": {
@@ -152,7 +152,7 @@
 		"name": "html: itemSelector matches nothing",
 		"config": {
 			"type": "html",
-			"url": "https://example.org/",
+			"url": "https://example.test/",
 			"itemSelector": ".nothing",
 			"mapping": { "title": { "path": "x" } }
 		},
@@ -160,14 +160,14 @@
 	},
 	{
 		"name": "html: unsupported pseudo-class",
-		"config": { "type": "html", "url": "https://example.org/", "itemSelector": "div:hover" },
+		"config": { "type": "html", "url": "https://example.test/", "itemSelector": "div:hover" },
 		"sample": "<div>x</div>"
 	},
 	{
 		"name": "html: extract regex Go rejects",
 		"config": {
 			"type": "html",
-			"url": "https://example.org/",
+			"url": "https://example.test/",
 			"itemSelector": "div",
 			"extract": { "x": { "regex": "a(?=b)" } }
 		},
@@ -177,7 +177,7 @@
 		"name": "json: paths, numbers, templates, DST gap and overlap, entities",
 		"config": {
 			"type": "json",
-			"url": "https://example.org/api/events",
+			"url": "https://example.test/api/events",
 			"itemsPath": "data.items",
 			"mapping": {
 				"sourceId": { "path": "id" },
@@ -187,7 +187,7 @@
 				"category": { "path": "tags.0", "default": "Unkategorisiert" },
 				"organizer": { "path": "organizer.name" },
 				"locationName": { "path": "location.title" },
-				"locationAddress": { "template": "{location.address|location.title}, , Berlin" },
+				"locationAddress": { "template": "{location.address|location.title}, , Musterstadt" },
 				"start": { "path": "startDateTime", "format": "2006-01-02T15:04:05Z07:00|2006-01-02T15:04:05" },
 				"end": { "path": "endDateTime", "format": "RFC3339" },
 				"price": { "amountPath": "price.amount" },
@@ -195,7 +195,7 @@
 				"cancelled": { "path": "status", "equals": "cancelled|abgesagt" }
 			}
 		},
-		"sample": "{\"data\":{\"items\":[{\"id\":1234567,\"name\":\"Yoga im Park\",\"text\":\"<p>Bring eine Matte mit.</p><p>Für alle&nbsp;Altersgruppen.</p>\",\"detailUrl\":\" https://example.org/e/1 \",\"tags\":[\"Sport\",\"Gesundheit\"],\"organizer\":{\"name\":\"Verein e.V.\"},\"location\":{\"title\":\"Park\",\"address\":\"Parkweg 1, 13086\"},\"startDateTime\":\"2031-06-01T10:00:00+02:00\",\"endDateTime\":\"2031-06-01T11:30:00.250+02:00\",\"price\":{\"amount\":\"12,50\"},\"kids\":1},{\"id\":\"a-2\",\"name\":\"Lange Nacht\",\"text\":\"\",\"tags\":[],\"organizer\":{\"name\":\"\"},\"location\":{\"title\":\"Museum\",\"address\":\"\"},\"startDateTime\":\"2031-03-30T02:30:00\",\"endDateTime\":\"2031-03-30T04:00:00Z\",\"price\":{\"amount\":0},\"status\":\"Abgesagt\"},{\"id\":0.00001,\"name\":\"Ohne Datum\",\"startDateTime\":\"bald\",\"price\":{\"amount\":true}},{\"id\":1e21,\"name\":\"X &#150; Y &amp Z &auml;h &notit; &#x1F600;\",\"startDateTime\":\"2031-10-26T02:30:00\",\"endDateTime\":\"2031-10-26T01:45:00Z\",\"kids\":\"true\",\"price\":{\"amount\":-3.5}},{\"id\":true,\"name\":\"  Leer\\u00adzeichen\\u200b und\\ttabs \",\"startDateTime\":\"2031-12-31T23:59:59-10:00\"}]}}"
+		"sample": "{\"data\":{\"items\":[{\"id\":1234567,\"name\":\"Yoga im Park\",\"text\":\"<p>Bring eine Matte mit.</p><p>Für alle&nbsp;Altersgruppen.</p>\",\"detailUrl\":\" https://example.test/e/1 \",\"tags\":[\"Sport\",\"Gesundheit\"],\"organizer\":{\"name\":\"Verein e.V.\"},\"location\":{\"title\":\"Park\",\"address\":\"Parkweg 1, 99998\"},\"startDateTime\":\"2031-06-01T10:00:00+02:00\",\"endDateTime\":\"2031-06-01T11:30:00.250+02:00\",\"price\":{\"amount\":\"12,50\"},\"kids\":1},{\"id\":\"a-2\",\"name\":\"Lange Nacht\",\"text\":\"\",\"tags\":[],\"organizer\":{\"name\":\"\"},\"location\":{\"title\":\"Museum\",\"address\":\"\"},\"startDateTime\":\"2031-03-30T02:30:00\",\"endDateTime\":\"2031-03-30T04:00:00Z\",\"price\":{\"amount\":0},\"status\":\"Abgesagt\"},{\"id\":0.00001,\"name\":\"Ohne Datum\",\"startDateTime\":\"bald\",\"price\":{\"amount\":true}},{\"id\":1e21,\"name\":\"X &#150; Y &amp Z &auml;h &notit; &#x1F600;\",\"startDateTime\":\"2031-10-26T02:30:00\",\"endDateTime\":\"2031-10-26T01:45:00Z\",\"kids\":\"true\",\"price\":{\"amount\":-3.5}},{\"id\":true,\"name\":\"  Leer\\u00adzeichen\\u200b und\\ttabs \",\"startDateTime\":\"2031-12-31T23:59:59-10:00\"}]}}"
 	},
 	{
 		"name": "json: itemsPath not found",
@@ -251,7 +251,7 @@
 				"locationLng": { "path": "lng" }
 			}
 		},
-		"sample": "[{\"t\":\"Zahlen\",\"lat\":52.5534,\"lng\":13.4675},{\"t\":\"Text\",\"lat\":\" 52.5 \",\"lng\":\"-1e1\"},{\"t\":\"Grenzen\",\"lat\":-90,\"lng\":180},{\"t\":\"Zu weit\",\"lat\":90.01,\"lng\":13},{\"t\":\"Halb\",\"lat\":52.5},{\"t\":\"Null\",\"lat\":0,\"lng\":0},{\"t\":\"Komma\",\"lat\":\"52,5\",\"lng\":\"13,4\"},{\"t\":\"NaN\",\"lat\":\"NaN\",\"lng\":\"13\"},{\"t\":\"Hex\",\"lat\":\"0x1p4\",\"lng\":\"13\"},{\"t\":\"Riesig\",\"lat\":\"1e400\",\"lng\":\"13\"},{\"t\":\"Trenner\",\"lat\":\"5_2.5\",\"lng\":\"1_3\"},{\"t\":\"Exponent\",\"lat\":\"5.25e0_1\",\"lng\":\"13\"},{\"t\":\"Doppelt\",\"lat\":\"5__2\",\"lng\":\"13\"},{\"t\":\"Vorn\",\"lat\":\"_52\",\"lng\":\"13\"},{\"t\":\"Hinten\",\"lat\":\"52_\",\"lng\":\"13\"},{\"t\":\"Vor Punkt\",\"lat\":\"52_.5\",\"lng\":\"13\"},{\"t\":\"Nach Punkt\",\"lat\":\"52._5\",\"lng\":\"13\"},{\"t\":\"Vor e\",\"lat\":\"5_e1\",\"lng\":\"13\"}]"
+		"sample": "[{\"t\":\"Zahlen\",\"lat\":51.1634,\"lng\":10.4475},{\"t\":\"Text\",\"lat\":\" 52.5 \",\"lng\":\"-1e1\"},{\"t\":\"Grenzen\",\"lat\":-90,\"lng\":180},{\"t\":\"Zu weit\",\"lat\":90.01,\"lng\":13},{\"t\":\"Halb\",\"lat\":52.5},{\"t\":\"Null\",\"lat\":0,\"lng\":0},{\"t\":\"Komma\",\"lat\":\"52,5\",\"lng\":\"13,4\"},{\"t\":\"NaN\",\"lat\":\"NaN\",\"lng\":\"13\"},{\"t\":\"Hex\",\"lat\":\"0x1p4\",\"lng\":\"13\"},{\"t\":\"Riesig\",\"lat\":\"1e400\",\"lng\":\"13\"},{\"t\":\"Trenner\",\"lat\":\"5_2.5\",\"lng\":\"1_3\"},{\"t\":\"Exponent\",\"lat\":\"5.25e0_1\",\"lng\":\"13\"},{\"t\":\"Doppelt\",\"lat\":\"5__2\",\"lng\":\"13\"},{\"t\":\"Vorn\",\"lat\":\"_52\",\"lng\":\"13\"},{\"t\":\"Hinten\",\"lat\":\"52_\",\"lng\":\"13\"},{\"t\":\"Vor Punkt\",\"lat\":\"52_.5\",\"lng\":\"13\"},{\"t\":\"Nach Punkt\",\"lat\":\"52._5\",\"lng\":\"13\"},{\"t\":\"Vor e\",\"lat\":\"5_e1\",\"lng\":\"13\"}]"
 	},
 	{
 		"name": "html: coordinates from attributes",
@@ -266,7 +266,7 @@
 				"locationLng": { "path": "lng" }
 			}
 		},
-		"sample": "<article data-lat=\"52.553\" data-lng=\"13.462\"><h2>Mit Ort</h2></article><article data-lat=\"\" data-lng=\"13.462\"><h2>Ohne</h2></article>"
+		"sample": "<article data-lat=\"51.163\" data-lng=\"10.447\"><h2>Mit Ort</h2></article><article data-lat=\"\" data-lng=\"10.447\"><h2>Ohne</h2></article>"
 	},
 	{
 		"name": "json: price paths, booleans, date fields used as they are",
@@ -290,7 +290,7 @@
 			"type": "json",
 			"mapping": { "title": { "path": "t" }, "date": { "path": "d" }, "url": { "path": "u" }, "image": { "path": "u" } }
 		},
-		"sample": "[{\"t\":\"01\",\"d\":\"2031-05-01\",\"u\":\"https://example.org/a?b=c#d\"},{\"t\":\"02\",\"d\":\"2031-05-01\",\"u\":\"HTTP://EXAMPLE.org\"},{\"t\":\"03\",\"d\":\"2031-05-01\",\"u\":\"http://user:pw@example.org:8080/x\"},{\"t\":\"04\",\"d\":\"2031-05-01\",\"u\":\"https://[::1]:80/\"},{\"t\":\"05\",\"d\":\"2031-05-01\",\"u\":\"mailto:a@example.org\"},{\"t\":\"06\",\"d\":\"2031-05-01\",\"u\":\"mailto:?subject=x\"},{\"t\":\"07\",\"d\":\"2031-05-01\",\"u\":\"javascript:alert(1)\"},{\"t\":\"08\",\"d\":\"2031-05-01\",\"u\":\"data:image/png;base64,AA==\"},{\"t\":\"09\",\"d\":\"2031-05-01\",\"u\":\"/termin/1\"},{\"t\":\"10\",\"d\":\"2031-05-01\",\"u\":\"//example.org/x\"},{\"t\":\"11\",\"d\":\"2031-05-01\",\"u\":\"https:///x\"},{\"t\":\"12\",\"d\":\"2031-05-01\",\"u\":\"https:example.org\"},{\"t\":\"13\",\"d\":\"2031-05-01\",\"u\":\"https://exa mple.org/\"},{\"t\":\"14\",\"d\":\"2031-05-01\",\"u\":\"https://example.org/%zz\"},{\"t\":\"15\",\"d\":\"2031-05-01\",\"u\":\"https://example.org:port/\"},{\"t\":\"16\",\"d\":\"2031-05-01\",\"u\":\"ftp://example.org/x\"},{\"t\":\"17\",\"d\":\"2031-05-01\",\"u\":\"  https://example.org/trim  \"},{\"t\":\"18\",\"d\":\"2031-05-01\",\"u\":\"https://example.org/ä\"},{\"t\":\"19\",\"d\":\"2031-05-01\",\"u\":\"https://exa{mple.org/\"},{\"t\":\"20\",\"d\":\"2031-05-01\",\"u\":\"https://:80/\"},{\"t\":\"21\",\"d\":\"2031-05-01\",\"u\":\"https://example.org/#%zz\"},{\"t\":\"22\",\"d\":\"2031-05-01\",\"u\":\"https://example.org/?q=%zz\"},{\"t\":\"23\",\"d\":\"2031-05-01\",\"u\":\"https://ex%41mple.org/\"},{\"t\":\"24\",\"d\":\"2031-05-01\",\"u\":\"https://münchen.example/\"},{\"t\":\"25\",\"d\":\"2031-05-01\",\"u\":\"https://example.org/a\\nb\"},{\"t\":\"26\",\"d\":\"2031-05-01\",\"u\":\"https://a b@example.org/\"},{\"t\":\"27\",\"d\":\"2031-05-01\",\"u\":\"mailto:/x\"},{\"t\":\"28\",\"d\":\"2031-05-01\",\"u\":\"https://a<b@example.org/\"}]"
+		"sample": "[{\"t\":\"01\",\"d\":\"2031-05-01\",\"u\":\"https://example.test/a?b=c#d\"},{\"t\":\"02\",\"d\":\"2031-05-01\",\"u\":\"HTTP://EXAMPLE.org\"},{\"t\":\"03\",\"d\":\"2031-05-01\",\"u\":\"http://user:pw@example.test:8080/x\"},{\"t\":\"04\",\"d\":\"2031-05-01\",\"u\":\"https://[::1]:80/\"},{\"t\":\"05\",\"d\":\"2031-05-01\",\"u\":\"mailto:a@example.test\"},{\"t\":\"06\",\"d\":\"2031-05-01\",\"u\":\"mailto:?subject=x\"},{\"t\":\"07\",\"d\":\"2031-05-01\",\"u\":\"javascript:alert(1)\"},{\"t\":\"08\",\"d\":\"2031-05-01\",\"u\":\"data:image/png;base64,AA==\"},{\"t\":\"09\",\"d\":\"2031-05-01\",\"u\":\"/termin/1\"},{\"t\":\"10\",\"d\":\"2031-05-01\",\"u\":\"//example.test/x\"},{\"t\":\"11\",\"d\":\"2031-05-01\",\"u\":\"https:///x\"},{\"t\":\"12\",\"d\":\"2031-05-01\",\"u\":\"https:example.test\"},{\"t\":\"13\",\"d\":\"2031-05-01\",\"u\":\"https://exa mple.org/\"},{\"t\":\"14\",\"d\":\"2031-05-01\",\"u\":\"https://example.test/%zz\"},{\"t\":\"15\",\"d\":\"2031-05-01\",\"u\":\"https://example.test:port/\"},{\"t\":\"16\",\"d\":\"2031-05-01\",\"u\":\"ftp://example.test/x\"},{\"t\":\"17\",\"d\":\"2031-05-01\",\"u\":\"  https://example.test/trim  \"},{\"t\":\"18\",\"d\":\"2031-05-01\",\"u\":\"https://example.test/ä\"},{\"t\":\"19\",\"d\":\"2031-05-01\",\"u\":\"https://exa{mple.org/\"},{\"t\":\"20\",\"d\":\"2031-05-01\",\"u\":\"https://:80/\"},{\"t\":\"21\",\"d\":\"2031-05-01\",\"u\":\"https://example.test/#%zz\"},{\"t\":\"22\",\"d\":\"2031-05-01\",\"u\":\"https://example.test/?q=%zz\"},{\"t\":\"23\",\"d\":\"2031-05-01\",\"u\":\"https://ex%41mple.org/\"},{\"t\":\"24\",\"d\":\"2031-05-01\",\"u\":\"https://münchen.example/\"},{\"t\":\"25\",\"d\":\"2031-05-01\",\"u\":\"https://example.test/a\\nb\"},{\"t\":\"26\",\"d\":\"2031-05-01\",\"u\":\"https://a b@example.test/\"},{\"t\":\"27\",\"d\":\"2031-05-01\",\"u\":\"mailto:/x\"},{\"t\":\"28\",\"d\":\"2031-05-01\",\"u\":\"https://a<b@example.test/\"}]"
 	},
 	{
 		"name": "json: yearless dates",
@@ -304,7 +304,7 @@
 		"name": "rss: feed with namespaces, lists, enclosure, RFC1123 zones, filters",
 		"config": {
 			"type": "rss",
-			"url": "https://example.org/feed",
+			"url": "https://example.test/feed",
 			"images": true,
 			"mapping": {
 				"sourceId": { "path": "guid" },
@@ -320,7 +320,7 @@
 			"categoryMap": { "musik": "Kultur", "Literatur": "Kultur" },
 			"exclude": [{ "field": "title", "regex": "(?i)^theater$" }]
 		},
-		"sample": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<rss version=\"2.0\" xmlns:media=\"http://search.yahoo.com/mrss/\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\">\n<channel><title>Feed</title>\n<item><title>Konzert im Hof</title><link>https://example.org/k</link><guid isPermaLink=\"false\">k-1</guid>\n<pubDate>Sat, 07 Jun 2031 20:00:00 +0200</pubDate>\n<category>Musik</category><category>Draußen</category>\n<description><![CDATA[<p>Open Air &ndash; bei jedem Wetter.</p>]]></description>\n<dc:creator>Hofverein &amp; Freunde</dc:creator>\n<enclosure url=\"https://example.org/k.jpg\" type=\"image/jpeg\" length=\"1\"/>\n<media:content url=\"http://example.org/m.jpg\"/></item>\n<item><title>Lesung (verschoben)</title><guid>k-2</guid><pubDate>Mon, 01 Dec 2031 19:30:00 GMT</pubDate><category>Literatur</category><enclosure url=\"http://example.org/insecure.jpg\"/></item>\n<item><title>Theater</title><guid>k-3</guid><pubDate>Tue, 02 Dec 2031 19:30:00 CET</pubDate><description>Text <b>mit</b> Markup</description></item>\n<item><title>Sommer</title><guid>k-4</guid><pubDate>Wed, 02 Jul 2031 19:30:00 CEST</pubDate></item>\n</channel></rss>"
+		"sample": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<rss version=\"2.0\" xmlns:media=\"http://search.yahoo.com/mrss/\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\">\n<channel><title>Feed</title>\n<item><title>Konzert im Hof</title><link>https://example.test/k</link><guid isPermaLink=\"false\">k-1</guid>\n<pubDate>Sat, 07 Jun 2031 20:00:00 +0200</pubDate>\n<category>Musik</category><category>Draußen</category>\n<description><![CDATA[<p>Open Air &ndash; bei jedem Wetter.</p>]]></description>\n<dc:creator>Hofverein &amp; Freunde</dc:creator>\n<enclosure url=\"https://example.test/k.jpg\" type=\"image/jpeg\" length=\"1\"/>\n<media:content url=\"http://example.test/m.jpg\"/></item>\n<item><title>Lesung (verschoben)</title><guid>k-2</guid><pubDate>Mon, 01 Dec 2031 19:30:00 GMT</pubDate><category>Literatur</category><enclosure url=\"http://example.test/insecure.jpg\"/></item>\n<item><title>Theater</title><guid>k-3</guid><pubDate>Tue, 02 Dec 2031 19:30:00 CET</pubDate><description>Text <b>mit</b> Markup</description></item>\n<item><title>Sommer</title><guid>k-4</guid><pubDate>Wed, 02 Jul 2031 19:30:00 CEST</pubDate></item>\n</channel></rss>"
 	},
 	{
 		"name": "rss: encoding other than UTF-8",
@@ -345,17 +345,17 @@
 				{ "field": "location", "regex": "[", "category": "Kaputt" }
 			]
 		},
-		"sample": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nX-WR-TIMEZONE:Europe/Berlin\r\nBEGIN:VEVENT\r\nUID:a1\r\nDTSTART;TZID=Europe/Berlin:20310605T190000\r\nDTEND;TZID=Europe/Berlin:20310605T213000\r\nSUMMARY:Chorprobe\\, offen\r\nDESCRIPTION:Zeile 1\\nZeile 2 mit einem sehr langen Text\\, der umgebrochen\r\n  wird\r\nLOCATION:Gemeindehaus\\, Kirchstr. 1\r\nCATEGORIES:Musik,Kultur\r\nORGANIZER;CN=\"Chor e.V.\":mailto:chor@example.org\r\nURL:https://example.org/chor\r\nBEGIN:VALARM\r\nSUMMARY:Erinnerung\r\nEND:VALARM\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:a2\r\nDTSTART;VALUE=DATE:20310710\r\nDTEND;VALUE=DATE:20310713\r\nSUMMARY:Sommerfest\r\nSTATUS:CANCELLED\r\nX-APPLE-STRUCTURED-LOCATION;VALUE=URI;X-ADDRESS=\"Am Teich 3\\, Berlin\";X-TITLE=Stadtpark:geo:52.5,13.4\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:a3\r\nDTSTART:20310801T170000Z\r\nDURATION:PT1H30M\r\nSUMMARY:Lauftreff\r\nORGANIZER:Laufgruppe Nord\r\nIMAGE;VALUE=URI:https://example.org/l.png\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:dup\r\nDTSTART:20310901T100000\r\nSUMMARY:Kurs\r\nORGANIZER:mailto:kurs@example.org\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:dup\r\nDTSTART:20310908T100000\r\nDTEND:20310908T100000\r\nSUMMARY:Kurs\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:long\r\nDTSTART;TZID=America/New_York:20311003T120000\r\nDTEND;TZID=America/New_York:20311005T060000\r\nSUMMARY:Festival\r\nATTACH;FMTTYPE=image/png:https://example.org/f.png\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:bad\r\nDTSTART:2031-13-01\r\nSUMMARY:Kaputt\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+		"sample": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nX-WR-TIMEZONE:Europe/Berlin\r\nBEGIN:VEVENT\r\nUID:a1\r\nDTSTART;TZID=Europe/Berlin:20310605T190000\r\nDTEND;TZID=Europe/Berlin:20310605T213000\r\nSUMMARY:Chorprobe\\, offen\r\nDESCRIPTION:Zeile 1\\nZeile 2 mit einem sehr langen Text\\, der umgebrochen\r\n  wird\r\nLOCATION:Gemeindehaus\\, Kirchstr. 1\r\nCATEGORIES:Musik,Kultur\r\nORGANIZER;CN=\"Chor e.V.\":mailto:chor@example.test\r\nURL:https://example.test/chor\r\nBEGIN:VALARM\r\nSUMMARY:Erinnerung\r\nEND:VALARM\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:a2\r\nDTSTART;VALUE=DATE:20310710\r\nDTEND;VALUE=DATE:20310713\r\nSUMMARY:Sommerfest\r\nSTATUS:CANCELLED\r\nX-APPLE-STRUCTURED-LOCATION;VALUE=URI;X-ADDRESS=\"Am Teich 3\\, Berlin\";X-TITLE=Stadtpark:geo:52.5,13.4\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:a3\r\nDTSTART:20310801T170000Z\r\nDURATION:PT1H30M\r\nSUMMARY:Lauftreff\r\nORGANIZER:Laufgruppe Nord\r\nIMAGE;VALUE=URI:https://example.test/l.png\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:dup\r\nDTSTART:20310901T100000\r\nSUMMARY:Kurs\r\nORGANIZER:mailto:kurs@example.test\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:dup\r\nDTSTART:20310908T100000\r\nDTEND:20310908T100000\r\nSUMMARY:Kurs\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:long\r\nDTSTART;TZID=America/New_York:20311003T120000\r\nDTEND;TZID=America/New_York:20311005T060000\r\nSUMMARY:Festival\r\nATTACH;FMTTYPE=image/png:https://example.test/f.png\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:bad\r\nDTSTART:2031-13-01\r\nSUMMARY:Kaputt\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
 	},
 	{
 		"name": "ical: icalUTCAs and a bare-LF wrapped location",
 		"config": { "type": "ical", "icalUTCAs": "+01:00" },
-		"sample": "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:w\r\nDTSTART:20310115T180000Z\r\nDTEND:20310115T200000Z\r\nSUMMARY:Winter\r\nLOCATION:* Kirche\n\t* Dorfstr. 1\n\t* 12345 Dorf\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:s\r\nDTSTART:20310715T180000Z\r\nSUMMARY:Sommer\r\nDESCRIPTION:lang\nund weiter\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+		"sample": "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:w\r\nDTSTART:20310115T180000Z\r\nDTEND:20310115T200000Z\r\nSUMMARY:Winter\r\nLOCATION:* Kirche\n\t* Musterstr. 1\n\t* 99999 Musterdorf\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:s\r\nDTSTART:20310715T180000Z\r\nSUMMARY:Sommer\r\nDESCRIPTION:lang\nund weiter\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
 	},
 	{
 		"name": "ical: GEO coordinates, bounds, spaces, hex, digit separators and every invalid form",
 		"config": { "type": "ical", "locationDefault": "Irgendwo" },
-		"sample": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:g1\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Gueltig\r\nLOCATION:Kiez\r\nGEO:52.553;13.462\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g2\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Leerzeichen\r\nGEO: 52.5 ; 13.4\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g3\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Grenzen\r\nGEO:-90;180\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g4\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Breite zu weit\r\nGEO:90.01;13\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g5\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Laenge zu weit\r\nGEO:52.5;-180.5\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g6\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Text\r\nGEO:north;east\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g7\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Komma\r\nGEO:52.5,13.4\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g8\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Null\r\nGEO:0;0\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g9\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Minus Null\r\nGEO:-0;0.0\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g10\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Halb\r\nGEO:52.5\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g11\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Halb leer\r\nGEO:52.5;\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g12\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Drei\r\nGEO:52.5;13.4;1\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g13\r\nDTSTART:20310601T100000Z\r\nSUMMARY:NaN\r\nGEO:NaN;13\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g14\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Inf\r\nGEO:52;Inf\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g15\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Riesig\r\nGEO:1e400;13\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g16\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Exponent\r\nGEO:+5.25e1;-1.34E1\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g17\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Punkte\r\nGEO:.5;5.\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g18\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Trenner\r\nGEO:5_2.5;1_3.4\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g19\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Trenner falsch\r\nGEO:52_;13\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g20\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Hex\r\nGEO:0x1.ap5;0x1.ap3\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g21\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Hex ohne p\r\nGEO:0x34;13\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g22\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Winzig\r\nGEO:0x1p-2000;13\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g23\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Escaped\r\nGEO:52.5\\;13.4\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g24\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Apple\r\nX-APPLE-STRUCTURED-LOCATION;X-TITLE=Halle;X-ADDRESS=Weg 1:geo:52,13\r\nGEO;X-FOO=1:52.55;13.46\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g25\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Doppelt\r\nGEO:52.1;13.1\r\nGEO:52.2;13.2\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g26\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Alarm\r\nBEGIN:VALARM\r\nGEO:52.3;13.3\r\nEND:VALARM\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g27\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Leer\r\nGEO:\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g28\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Klein\r\ngeo:52.4;13.4\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g29\r\nDTSTART;VALUE=DATE:20310602\r\nSUMMARY:Ganztags\r\nGEO:52.6;13.6\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+		"sample": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:g1\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Gueltig\r\nLOCATION:Kiez\r\nGEO:51.163;10.447\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g2\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Leerzeichen\r\nGEO: 52.5 ; 13.4\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g3\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Grenzen\r\nGEO:-90;180\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g4\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Breite zu weit\r\nGEO:90.01;13\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g5\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Laenge zu weit\r\nGEO:52.5;-180.5\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g6\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Text\r\nGEO:north;east\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g7\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Komma\r\nGEO:52.5,13.4\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g8\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Null\r\nGEO:0;0\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g9\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Minus Null\r\nGEO:-0;0.0\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g10\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Halb\r\nGEO:52.5\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g11\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Halb leer\r\nGEO:52.5;\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g12\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Drei\r\nGEO:52.5;13.4;1\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g13\r\nDTSTART:20310601T100000Z\r\nSUMMARY:NaN\r\nGEO:NaN;13\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g14\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Inf\r\nGEO:52;Inf\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g15\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Riesig\r\nGEO:1e400;13\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g16\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Exponent\r\nGEO:+5.25e1;-1.34E1\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g17\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Punkte\r\nGEO:.5;5.\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g18\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Trenner\r\nGEO:5_2.5;1_3.4\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g19\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Trenner falsch\r\nGEO:52_;13\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g20\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Hex\r\nGEO:0x1.ap5;0x1.ap3\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g21\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Hex ohne p\r\nGEO:0x34;13\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g22\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Winzig\r\nGEO:0x1p-2000;13\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g23\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Escaped\r\nGEO:52.5\\;13.4\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g24\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Apple\r\nX-APPLE-STRUCTURED-LOCATION;X-TITLE=Halle;X-ADDRESS=Weg 1:geo:52,13\r\nGEO;X-FOO=1:52.55;13.46\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g25\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Doppelt\r\nGEO:52.1;13.1\r\nGEO:52.2;13.2\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g26\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Alarm\r\nBEGIN:VALARM\r\nGEO:52.3;13.3\r\nEND:VALARM\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g27\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Leer\r\nGEO:\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g28\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Klein\r\ngeo:52.4;13.4\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:g29\r\nDTSTART;VALUE=DATE:20310602\r\nSUMMARY:Ganztags\r\nGEO:52.6;13.6\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
 	},
 	{
 		"name": "ical: not a calendar",
@@ -371,7 +371,7 @@
 			"categoryFilter": { "deny": ["werbung", ""], "allow": ["Kinder"], "exclude": ["Konzert"] },
 			"categoryAttributes": { "kinder": { "familyFriendly": true } },
 			"categoryMap": { "Sport": "Bewegung", "kinder": "Familie" },
-			"include": [{ "field": "location", "regex": "1308[68]|(?i)weißensee" }, { "field": "nope", "regex": "x" }],
+			"include": [{ "field": "location", "regex": "9999[89]|(?i)musterstraße" }, { "field": "nope", "regex": "x" }],
 			"mapping": {
 				"title": { "path": "t" },
 				"category": { "path": "c" },
@@ -382,7 +382,7 @@
 				"date": { "default": "2031-02-01" }
 			}
 		},
-		"sample": "[{\"t\":\"+++ Entfällt +++ Kinderdisco\",\"c\":\"Kinder, Konzert\",\"l\":\"WEISSENSEE\",\"a\":\"Weißensee\",\"i\":\"https://example.org/a.png\"},{\"t\":\"Konzert – ABGESAGT\",\"c\":\"Sport\",\"a\":\"13086 Berlin\",\"p\":\"eigener-ort\"},{\"t\":\"ABGESAGT Lesung\",\"c\":\"\",\"a\":\"13088\"},{\"t\":\"Abgesagt – ein Theaterstück\",\"c\":\"Werbung, Kinder\",\"l\":\"Mitte\"},{\"t\":\"Kinder\",\"c\":\"Werbung, Kinder, Kinder\",\"a\":\"13086\"},{\"t\":\"Neu-Zeit [VERSCHOBEN!]\",\"c\":\"Kinder, Konzert, Sport\",\"a\":\"13086\"}]"
+		"sample": "[{\"t\":\"+++ Entfällt +++ Kinderdisco\",\"c\":\"Kinder, Konzert\",\"l\":\"MUSTERSTRASSE\",\"a\":\"Musterstraße\",\"i\":\"https://example.test/a.png\"},{\"t\":\"Konzert – ABGESAGT\",\"c\":\"Sport\",\"a\":\"99998 Musterstadt\",\"p\":\"eigener-ort\"},{\"t\":\"ABGESAGT Lesung\",\"c\":\"\",\"a\":\"99999\"},{\"t\":\"Abgesagt – ein Theaterstück\",\"c\":\"Werbung, Kinder\",\"l\":\"Mitte\"},{\"t\":\"Kinder\",\"c\":\"Werbung, Kinder, Kinder\",\"a\":\"99998\"},{\"t\":\"Neu-Zeit [VERSCHOBEN!]\",\"c\":\"Kinder, Konzert, Sport\",\"a\":\"99998\"}]"
 	},
 	{
 		"name": "filters: deprecated categories allowlist, exclude, daysAhead",

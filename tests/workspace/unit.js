@@ -14,7 +14,7 @@ import { eq, test } from '../sourcetest/harness.js';
 test('instance files: a picked file goes where it belongs', () => {
 	eq(classify('Sources/a.json', '{}'), 'sources/a.json');
 	eq(classify('theme.css', ''), 'site/css/theme.css');
-	eq(classify('a.json', '{"type":"rss","url":"https://example.org"}'), 'sources/a.json');
+	eq(classify('a.json', '{"type":"rss","url":"https://example.test"}'), 'sources/a.json');
 	eq(classify('a.json', '{"title":"x","date":"2026-05-09"}'), 'inbox/a.json');
 	eq(classify('data/events.json', '{}'), '');
 });
@@ -105,7 +105,7 @@ test('day lists: a list that includes itself is reported once', () => {
 /* ---------- git hosts ---------- */
 
 const repo = () => ({
-	server: 'https://example.org',
+	server: 'https://example.test',
 	project: 'o/r',
 	dir: 'i',
 	ref: '',

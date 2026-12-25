@@ -49,7 +49,7 @@ test('run: presets are expanded like the core does', () => {
 	};
 	const file = {
 		preset: 'p',
-		params: { host: 'example.org' },
+		params: { host: 'example.test' },
 		mapping: { title: { regex: '^(\\w+)' } },
 		categoryMap: { C: 'D' },
 	};
@@ -60,7 +60,7 @@ test('run: presets are expanded like the core does', () => {
 		now: Date.UTC(2031, 0, 1),
 	});
 	// Assert
-	eq(cfg.url, 'https://example.org/api?l=de');
+	eq(cfg.url, 'https://example.test/api?l=de');
 	eq(cfg.mapping.title, { path: 'name', regex: '^(\\w+)' });
 	eq(cfg.categoryMap, { A: 'B', C: 'D' });
 	eq(r.rows[0].event.title, 'Hallo');
@@ -82,7 +82,7 @@ test('a source with authEnv: the test mode says it never uses credentials', () =
 	// Arrange
 	const cfg = {
 		type: 'json',
-		url: 'https://example.org/feed',
+		url: 'https://example.test/feed',
 		authEnv: 'OL_AUTH_X',
 		mapping: { title: { path: 't' } },
 	};
