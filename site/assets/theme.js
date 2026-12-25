@@ -2,7 +2,7 @@
    (assets/themeform.js): reading and writing site/css/theme.css and what the
    colours mean for contrast. The tokens and roles are in
    assets/themetokens.js, the colour arithmetic in assets/colour.js. */
-import { contrast, distance, mix, over, parse, splitArguments, toHex } from './colour.js';
+import { contrast, distance, mix, over, parse, splitArguments } from './colour.js';
 import { DEFAULTS, GROUNDS, labelOf, MODES, PAIRS, STATES } from './themetokens.js';
 
 /* distance in OKLab below which two colours are easily confused */

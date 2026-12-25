@@ -289,6 +289,12 @@ function resultText(total, list, found) {
 	return `${found} ${found === 1 ? 'icon' : 'icons'} for ${shown}.`;
 }
 
+/**
+ * @template {keyof HTMLElementTagNameMap} K
+ * @param {K} tag
+ * @param {object} props properties to set
+ * @returns {HTMLElementTagNameMap[K]}
+ */
 const make = (tag, props) => Object.assign(document.createElement(tag), props);
 
 /* the source of the icons and the button that closes the picker */

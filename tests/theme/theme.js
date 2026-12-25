@@ -262,12 +262,16 @@ const report = (values) => {
 	const set = Theme.colours('', values);
 	return { pairs: Theme.pairs(set), before: Theme.pairs(Theme.colours('', none())), close: Theme.closeStates(set) };
 };
-const notes = (token, values) => Theme.fieldNotes({ token: token, mode: 'light', invalid: false }, values, report(values));
+const notes = (token, values) =>
+	Theme.fieldNotes({ token: token, mode: 'light', invalid: false }, values, report(values));
 
 test('theme: a field says where its colour is hard to read', () => {
 	const values = none();
 	values.light['--color-text'] = '#cccccc';
-	ok(notes('--color-text', values).some((note) => note.includes('on “Card background”, needs 4.5:1')), 'no note');
+	ok(
+		notes('--color-text', values).some((note) => note.includes('on “Card background”, needs 4.5:1')),
+		'no note',
+	);
 	// the ground is only blamed once a colour was chosen for it
 	eq(notes('--color-surface', values), []);
 });

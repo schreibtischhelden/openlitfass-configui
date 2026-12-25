@@ -400,9 +400,7 @@ function presetValues(name, preset, params, p) {
 		values[key] = value;
 	});
 	if (missing.length)
-		p.push(
-			`the preset ${q(name)} needs the parameter${missing.length === 1 ? ' ' : 's '}${missing.sort().join(', ')}`,
-		);
+		p.push(`the preset ${q(name)} needs the parameter${missing.length === 1 ? ' ' : 's '}${missing.sort().join(', ')}`);
 	return values;
 }
 

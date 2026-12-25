@@ -1,6 +1,6 @@
 /* openLitfass config: the page of the compose generator, the form of
    pages/compose.md and the files made from it (assets/composegen.js). */
-import { build, parsePin, VARIABLES } from './composegen.js';
+import { build, parsePin, variables as VARIABLES } from './composegen.js';
 import { button, DRAFT_PREFIX, decorate, downloadBlob, el, getValue, setValue } from './configui.js';
 
 /* the pinned release, kept up to date by Dependabot */
@@ -159,9 +159,7 @@ function appendOutput(box, page, output) {
 function render(main, page) {
 	page.current = build(readInput(main), page.pin);
 	page.warnings.textContent = '';
-	page.current.problems
-		.concat(page.current.notes)
-		.forEach((p) => page.warnings.appendChild(el('li', { text: p })));
+	page.current.problems.concat(page.current.notes).forEach((p) => page.warnings.appendChild(el('li', { text: p })));
 	page.warnings.hidden = !page.warnings.firstChild;
 	OUTPUTS.forEach((o) => {
 		page.outputs[o.key].textContent = page.current[o.key];
@@ -205,9 +203,7 @@ function setUp(main, box) {
 
 	OUTPUTS.forEach((o) => appendOutput(box, page, o));
 	box.insertBefore(page.warnings, box.firstChild);
-	box.append(
-		el('p', { class: 'cfg-actions' }, [button('Start over', () => startOver(main, page)), page.status]),
-	);
+	box.append(el('p', { class: 'cfg-actions' }, [button('Start over', () => startOver(main, page)), page.status]));
 
 	const changed = () => {
 		keepDraft(main);

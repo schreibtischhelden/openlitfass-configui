@@ -27,8 +27,8 @@ const q = (s) => `“${s}”`;
 
 /* ---------- tokens ---------- */
 
-/* Each reader takes the characters and a start and returns [token, the
-   index after it]. */
+/* Each reader takes the characters and a start and returns the token and
+   the index after it. */
 
 const DASHES = ['-', '–', '—'];
 const isDigit = (c) => c >= '0' && c <= '9';
@@ -44,12 +44,12 @@ function endOf(chars, start, test) {
 function commentToken(chars, i) {
 	const end = chars.indexOf('"', i + 1);
 	if (end < 0) fail('comment without closing quote');
-	return [{ kind: 'comment', text: chars.slice(i + 1, end).join('') }, end + 1];
+	return { token: { kind: 'comment', text: chars.slice(i + 1, end).join('') }, end: end + 1 };
 }
 
 function wordToken(chars, i) {
 	const end = endOf(chars, i, isLetter);
-	return [{ kind: 'word', text: chars.slice(i, end).join('') }, end];
+	return { token: { kind: 'word', text: chars.slice(i, end).join('') }, end: end };
 }
 
 /* hh:mm; colon is the index of the ":" */
@@ -61,7 +61,7 @@ function timeToken(chars, i, colon) {
 	const shown = chars.slice(i, end).join('');
 	if (hours.length > 2 || end - colon - 1 !== 2 || h > 24 || m > 59 || (h === 24 && m !== 0))
 		fail(`invalid time ${q(shown)}`);
-	return [{ kind: 'time', text: shown, n: h * 60 + m }, end];
+	return { token: { kind: 'time', text: shown, n: h * 60 + m }, end: end };
 }
 
 /* a number, a time or "24/7" */
@@ -69,20 +69,20 @@ function numberToken(chars, i) {
 	const end = endOf(chars, i, isDigit);
 	const num = chars.slice(i, end).join('');
 	if (num === '24' && end + 1 < chars.length && chars[end] === '/' && chars[end + 1] === '7')
-		return [{ kind: '24/7', text: '24/7' }, end + 2];
+		return { token: { kind: '24/7', text: '24/7' }, end: end + 2 };
 	if (end < chars.length && chars[end] === ':') return timeToken(chars, i, end);
 	if (num.length > 4) fail(`invalid number ${q(num)}`);
-	return [{ kind: 'num', text: num, n: Number(num) }, end];
+	return { token: { kind: 'num', text: num, n: Number(num) }, end: end };
 }
 
 function tokenAt(chars, i) {
 	const c = chars[i];
 	if (c === '"') return commentToken(chars, i);
-	if (DASHES.includes(c)) return [{ kind: 'dash', text: '-' }, i + 1];
-	if (c === ',') return [{ kind: 'comma', text: ',' }, i + 1];
+	if (DASHES.includes(c)) return { token: { kind: 'dash', text: '-' }, end: i + 1 };
+	if (c === ',') return { token: { kind: 'comma', text: ',' }, end: i + 1 };
 	if (isLetter(c)) return wordToken(chars, i);
 	if (isDigit(c)) return numberToken(chars, i);
-	return [{ kind: 'other', text: c }, i + 1];
+	return { token: { kind: 'other', text: c }, end: i + 1 };
 }
 
 function tokenize(text) {
@@ -93,7 +93,7 @@ function tokenize(text) {
 			i++;
 			continue;
 		}
-		const [token, end] = tokenAt(chars, i);
+		const { token, end } = tokenAt(chars, i);
 		out.push(token);
 		i = end;
 	}
@@ -166,7 +166,7 @@ function rangeEnd(cursor, year, m1, d1) {
 		const d2 = dayOf(cursor, m2);
 		return { to: m2 * 100 + (d2 === null ? MONTH_DAYS[m2] : d2), endYear: endYear };
 	}
-	if (!t || t.kind !== 'num' || d1 === null) fail('month or day expected after "-"');
+	if (t?.kind !== 'num' || d1 === null) fail('month or day expected after "-"');
 	const d2 = dayOf(cursor, m1) || 0;
 	if (d2 < d1) fail(`day range ${d1}-${d2} runs backwards`);
 	return { to: m1 * 100 + d2, endYear: endYear };

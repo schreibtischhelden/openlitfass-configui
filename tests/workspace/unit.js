@@ -70,7 +70,13 @@ test('day lists: a list that includes itself is reported once', () => {
 
 /* ---------- git hosts ---------- */
 
-const repo = () => ({ server: 'https://example.org', project: 'o/r', dir: 'i', ref: '', folders: ['site', 'site/css'] });
+const repo = () => ({
+	server: 'https://example.org',
+	project: 'o/r',
+	dir: 'i',
+	ref: '',
+	folders: ['site', 'site/css'],
+});
 
 /* answers each listing with the items of the folder the address names */
 function fakeHttp(folders, type) {
@@ -78,7 +84,10 @@ function fakeHttp(folders, type) {
 	const http = {
 		json: async (url) => {
 			asked.push(url);
-			const path = type === 'tree' ? new URL(url).searchParams.get('path') : new URL(url).pathname.split('/contents/')[1].replace(/\/$/, '');
+			const path =
+				type === 'tree'
+					? new URL(url).searchParams.get('path')
+					: new URL(url).pathname.split('/contents/')[1].replace(/\/$/, '');
 			return folders[path];
 		},
 		encodePath: (path) => path,

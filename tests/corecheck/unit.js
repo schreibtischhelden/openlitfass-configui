@@ -4,9 +4,9 @@
    reports. */
 import { logChoices, serveLimits } from '../../site/assets/configui.js';
 import * as CORE from '../../site/assets/corecheck.js';
-import { HoursError, parseHours } from '../../site/assets/openinghours.js';
 import { CORE_SCHEMA } from '../../site/assets/coreschema.js';
 import { LATEST } from '../../site/assets/migrations.js';
+import { HoursError, parseHours } from '../../site/assets/openinghours.js';
 import * as WS from '../../site/assets/workspace.js';
 import { canonical, eq, ok, test } from '../sourcetest/harness.js';
 
