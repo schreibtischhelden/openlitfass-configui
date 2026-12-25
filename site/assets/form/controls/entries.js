@@ -68,7 +68,7 @@ function rowSummary(columns, row, name) {
 		const text = String(typeof shown === 'string' ? shown : (shown?.textContent ?? '')).trim();
 		if (!text) {
 			if (shown instanceof Node) pictures.push(shown);
-		} else if (!value && text !== name) {
+		} else if (!value && text !== name && text !== '–') {
 			value = `${column.label}: ${text}`;
 		}
 	}

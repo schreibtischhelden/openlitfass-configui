@@ -174,7 +174,7 @@ class Rows {
 		if (this.isOpen && !this.leave()) return;
 		this.show(index);
 		this.options.edited(this.items[index]);
-		this.panel.scrollIntoView({ block: 'nearest' });
+		this.rows[index]?.item.scrollIntoView({ block: 'start' });
 		this.focusForm();
 	}
 

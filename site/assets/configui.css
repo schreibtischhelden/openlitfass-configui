@@ -1838,8 +1838,11 @@ main h1 + p:has(> code) {
 .cfg-section[open] > summary::before {
 	content: "\25BE" / "";
 }
-.cfg-section > summary > :is(h2, h3) {
+.cfg-section > summary > :is(h2, h3),
+main .cfg-section > summary > h2 {
 	margin: 0;
+	padding: 0;
+	border: 0;
 }
 .cfg-section-state {
 	display: flex;

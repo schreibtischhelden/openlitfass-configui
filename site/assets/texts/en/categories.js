@@ -11,7 +11,7 @@ export const categories = {
 
 	'categories.categories.label': 'Categories',
 	'categories.categories.add': 'Add category',
-	'categories.categories.empty': 'No categories yet. Add the first one above.',
+	'categories.categories.empty': 'No categories yet. Add the first one below.',
 	'categories.categories.error.required': 'Add at least one category.',
 
 	'categories.categories.*.name.label': 'Category name',
