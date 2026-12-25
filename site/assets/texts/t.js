@@ -11,6 +11,7 @@ import { inbox } from './en/inbox.js';
 import { instance } from './en/instance.js';
 import { legal } from './en/legal.js';
 import { places } from './en/places.js';
+import { problems } from './en/problems.js';
 import { source } from './en/source.js';
 import { theme } from './en/theme.js';
 
@@ -26,6 +27,7 @@ export const texts = {
 	...instance,
 	...legal,
 	...places,
+	...problems,
 	...source,
 	...theme,
 };

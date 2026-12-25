@@ -28,7 +28,9 @@ function entry(problem, files) {
 		[
 			el('p', { class: 'cfg-problem-name' }, [el('strong', { text: said.name }), ' ', el('code', { text: said.file })]),
 			el('p', { text: said.place ? `${said.place}: ${said.text}` : said.text }),
-		].concat(href ? [el('p', {}, [el('a', { href: href, text: said.link })])] : []),
+		]
+			.concat(said.consequence ? [el('p', { text: said.consequence })] : [])
+			.concat(href ? [el('p', {}, [el('a', { href: href, text: said.link })])] : []),
 	);
 }
 

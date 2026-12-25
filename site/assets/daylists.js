@@ -34,25 +34,36 @@ function listCycles(lists) {
 	return cycles;
 }
 
-const cycleText = (cycle) => `The list “${cycle[0]}” includes itself (${cycle.join(' → ')}).`;
+/** @typedef {{ path: string, code: string, values?: Record<string, string> }} ListCause */
+
+/* what is wrong with the name and the entries of one list */
+/** @returns {ListCause[]} */
+function listProblems(name, lists) {
+	const days = lists[name];
+	const found = (code, value) => ({ path: name, code, values: { value } });
+	const p = parseDay(name) ? [found('list-name', name)] : [];
+	if (days.some((day) => day.trim() === name)) p.push(found('list-self', name));
+	const unknown = days.filter((day) => !parseDay(day) && !(day.trim() in lists));
+	return p.concat(unknown.map((day) => found('day-entry', day)));
+}
 
 /* what the core would reject in holidays.json: names that look like a
    day, values that are no list, unknown entries, lists that include
-   themselves */
+   themselves. A problem's path is the name of the list. */
 function dayListProblems(obj) {
-	const problems = [];
 	const lists = dayLists(obj);
-	Object.keys(obj || {}).forEach((name) => {
-		if (!Array.isArray(obj[name])) problems.push(`“${name}” is not a list of days.`);
-		if (parseDay(name)) problems.push(`The list name “${name}” looks like a day; pick another name.`);
+	const problems = Object.keys(obj || {}).flatMap((name) => {
+		if (name in lists) return listProblems(name, lists);
+		/** @type {ListCause[]} */
+		const p = [{ path: name, code: 'list' }];
+		if (parseDay(name)) p.push({ path: name, code: 'list-name', values: { value: name } });
+		return p;
 	});
-	Object.keys(lists).forEach((name) => {
-		lists[name].forEach((entry) => {
-			if (!parseDay(entry) && !(entry.trim() in lists))
-				problems.push(`“${name}”: “${entry}” is neither a day (YYYY-MM-DD, MM-DD, *-DD, easter±N) nor a list.`);
-		});
-	});
-	return problems.concat(listCycles(lists).map(cycleText));
+	// a list in itself is reported above
+	const cycles = listCycles(lists).filter((cycle) => cycle.length > 2);
+	return problems.concat(
+		cycles.map((cycle) => ({ path: cycle[0], code: 'list-cycle', values: { chain: cycle.join(' → ') } })),
+	);
 }
 
-export { cycleText, dayListProblems, dayLists, listCycles };
+export { dayListProblems, dayLists, listCycles };

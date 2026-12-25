@@ -64,17 +64,17 @@ test('references: the names an instance offers', () => {
 });
 
 test('references: missing categories and places are reported, unknown categories only once', () => {
-	const cats = { names: ['music'], from: 'categories.json' };
-	const places = { names: ['hall'], from: 'places.json' };
+	const cats = { names: ['music'] };
+	const places = { names: ['hall'] };
 	const catRefs = [
-		{ where: 'Category', value: 'music' },
-		{ where: 'Category', value: 'art' },
+		{ path: 'category', value: 'music' },
+		{ path: 'categories[0]', value: 'art' },
 	];
-	const placeRefs = [{ where: 'Place', value: 'bar' }];
-	const problems = missingRefs(catRefs, placeRefs, cats, places);
-	eq(problems.length, 2);
-	ok(problems[0].indexOf('“art”') >= 0);
-	ok(problems[1].indexOf('“bar”') >= 0);
-	eq(missingRefs(catRefs, placeRefs, null, null).length, 1);
+	const placeRefs = [{ path: 'place', value: 'bar' }];
+	eq(missingRefs(catRefs, placeRefs, cats, places), [
+		{ path: 'categories[0]', code: 'category-unknown', values: { value: 'art' } },
+		{ path: 'place', code: 'place-unknown', values: { value: 'bar' } },
+	]);
+	eq(missingRefs(catRefs, placeRefs, null, null), [{ path: 'category', code: 'categories-unchecked' }]);
 	eq(missingRefs([], placeRefs, null, null), []);
 });

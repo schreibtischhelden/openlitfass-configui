@@ -202,7 +202,12 @@ const keys = unknown(CORE_SCHEMA.source, loaded); // [{ path: 'area.zom', near: 
 | `unknown(node, obj)` | the keys the generated part does not know, also below keys without an input: `path`, and `near`, the known key of the same object that the name resembles, or `''` |
 | `applies(when, own, file)` | whether all conditions of a field or section hold; `own` (the object it is in) and `file` are `{ fields, values }` |
 
-`corecheck.js` words what `unknown` finds, for the form and for the start page.
+`corecheck.js` reports what `unknown` finds, for the form and for the start page.
+
+The checks of a loaded instance report no sentences: a problem is `{ path, code,
+values }`. `messages.js` words it, with the label of the field, from the texts in
+`texts/en/`, and so do the rules of the forms: one cause reads the same at the
+field, in the result bar and on the start page.
 
 None of them changes its arguments. A page that shows and hides fields uses
 `applies`, so that it hides what `toFile` leaves out.

@@ -66,7 +66,7 @@ test('inbox: days can be lists the instance has', () => {
 	const known = { dayLists: { names: ['ferien'], from: 'holidays.json' } };
 	eq(problemsOf(event('ferien'), { known }), []);
 	eq(problemsOf(event('feiertage'), { known }), [
-		'repeat.dates[0]: “feiertage” is neither a day nor a list in holidays.json; the inbox would fail.',
+		'repeat.dates[0]: Correct “Additional dates”: “feiertage” is neither a day (YYYY-MM-DD, MM-DD, *-DD, easter±N) nor a list in holidays.json.',
 	]);
 	eq(problemsOf(event('feiertage')), []);
 });
@@ -78,9 +78,9 @@ test('inbox: unknown categories and places are reported at their fields', () => 
 	};
 	eq(problemsOf({ ...EVENT, category: 'Markt', place: 'marktplatz' }, { known }), []);
 	eq(problemsOf({ ...EVENT, category: 'Fest', categories: ['Markt', 'Tanz'], place: 'park' }, { known }), [
-		'category: Category: “Fest” is not a category in categories.json; such events get the fallback icon.',
-		'categories[1]: Further categories: “Tanz” is not a category in categories.json; such events get the fallback icon.',
-		'place: Place: “park” is not an id or ref in places.json.',
+		'category: Choose a category of categories.json as “Category”, or add “Fest” to it.',
+		'categories[1]: Choose a category of categories.json as “Further categories”, or add “Tanz” to it.',
+		'place: Choose an id or ref of places.json as “Place”, or add “park” to it.',
 	]);
 });
 

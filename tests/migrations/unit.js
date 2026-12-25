@@ -103,7 +103,7 @@ test('loaded instance: a theme with old names added after the migration is repor
 		problems.map((p) => p.path),
 		[THEME],
 	);
-	ok(problems[0].text.indexOf('--color-fehler-500 → --color-danger-500') >= 0, problems[0].text);
+	eq(problems[0].values?.names.includes('--color-fehler-500 → --color-danger-500'), true);
 });
 
 test('loaded instance: the theme is found in a picked instance folder and in site/', async () => {

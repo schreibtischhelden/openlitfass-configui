@@ -39,27 +39,27 @@ function collect(files, only, found) {
 	return refs;
 }
 
-const ref = (path, where, value, set) => ({ path: path, where: where, value: value, set: set });
+const ref = (path, field, value, set) => ({ path: path, field: field, value: value, set: set });
 
 /* the category map, rules, allowed categories and mapping default of a
    source */
 function sourceCategories(path, obj) {
 	const refs = Object.keys(obj.categoryMap || {}).map((from) =>
-		ref(path, `category map “${from}”`, obj.categoryMap[from], (o, v) => {
+		ref(path, `categoryMap.${from}`, obj.categoryMap[from], (o, v) => {
 			o.categoryMap[from] = v;
 		}),
 	);
 	(Array.isArray(obj.categoryRules) ? obj.categoryRules : []).forEach((r, i) => {
 		if (r && typeof r.category === 'string')
 			refs.push(
-				ref(path, `category rule “${r.regex}”`, r.category, (o, v) => {
+				ref(path, `categoryRules[${i}].category`, r.category, (o, v) => {
 					o.categoryRules[i].category = v;
 				}),
 			);
 	});
 	(Array.isArray(obj.categories) ? obj.categories : []).forEach((name, i) =>
 		refs.push(
-			ref(path, 'allowed categories', name, (o, v) => {
+			ref(path, 'categories', name, (o, v) => {
 				o.categories[i] = v;
 			}),
 		),
@@ -67,7 +67,7 @@ function sourceCategories(path, obj) {
 	const rule = obj.mapping?.category;
 	if (rule && typeof rule.default === 'string')
 		refs.push(
-			ref(path, 'mapping default', rule.default, (o, v) => {
+			ref(path, 'mapping.category.default', rule.default, (o, v) => {
 				o.mapping.category.default = v;
 			}),
 		);
@@ -97,7 +97,7 @@ function filePlaces(path, obj) {
 	const rule = obj.mapping?.placeRef;
 	if (isSource && rule && typeof rule.default === 'string') {
 		refs.push(
-			ref(path, 'placeRef default', rule.default, (o, v) => {
+			ref(path, 'mapping.placeRef.default', rule.default, (o, v) => {
 				o.mapping.placeRef.default = v;
 			}),
 		);
@@ -113,9 +113,8 @@ function fileDayLists(path, obj) {
 	['dates', 'except'].forEach((key) => {
 		(Array.isArray(repeat[key]) ? repeat[key] : []).forEach((entry, i) => {
 			if (typeof entry !== 'string' || parseDay(entry)) return;
-			const where = key === 'dates' ? 'additional dates' : 'except';
 			refs.push(
-				ref(path, where, entry.trim(), (o, v) => {
+				ref(path, `repeat.${key}[${i}]`, entry.trim(), (o, v) => {
 					o.repeat[key][i] = v;
 				}),
 			);
