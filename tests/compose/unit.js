@@ -1,5 +1,10 @@
 /* Unit tests of the compose generator (site/assets/composegen.js). */
 import * as C from '../../site/assets/composegen.js';
+import { fromDraft } from '../../site/assets/form/plaindraft.js';
+import { messageOf } from '../../site/assets/messages.js';
+import { instance } from '../../site/assets/schema/fields/instance.js';
+import { pageSchema } from '../../site/assets/schema/pagekinds.js';
+import { goDuration, ONLY_VARIABLES } from '../../site/assets/schema/variables.js';
 import { eq, test } from '../sourcetest/harness.js';
 
 const pin = window.COMPOSE_PIN;
@@ -25,6 +30,97 @@ test('compose: the offered variables are those of variables.json', () => {
 		return out;
 	});
 	eq(plain, window.COMPOSE_VARIABLES.offered);
+});
+
+/* the keys of instance.json by their variable */
+const KEYS = new Map(
+	Object.entries(instance.fields).flatMap(([key, { env }]) => (env ? [/** @type {const} */ ([env, key])] : [])),
+);
+
+test('compose: every variable of the schema of instance.json is offered or has a reason', () => {
+	const { notOffered } = window.COMPOSE_VARIABLES;
+	const known = new Set([...C.variables.map(({ env }) => env), ...Object.keys(notOffered)]);
+	eq(
+		[...KEYS.keys()].filter((env) => !known.has(env)),
+		[],
+	);
+	const named = Object.entries(notOffered).flatMap(([env, why]) => {
+		const key = /^instance\.json (\w+)$/.exec(why)?.[1];
+		return key ? [[env, key]] : [];
+	});
+	eq(
+		named.filter(([env, key]) => KEYS.get(env) !== key),
+		[],
+	);
+});
+
+test('compose: every offered or generated variable is in that schema or has a reason to stand alone', () => {
+	const { generated } = window.COMPOSE_VARIABLES;
+	const written = [...C.variables.map(({ env }) => env), ...Object.keys(generated)];
+	eq(written.filter((env) => !KEYS.has(env)).sort(), Object.keys(ONLY_VARIABLES).sort());
+});
+
+test('compose: seconds become the shortest whole duration', () => {
+	eq([0, 1, 60, 90, 5400, 21600, 31536000].map(goDuration), ['0s', '1s', '1m', '90s', '90m', '6h', '8760h']);
+});
+
+test('compose: every variable has its field in the form', () => {
+	const { fields } = pageSchema('compose').root;
+	eq(
+		C.variables.filter(({ name }) => !fields[name]).map(({ env }) => env),
+		[],
+	);
+});
+
+test('compose: each problem names a field of the form', () => {
+	const { fields } = pageSchema('compose').root;
+	const { problems } = build({
+		version: 'latest',
+		digest: 'x',
+		folder: '~',
+		name: 'A',
+		user: 'me',
+		memory: '1',
+		timezone: 'a b',
+		port: '0',
+		metricsPort: '0',
+		proxy: 'traefik',
+		proxyNetwork: 'a b',
+		proxyEntrypoint: 'a b',
+		proxyResolver: 'a b',
+		credentials: 'TOKEN',
+		variables: Object.fromEntries(C.variables.map(({ name }) => [name, 'a\nb'])),
+	});
+	eq(problems.length, 14 + C.variables.length);
+	eq(
+		problems.filter(({ path, code, values }) => {
+			const text = messageOf('compose', { path, code, values });
+			return !fields[path] || text.includes('{') || text.startsWith('problem.');
+		}),
+		[],
+	);
+});
+
+test('compose: a draft from before the schema gives the values of the form', () => {
+	const old = {
+		image_version: '',
+		port: '8085',
+		memory_limit: 'many',
+		static_pages: 'default',
+		sitemap: 'false',
+		further_languages: 'de',
+		credential_variables: 'OL_AUTH_ONE\nOL_AUTH_TWO',
+		gone: 'x',
+	};
+	const values = {
+		port: 8085,
+		sitemap: 'false',
+		further_languages: 'de',
+		credential_variables: ['OL_AUTH_ONE', 'OL_AUTH_TWO'],
+	};
+	eq(fromDraft(pageSchema('compose'), old), values);
+	eq(fromDraft(pageSchema('compose'), values), values);
+	eq(fromDraft(pageSchema('compose'), null), {});
 });
 
 test('compose: without input no OL_ variable is written', () => {

@@ -2,8 +2,10 @@
    and writing theme.css and, with the core's stylesheets
    (window.CORE_TOKENS, window.CORE_STYLES, written by scripts/test.sh),
    the parity of the colour roles. */
+
 import * as Colour from '../../site/assets/colour.js';
 import * as Theme from '../../site/assets/theme.js';
+import { setUpThemePage } from '../../site/assets/themeform.js';
 import * as Tokens from '../../site/assets/themetokens.js';
 import { eq, ok, test } from '../sourcetest/harness.js';
 
@@ -287,4 +289,23 @@ test('theme: the summary counts the failing pairs of both modes', () => {
 	const { pairs, before } = report(values);
 	const got = Theme.summary(pairs, before);
 	ok(got.count > 0 && got.text.startsWith(`⚠ ${got.count} of ${pairs.length * 2} `), got.text);
+});
+
+test('theme page: every text of the form and the previews exists', () => {
+	// Arrange
+	const main = document.createElement('main');
+	for (const part of ['bar', '', 'contrast', 'output']) {
+		const box = document.createElement('div');
+		box.setAttribute(part ? `data-cfg-theme-${part}` : 'data-cfg-theme', '');
+		main.append(box);
+	}
+	document.body.append(main);
+	// Act
+	setUpThemePage(main);
+	const missing = [...main.querySelectorAll('*')]
+		.flatMap((node) => [node.children.length ? '' : node.textContent, node.getAttribute('aria-label') || ''])
+		.filter((text) => /^(theme|form)\.[\w.-]+$/.test(text));
+	main.remove();
+	// Assert
+	eq(missing, []);
 });

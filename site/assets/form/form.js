@@ -103,6 +103,7 @@ import { summaryOf } from './summary.js';
  *   loaded file, {} or undefined for a new one.
  * @property {(values: any) => Record<string, any>} [given] What conditions take for keys of the file without a value,
  *   such as the type that comes with a preset.
+ * @property {number} [level] Of the headings of the sections; 2 if not given.
  * @property {() => void} [changed] The user changed an entry of a list or a widget.
  */
 
@@ -241,7 +242,7 @@ class SchemaForm {
 		this.element = el('div', { class: 'cfg-schema-form' });
 		this.#scope = { draft: false, revealed: false, values: () => (schema.root.fields ? this.#root.get() : {}) };
 		this.#ctx = this.#context();
-		const layout = { level: 2, prefix: '', box: 'cfg-form', extras: this.#extraFields };
+		const layout = { level: options.level ?? 2, prefix: '', box: 'cfg-form', extras: this.#extraFields };
 		this.#root = schema.root.fields
 			? createKeys(schema.root.fields, schema.sections, this.#ctx, this.#scope, layout)
 			: createRoot(schema, this.#ctx, this.#scope);
@@ -414,6 +415,11 @@ class SchemaForm {
 		const child = this.#root.children.find(({ keys }) => keys.includes(key));
 		if (!child) throw new RangeError(`the form has no field “${key}”`);
 		return child.control;
+	}
+
+	/** The values of the fields as they are shown: also a default that was entered, and those of hidden fields. */
+	values() {
+		return this.#root.get();
 	}
 
 	/** @param {string} id */

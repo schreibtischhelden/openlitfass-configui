@@ -1,16 +1,21 @@
 /* openLitfass config: the page of the compose generator, the form of
    pages/compose.md and the files made from it (assets/composegen.js). */
-import { build, parsePin, variables as VARIABLES } from './composegen.js';
+import { build, parsePin } from './composegen.js';
 import { downloadBlob } from './downloads.js';
-import { DRAFT_PREFIX } from './drafts.js';
+import { forgetDraft, keepDraft, readDraft } from './drafts.js';
 import { button, el } from './elements.js';
-import { decorate, getValue, setValue } from './formfields.js';
+import { createForm } from './form/form.js';
+import { fromDraft } from './form/plaindraft.js';
+import { messageOf } from './messages.js';
 import { resultBar } from './resultbar.js';
 import { fileState } from './resulttext.js';
+import { pageSchema } from './schema/pagekinds.js';
+import { VARIABLES } from './schema/variables.js';
 
 /* the pinned release, kept up to date by Dependabot */
 const PIN_FILE = 'assets/openlitfass/Dockerfile';
-const DRAFT_KEY = `${DRAFT_PREFIX}compose`;
+const KIND = 'compose';
+const schema = pageSchema(KIND);
 
 /* form field → key of build()'s input */
 const FIELDS = {
@@ -35,52 +40,6 @@ const FIELDS = {
 	credentials_from: 'credentialsFrom',
 };
 
-const HINTS = {
-	image_version: { hint: 'Empty: the current release, pinned with its digest.' },
-	image_digest: { placeholder: 'sha256:…', hint: 'Only needed for another version.' },
-	instance_folder: {
-		placeholder: './my-calendar',
-		hint: 'The folder with instance.json and sources/, mounted as /instance. A relative path starts at the folder of compose.yaml.',
-	},
-	container_name: { placeholder: 'openlitfass' },
-	run_as_user: {
-		placeholder: '65532:65532',
-		hint: 'The image runs as 65532. It writes to the instance folder, so on Linux enter the owner of that folder (output of “id -u” and “id -g”).',
-	},
-	memory_limit: { placeholder: '300', hint: 'In MiB; 0 for no limit.', attrs: { inputmode: 'numeric' } },
-	time_zone: { placeholder: 'UTC', hint: 'Of the log only; event times follow “timezone” in instance.json.' },
-	hardening: {
-		hint: 'Drops all capabilities, forbids new privileges and makes the container read-only apart from /instance and /tmp.',
-	},
-	port: { placeholder: '8080', hint: 'On the host; the container listens on 8080.', attrs: { inputmode: 'numeric' } },
-	metrics_port: {
-		hint: 'Empty: no metrics and no detailed status. Published on this computer only.',
-		attrs: { inputmode: 'numeric' },
-	},
-	proxy_hostname: { placeholder: 'calendar.example.org' },
-	proxy_network: { placeholder: 'traefik', hint: 'The Docker network Traefik is connected to; it must exist.' },
-	entry_point: { placeholder: 'websecure' },
-	certificate_resolver: { hint: 'The name from Traefik’s configuration, if it issues the certificate.' },
-	credential_variables: {
-		placeholder: 'OL_AUTH_VERANSTALTER',
-		hint: 'The names your sources give in “authEnv”, one per line. Never the credentials themselves.',
-	},
-	fetch_interval: { placeholder: '6h', hint: 'For example 30m or 6h; 0s only serves what is in data/.' },
-	language: { placeholder: 'en', hint: 'openLitfass 0.16 and later.' },
-	further_languages: {
-		placeholder: 'de',
-		hint: 'Interface languages in addition: de, en. openLitfass 0.16 and later.',
-	},
-	user_agent_contact: { placeholder: 'https://example.org or mailto:…', hint: 'Default: baseUrl of instance.json.' },
-	connection_limit: { placeholder: '256', attrs: { inputmode: 'numeric' } },
-	connections_per_address: {
-		placeholder: '16',
-		hint: '0 switches the limit off; needed behind Cloudflare, another CDN or a proxy on another host.',
-		attrs: { inputmode: 'numeric' },
-	},
-	shutdown_delay: { placeholder: '0s', hint: 'Up to 1m; for a load balancer in front.' },
-};
-
 const OUTPUTS = [
 	{ key: 'compose', file: 'compose.yaml' },
 	{ key: 'env', file: 'env.example', hint: 'Save it as .env next to compose.yaml.' },
@@ -91,44 +50,16 @@ const OUTPUTS = [
 	},
 ];
 
-const names = () => Object.keys(FIELDS).concat(VARIABLES.map((v) => v.name));
+/* a value as build() takes it: the text of its input */
+const textOf = (value) => [value ?? ''].flat().join('\n');
 
-/* the input of build() as the form holds it */
-function readInput(main) {
-	const values = { variables: {} };
-	Object.keys(FIELDS).forEach((name) => {
-		values[FIELDS[name]] = getValue(main, name) || '';
-	});
-	VARIABLES.forEach((v) => {
-		values.variables[v.name] = getValue(main, v.name) || '';
-	});
-	return values;
-}
-
-/* ---------- the draft in this browser ---------- */
-
-function keepDraft(main) {
-	const draft = {};
-	names().forEach((name) => {
-		draft[name] = getValue(main, name);
-	});
-	try {
-		localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
-	} catch {}
-}
-
-function fillFromDraft(main) {
-	let draft = null;
-	try {
-		draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
-	} catch {}
-	if (draft) Object.keys(draft).forEach((name) => setValue(main, name, draft[name]));
-}
-
-function dropDraft() {
-	try {
-		localStorage.removeItem(DRAFT_KEY);
-	} catch {}
+/* the input of build() for the values of the form */
+function inputOf(values) {
+	const texts = Object.entries(FIELDS).map(([name, key]) => [key, textOf(values[name])]);
+	return {
+		...Object.fromEntries(texts),
+		variables: Object.fromEntries(VARIABLES.map(({ name }) => [name, textOf(values[name])])),
+	};
 }
 
 /* ---------- the results ---------- */
@@ -168,6 +99,7 @@ function attachBar(box, page) {
 	const [compose] = OUTPUTS;
 	page.result = resultBar(box, {
 		download: () => download(page, compose),
+		reveal: () => page.form.reveal(),
 		preview: OUTPUTS.map((output) => outputOf(page, output)),
 		previewLabel: 'Show files',
 		actions: [['Copy', () => copy(page, compose)]],
@@ -175,24 +107,25 @@ function attachBar(box, page) {
 	page.status = page.result.message;
 }
 
-function render(main, page) {
-	page.current = build(readInput(main), page.pin);
+function render(page) {
+	// all values, as one that is the default may still have to be written
+	page.current = build(inputOf(page.form.values()), page.pin);
 	OUTPUTS.forEach((o) => {
 		page.outputs[o.key].textContent = page.current[o.key];
 	});
 	page.result.update({
-		problems: page.current.problems,
+		problems: page.form.problems(),
 		notes: page.current.notes,
 		file: OUTPUTS[0].file,
 		state: fileState({ instance: false, saved: false }),
 	});
 }
 
-function startOver(main, page) {
+function startOver(page) {
 	if (!window.confirm('Clear all fields of this page?')) return;
-	dropDraft();
-	main.querySelectorAll('form').forEach((form) => form.reset());
-	render(main, page);
+	forgetDraft(KIND);
+	page.form.load({});
+	render(page);
 	page.status.textContent = 'All fields cleared.';
 }
 
@@ -201,13 +134,13 @@ function renderBar(main, page) {
 	const bar = main.querySelector('[data-cfg-compose-bar]');
 	bar.classList.add('cfg-import');
 	bar.append(
-		button('Start over', () => startOver(main, page)),
+		button('Start over', () => startOver(page)),
 		' Your input is kept in this browser until you start over.',
 	);
 }
 
 /* the pinned release; without it the version has to be entered */
-function loadPin(main, page) {
+function loadPin(page) {
 	window
 		.fetch(PIN_FILE)
 		.then((response) => (response.ok ? response.text() : ''))
@@ -215,7 +148,10 @@ function loadPin(main, page) {
 			page.pin = parsePin(text);
 		})
 		.catch(() => {})
-		.then(() => render(main, page));
+		.then(() => {
+			page.isReady = true;
+			render(page);
+		});
 }
 
 /* ---------- the page ---------- */
@@ -223,31 +159,38 @@ function loadPin(main, page) {
 function setUp(main, box) {
 	const page = {
 		pin: null,
+		/* the pin file was read, or cannot be */
+		isReady: false,
 		current: build({}, null),
 		outputs: {},
+		form: null,
 		/* the bar and its message line, set by attachBar */
 		result: null,
 		status: null,
 	};
-	decorate(
-		main,
-		names().map((name) => Object.assign({ name: name }, HINTS[name])),
-	);
-	main.addEventListener('mdp:form-submit', (event) => event.preventDefault());
+	// the generator checks its input itself; what the schema has found counts first
+	page.form = createForm(schema, {
+		unchecked: (values) =>
+			page.isReady
+				? build(inputOf(values), page.pin).problems.map((cause) => ({ path: cause.path, text: messageOf(KIND, cause) }))
+				: [],
+	});
+	main.querySelector('[data-cfg-form]').append(page.form.element);
 
 	attachBar(box, page);
 	renderBar(main, page);
 
 	const changed = () => {
-		keepDraft(main);
-		render(main, page);
+		keepDraft(KIND, page.form.values());
+		render(page);
 	};
-	main.addEventListener('input', changed);
-	main.addEventListener('change', changed);
+	page.form.element.addEventListener('input', changed);
+	page.form.element.addEventListener('change', changed);
 
-	fillFromDraft(main);
-	render(main, page);
-	loadPin(main, page);
+	const draft = readDraft(KIND);
+	if (draft) page.form.load(fromDraft(schema, draft), { reveal: true });
+	render(page);
+	loadPin(page);
 }
 
 /* sets up the generator, if the rendered page has its box */

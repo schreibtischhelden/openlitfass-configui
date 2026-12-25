@@ -488,7 +488,7 @@ footer a {
 	}
 }
 
-/* forms */
+/* the forms with inputs of their own: the repository to load, the name of a page */
 
 main form {
 	display: grid;
@@ -499,20 +499,14 @@ main form {
 	border: 1px solid var(--border-color);
 	border-radius: var(--radius-s);
 }
-main form > label,
-main form legend {
+main form > label {
 	font-weight: 600;
 	margin-top: var(--space-3);
 }
-main form > label:first-child,
-main form > fieldset:first-child {
+main form > label:first-child {
 	margin-top: 0;
 }
-main form > label span[aria-hidden] {
-	color: var(--color-accent-text);
-}
 main form input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
-main form textarea,
 main form select {
 	width: 100%;
 	min-height: var(--control-min);
@@ -523,13 +517,7 @@ main form select {
 	border: 1px solid var(--border-strong);
 	border-radius: var(--radius-s);
 }
-main form textarea {
-	font-family: var(--mono);
-	font-size: var(--text-sm);
-	resize: vertical;
-}
-main form input:user-invalid,
-main form textarea:user-invalid {
+main form input:user-invalid {
 	border: 2px solid var(--text-danger);
 }
 input:is([type="checkbox"], [type="radio"]) {
@@ -549,26 +537,6 @@ summary {
 	min-height: var(--control-min);
 	padding-block: var(--space-3);
 	cursor: pointer;
-}
-main form fieldset {
-	border: 0;
-	padding: 0;
-	margin: var(--space-3) 0 0;
-	display: flex;
-	flex-wrap: wrap;
-	gap: var(--space-1) var(--space-4);
-}
-main form fieldset legend {
-	padding: 0;
-	margin-bottom: var(--space-1);
-	width: 100%;
-}
-main form fieldset label {
-	display: inline-flex;
-	align-items: center;
-	gap: var(--space-2);
-	min-height: var(--control-min);
-	font-weight: 400;
 }
 main form p {
 	margin: var(--space-2) 0 0;
@@ -1446,24 +1414,16 @@ main:has([data-cfg-theme]) > :not([data-cfg-theme]) {
 	border: 1px solid var(--color-warning-500);
 	border-left-width: 4px;
 }
-.cfg-theme-fields h3 {
-	margin: var(--space-5) 0 var(--space-1);
-}
-.cfg-theme-fields section:first-child h3 {
+.cfg-theme-fields .cfg-form {
 	margin-top: 0;
+	padding: 0;
+	background: none;
+	border: 0;
 }
 .cfg-theme-row {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: var(--space-2) var(--space-4);
-	padding: var(--space-3) 0;
-	border-top: 1px solid var(--border-color);
-}
-.cfg-theme-label {
-	grid-column: 1 / -1;
-}
-.cfg-theme-label .cfg-hint {
-	display: block;
 }
 .cfg-theme-mode {
 	display: block;
@@ -1473,7 +1433,7 @@ main:has([data-cfg-theme]) > :not([data-cfg-theme]) {
 .cfg-theme-control .cfg-inline {
 	gap: var(--space-2);
 }
-.cfg-theme-control input[type="text"] {
+.cfg-theme-control .cfg-inline input[type="text"] {
 	flex: 1 1 auto;
 	min-width: 0;
 	width: 100%;

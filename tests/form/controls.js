@@ -1,5 +1,6 @@
 /* Every control of the form builder (site/assets/form/controls/), in a form
    with one field. */
+import { pageSchema } from '../../site/assets/schema/pagekinds.js';
 import { eq, ok, test } from '../sourcetest/harness.js';
 import { errorsOf, openRow, press, schemaOf, settle, type, withForm } from './helpers.js';
 
@@ -603,3 +604,11 @@ test('form: conditions see the value the page gives for a key without one', () =
 			eq([hidden(), form.content().leftOut], [true, ['x']]);
 		},
 	));
+
+test('form control select: the empty choice has a text of its own if there is one', () =>
+	withForm(pageSchema('compose'), {}, (form) => {
+		const textOfEmpty = (name) => /** @type {HTMLSelectElement} */ (form.find(name)).options[0].text;
+		eq(textOfEmpty('static_pages'), 'As in instance.json');
+		eq(textOfEmpty('update_check'), 'Default: on');
+		eq(textOfEmpty('restart_policy'), 'Default (Unless stopped by hand)');
+	}));

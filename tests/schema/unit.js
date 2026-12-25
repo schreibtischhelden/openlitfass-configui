@@ -8,6 +8,7 @@ import { inbox } from '../../site/assets/schema/fields/inbox.js';
 import { instance } from '../../site/assets/schema/fields/instance.js';
 import { places } from '../../site/assets/schema/fields/places.js';
 import { source } from '../../site/assets/schema/fields/source.js';
+import { PAGE_KINDS, pageSchema } from '../../site/assets/schema/pagekinds.js';
 import { resolve } from '../../site/assets/schema/resolve.js';
 import { createTranslator, textKey, texts } from '../../site/assets/texts/t.js';
 import { canonical, eq, ok, test } from '../sourcetest/harness.js';
@@ -225,6 +226,19 @@ test('completeness: every kind of file has additions', () => {
 Object.entries(ADDITIONS).forEach(([kind, additions]) => {
 	test(`completeness: ${kind}`, () => {
 		eq(completenessProblems(resolve(kind, CORE_SCHEMA[kind], additions), texts, widgetsOf(kind)), []);
+	});
+});
+
+test('completeness: a page without a file of the core has no name of a kind of file', () => {
+	eq(
+		Object.keys(PAGE_KINDS).filter((kind) => Object.hasOwn(CORE_SCHEMA, kind)),
+		[],
+	);
+});
+
+Object.keys(PAGE_KINDS).forEach((kind) => {
+	test(`completeness: ${kind}, a page without a file of the core`, () => {
+		eq(completenessProblems(pageSchema(kind), texts, widgetsOf(kind)), []);
 	});
 });
 

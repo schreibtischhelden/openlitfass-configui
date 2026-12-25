@@ -3,46 +3,21 @@
    Nothing is sent anywhere. Pure functions, tested in tests/compose/unit.js;
    the page is assets/composeform.js. */
 
+import { goDuration, VARIABLES } from './schema/variables.js';
+import { t } from './texts/t.js';
+
 const IMAGE = 'ghcr.io/schreibtischhelden/openlitfass';
-const HOUR = 3600;
 
-/* The OL_ variables of the core the form offers (core: settings/env.go).
-   `name` is the form field, `def` what applies when neither the variable
-   nor instance.json sets it. Kept in parity with the core by
-   tests/compose (variables.json). */
-const VARIABLES = [
-	{ env: 'OL_STATIC_PAGES', name: 'static_pages', type: 'bool', def: 'false' },
-	{ env: 'OL_SITEMAP_GENERATOR', name: 'sitemap', type: 'bool', def: 'false' },
-	{ env: 'OL_EMBED', name: 'embed', type: 'bool', def: 'false' },
-	{ env: 'OL_LANGUAGE', name: 'language', type: 'language', def: 'en', since: '0.16' },
-	{ env: 'OL_LANGUAGES', name: 'further_languages', type: 'languages', def: '', choices: ['de', 'en'], since: '0.16' },
-	{ env: 'OL_FETCH_INTERVAL', name: 'fetch_interval', type: 'duration', def: '6h', min: 0, max: 8760 * HOUR },
-	{ env: 'OL_USER_AGENT_CONTACT', name: 'user_agent_contact', type: 'text', def: '' },
-	{ env: 'OL_HTTP_CACHE', name: 'http_cache', type: 'bool', def: 'true' },
-	{ env: 'OL_ALLOW_PRIVATE_ADDRESSES', name: 'private_addresses', type: 'bool', def: 'false' },
-	{ env: 'OL_MAX_CONNECTIONS', name: 'connection_limit', type: 'int', def: '256', min: 1, max: 1000000 },
-	{
-		env: 'OL_MAX_CONNECTIONS_PER_CLIENT',
-		name: 'connections_per_address',
-		type: 'int',
-		def: '16',
-		min: 0,
-		max: 1000000,
-	},
-	{ env: 'OL_SHUTDOWN_DELAY', name: 'shutdown_delay', type: 'duration', def: '0s', min: 0, max: 60 },
-	{
-		env: 'OL_LOG_CLIENT_IP',
-		name: 'client_address_in_log',
-		type: 'choice',
-		def: 'truncated',
-		choices: ['truncated', 'full', 'off'],
-	},
-	{ env: 'OL_LOG_FORMAT', name: 'log_format', type: 'choice', def: 'text', choices: ['text', 'json'] },
-	{ env: 'OL_LOG_LEVEL', name: 'log_level', type: 'choice', def: 'info', choices: ['debug', 'info', 'warn', 'error'] },
-	{ env: 'OL_UPDATE_CHECK', name: 'update_check', type: 'bool', def: 'true' },
-];
+/**
+ * What is wrong with a field of the form: `path` is its name, `code` the cause.
+ *
+ * @typedef {{ path: string, code: string, values?: Record<string, string | number> }} Problem
+ */
 
-const DURATION_UNITS = { ms: 0.001, s: 1, m: 60, h: HOUR };
+/** @param {string} path @param {string} cause @param {Record<string, string | number>} [values] @returns {Problem} */
+const problem = (path, cause, values) => ({ path, code: `compose-${cause}`, ...(values && { values }) });
+
+const DURATION_UNITS = { ms: 0.001, s: 1, m: 60, h: 3600 };
 
 /* a Go duration in seconds, NaN if it is none */
 function seconds(text) {
@@ -54,32 +29,28 @@ function seconds(text) {
 	}, 0);
 }
 
-const LANGUAGE_TAG = /^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$/;
-
-/* for each type: what is wrong with a value of variable v, '' if nothing */
+/* for each type: what is wrong with a value of variable v, null if nothing */
 const CHECKS = {
-	bool: (_v, value) => (value === 'true' || value === 'false' ? '' : 'want true or false'),
-	choice: (v, value) => (v.choices.indexOf(value) >= 0 ? '' : `want one of ${v.choices.join(', ')}`),
-	language: (_v, value) => (LANGUAGE_TAG.test(value) ? '' : 'want a language tag such as en, de or de-AT'),
+	bool: (v, value) => (['true', 'false'].includes(value) ? null : problem(v.name, 'choice')),
+	choice: (v, value) => (v.choices.includes(value) ? null : problem(v.name, 'choice')),
+	language: (v, value) => (new RegExp(`^(?:${v.pattern})$`).test(value) ? null : problem(v.name, 'language')),
 	languages: (v, value) => {
 		const list = value.split(',').map((l) => l.trim().toLowerCase());
-		if (list.some((l) => v.choices.indexOf(l) < 0)) return `want a comma-separated list of ${v.choices.join(', ')}`;
-		return new Set(list).size === list.length ? '' : 'each language only once';
+		if (list.some((l) => !v.choices.includes(l)))
+			return problem(v.name, 'languages', { choices: v.choices.join(', ') });
+		return new Set(list).size === list.length ? null : problem(v.name, 'languages-once');
 	},
 	duration: (v, value) => {
 		const s = seconds(value);
-		if (Number.isNaN(s)) return 'want a duration such as 30s, 10m or 6h';
-		if (s >= v.min && s <= v.max) return '';
-		return `out of range, at most ${v.max >= HOUR ? `${v.max / HOUR}h` : `${v.max}s`}`;
+		if (Number.isNaN(s)) return problem(v.name, 'duration');
+		return s >= v.min && s <= v.max ? null : problem(v.name, 'duration-max', { max: goDuration(v.max) });
 	},
 	int: (v, value) =>
 		/^\d+$/.test(value) && Number(value) >= v.min && Number(value) <= v.max
-			? ''
-			: `want a number from ${v.min} to ${v.max}`,
-	text: (_v, value) => (/[\r\n]/.test(value) ? 'must be a single line' : ''),
+			? null
+			: problem(v.name, 'number', { min: v.min, max: v.max }),
+	text: (v, value) => (/[\r\n]/.test(value) ? problem(v.name, 'line') : null),
 };
-
-const variableProblem = (v, value) => CHECKS[v.type](v, value);
 
 /* the image named by the FROM line of the pin file */
 function parsePin(dockerfile) {
@@ -107,11 +78,11 @@ function shellInFolder(path, rest) {
 const isAbsolute = (path) => /^(\/|[A-Za-z]:[\\/])/.test(path);
 const relative = (path) => path.replace(/^(\.\/)+/, '').replace(/\/+$/, '') || '.';
 
+/* the check a folder fails, '' for none */
 function folderProblem(folder) {
-	if (/[\r\n]/.test(folder)) return 'must be a single line';
-	if (folder.startsWith('~')) return 'write the full path instead of “~”';
-	if (folder.replace(/^[A-Za-z]:(?=[\\/])/, '').indexOf(':') >= 0) return 'must not contain “:”';
-	return '';
+	if (/[\r\n]/.test(folder)) return 'line';
+	if (folder.startsWith('~')) return 'folder-home';
+	return folder.replace(/^[A-Za-z]:(?=[\\/])/, '').includes(':') ? 'folder-colon' : '';
 }
 
 const newerOrSame = (version, since) => {
@@ -125,35 +96,22 @@ function imageOf(input, pin, problems, notes) {
 	let version = (input.version || '').trim();
 	let digest = (input.digest || '').trim();
 	if (version && !/^\d+\.\d+(\.\d+)?(-[0-9A-Za-z.]+)?$/.test(version)) {
-		problems.push(
-			'Image version: “' +
-				version +
-				'” is not a release such as 0.15.0; moving tags like latest or edge are not offered.',
-		);
+		problems.push(problem('image_version', 'version'));
 		version = '';
 	}
 	if (digest && !/^sha256:[0-9a-f]{64}$/.test(digest)) {
-		problems.push('Image digest: want “sha256:” and 64 hex digits.');
+		problems.push(problem('image_digest', 'digest'));
 		digest = '';
 	}
 	if (!version) {
 		if (!pin) {
-			problems.push('Image version: the current release could not be read, enter it.');
+			problems.push(problem('image_version', 'version-unknown'));
 			return { ref: `${IMAGE}:VERSION`, version: '' };
 		}
 		version = pin.version;
 	}
 	if (!digest && pin && version === pin.version) digest = pin.digest;
-	if (!digest)
-		notes.push(
-			'No digest is known for ' +
-				version +
-				', so the tag alone selects the image. `docker buildx imagetools inspect ' +
-				IMAGE +
-				':' +
-				version +
-				'` shows the digest.',
-		);
+	if (!digest) notes.push(t('compose.note.digest', { version, image: `${IMAGE}:${version}` }));
 	return { ref: `${IMAGE}:${version}${digest ? `@${digest}` : ''}`, version: version };
 }
 
@@ -164,9 +122,9 @@ function variablesOf(input, version, problems, notes) {
 	VARIABLES.forEach((v) => {
 		let value = (values[v.name] || '').trim();
 		if (!value || value === 'default') return;
-		const why = variableProblem(v, value);
-		if (why) {
-			problems.push(`${v.env}: ${why}.`);
+		const wrong = CHECKS[v.type](v, value);
+		if (wrong) {
+			problems.push(wrong);
 			return;
 		}
 		if (v.type === 'languages')
@@ -175,7 +133,7 @@ function variablesOf(input, version, problems, notes) {
 				.map((l) => l.trim().toLowerCase())
 				.join(',');
 		if (v.since && version && !newerOrSame(version, v.since))
-			notes.push(`${v.env} needs openLitfass ${v.since} or later; ${version} ignores it.`);
+			notes.push(t('compose.note.since', { env: v.env, since: v.since, version }));
 		set.push([v.env, value]);
 	});
 	return set;
@@ -189,11 +147,7 @@ function credentialsOf(input, problems) {
 		.filter(Boolean)
 		.forEach((name) => {
 			if (!/^OL_AUTH_[A-Z0-9_]+$/.test(name) || name.endsWith('_FILE')) {
-				problems.push(
-					'Credential variables: “' +
-						name +
-						'” must start with OL_AUTH_, followed by A-Z, 0-9 or _, and not end in _FILE.',
-				);
+				problems.push(problem('credential_variables', 'credential', { name }));
 			} else if (names.indexOf(name) < 0) names.push(name);
 		});
 	return names;
@@ -201,11 +155,11 @@ function credentialsOf(input, problems) {
 
 const secretName = (env) => env.replace(/^OL_AUTH_/, '').toLowerCase();
 
-function portOf(text, fallback, label, problems) {
+function portOf(text, fallback, name, problems) {
 	const value = (text || '').trim();
 	if (!value) return fallback;
 	if (/^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= 65535) return Number(value);
-	problems.push(`${label}: want a port from 1 to 65535.`);
+	problems.push(problem(name, 'number', { min: 1, max: 65535 }));
 	return fallback;
 }
 
@@ -217,16 +171,16 @@ const textOf = (input, key, fallback) => (input[key] || '').trim() || fallback;
 function containerName(input, problems) {
 	const name = textOf(input, 'name', 'openlitfass');
 	if (/^[a-z0-9][a-z0-9_-]*$/.test(name)) return name;
-	problems.push('Container name: lower-case letters, digits, “-” and “_”, starting with a letter or digit.');
+	problems.push(problem('container_name', 'name'));
 	return 'openlitfass';
 }
 
 /* the instance folder as a volume takes it: a relative one starts "./" */
 function instanceFolder(input, problems) {
 	let folder = textOf(input, 'folder', './my-calendar');
-	const problem = folderProblem(folder);
-	if (problem) {
-		problems.push(`Instance folder: ${problem}.`);
+	const check = folderProblem(folder);
+	if (check) {
+		problems.push(problem('instance_folder', check));
 		folder = './my-calendar';
 	}
 	return !isAbsolute(folder) && !/^\.\.?(\/|$)/.test(folder) ? `./${folder}` : folder;
@@ -235,11 +189,11 @@ function instanceFolder(input, problems) {
 function runAsUser(input, problems) {
 	const user = textOf(input, 'user', '');
 	if (user && !/^\d+(:\d+)?$/.test(user)) {
-		problems.push('Run as user: want a numeric user id, such as 1000 or 1000:1000.');
+		problems.push(problem('run_as_user', 'user'));
 		return '';
 	}
 	if (/^0+(:|$)/.test(user)) {
-		problems.push('Run as user: 0 is root; give the id of an unprivileged user.');
+		problems.push(problem('run_as_user', 'user-root'));
 		return '';
 	}
 	return user;
@@ -248,14 +202,14 @@ function runAsUser(input, problems) {
 function memoryLimit(input, problems) {
 	const memory = textOf(input, 'memory', '300');
 	if (/^\d+$/.test(memory) && (memory === '0' || Number(memory) >= 32)) return memory;
-	problems.push('Memory limit: want MiB, at least 32, or 0 for no limit.');
+	problems.push(problem('memory_limit', 'memory'));
 	return '300';
 }
 
 function logTimezone(input, problems) {
 	const zone = textOf(input, 'timezone', 'UTC');
 	if (/^[A-Za-z0-9_+\-/]+$/.test(zone)) return zone;
-	problems.push('Time zone: want a name such as Europe/Berlin.');
+	problems.push(problem('time_zone', 'timezone'));
 	return 'UTC';
 }
 
@@ -273,21 +227,20 @@ function proxySettings(input, name, problems) {
 	if (input.proxy !== 'traefik') return { proxy: '', labels: [], network: 'web', externalNetwork: false };
 	const host = textOf(input, 'proxyHost', '');
 	const router = `traefik.http.routers.${name}.`;
-	if (!/^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*$/.test(host))
-		problems.push('Proxy hostname: want a hostname such as calendar.example.org.');
-	const plain = (key, fallback, label) => {
+	if (!/^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*$/.test(host)) problems.push(problem('proxy_hostname', 'hostname'));
+	const plain = (key, fallback, name) => {
 		const v = textOf(input, key, fallback);
 		if (!v || /^[A-Za-z0-9_.-]+$/.test(v)) return v;
-		problems.push(`${label}: letters, digits, “.”, “-” and “_” only.`);
+		problems.push(problem(name, 'plain'));
 		return fallback;
 	};
-	const network = plain('proxyNetwork', 'traefik', 'Proxy network');
-	const resolver = plain('proxyResolver', '', 'Certificate resolver');
+	const network = plain('proxyNetwork', 'traefik', 'proxy_network');
+	const resolver = plain('proxyResolver', '', 'certificate_resolver');
 	const labels = [
 		'traefik.enable=true',
 		`traefik.docker.network=${network}`,
 		`${router}rule=Host(\`${/^[A-Za-z0-9.-]+$/.test(host) ? host : 'calendar.example.org'}\`)`,
-		`${router}entrypoints=${plain('proxyEntrypoint', 'websecure', 'Entry point')}`,
+		`${router}entrypoints=${plain('proxyEntrypoint', 'websecure', 'entry_point')}`,
 		`${router}tls=true`,
 	];
 	if (resolver) labels.push(`${router}tls.certresolver=${resolver}`);
@@ -299,11 +252,11 @@ function proxySettings(input, name, problems) {
 function portSettings(input, proxied, problems) {
 	const ports = [];
 	const variables = [];
-	const port = portOf(input.port, 8080, 'Port', problems);
+	const port = portOf(input.port, 8080, 'port', problems);
 	if (!proxied) ports.push(`${(input.publishedOn === 'all' ? '' : '127.0.0.1:') + port}:8080`);
 	if ((input.metricsPort || '').trim()) {
-		const metrics = portOf(input.metricsPort, 9090, 'Metrics port', problems);
-		if (!proxied && metrics === port) problems.push('Metrics port: must differ from the port of the site.');
+		const metrics = portOf(input.metricsPort, 9090, 'metrics_port', problems);
+		if (!proxied && metrics === port) problems.push(problem('metrics_port', 'port-taken'));
 		ports.push(`127.0.0.1:${metrics}:9090`);
 		variables.push(['OL_METRICS_ADDR', ':9090']);
 	}
@@ -312,6 +265,7 @@ function portSettings(input, proxied, problems) {
 
 /* checks the form and turns it into what both outputs are written from */
 function plan(input, pin) {
+	/** @type {Problem[]} */
 	const problems = [];
 	const notes = [];
 	const image = imageOf(input, pin, problems, notes);
