@@ -1913,6 +1913,9 @@ main h1 + p:has(> code) {
 .cfg-entry > .cfg-message {
 	margin: 0;
 }
+.cfg-entry > .cfg-sections > .cfg-section:first-child > h3 {
+	margin-top: 0;
+}
 
 /* the loaded files as a tree in the menu, and their marks (#140) */
 
