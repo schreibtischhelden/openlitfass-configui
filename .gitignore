@@ -1,3 +1,4 @@
 /.renderer/
 /.preview/
 /tests/sourcetest/out/
+/node_modules/

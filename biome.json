@@ -1,0 +1,37 @@
+{
+	"$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+	"vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+	"files": {
+		"includes": [
+			"**",
+			"!!.core",
+			"!!.renderer",
+			"!!.preview",
+			"!!tests/sourcetest/out",
+			"!**/*.{md,yml,yaml}",
+			"!site/assets/lib",
+			"!site/assets/icons",
+			"!site/assets/coreschema.js"
+		]
+	},
+	"formatter": { "indentStyle": "tab", "lineWidth": 120 },
+	"javascript": { "formatter": { "quoteStyle": "single" } },
+	"linter": {
+		"rules": {
+			"preset": "recommended",
+			"complexity": {
+				"noExcessiveCognitiveComplexity": { "level": "error", "options": { "maxAllowedComplexity": 20 } },
+				"noExcessiveLinesPerFunction": { "level": "error", "options": { "maxLines": 60, "skipBlankLines": true } },
+				"useMaxParams": { "level": "error", "options": { "max": 5 } }
+			},
+			"style": {
+				"noExcessiveLinesPerFile": { "level": "error", "options": { "maxLines": 800, "skipBlankLines": true } }
+			},
+			"suspicious": {
+				"noImportCycles": "error",
+				"noVar": "error",
+				"useIterableCallbackReturn": { "level": "error", "options": { "checkForEach": false } }
+			}
+		}
+	}
+}

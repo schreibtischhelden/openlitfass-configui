@@ -1,8 +1,17 @@
 {
 	"name": "openlitfass-configui",
 	"private": true,
-	"description": "Not an npm package: pins the markdown-pages.js release the site is built with, so Dependabot can update it.",
+	"description": "Not an npm package: pins the markdown-pages.js release the site is built with and the tools of scripts/check.sh, so Dependabot can update them.",
+	"scripts": {
+		"check:static": "biome ci --error-on-warnings . && tsc -p tsconfig.json && tsc -p tsconfig.scripts.json",
+		"format": "biome check --write ."
+	},
 	"dependencies": {
 		"markdown-pages": "github:schreibtischhelden/markdown-pages.js#v2.5.1"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.6.11",
+		"@types/node": "24.19.5",
+		"typescript": "7.1.2"
 	}
 }
