@@ -99,7 +99,7 @@ export const source = {
 	sections: [
 		{ id: 'preset', open: true },
 		{ id: 'address', open: true },
-		// only a text of the page (site/pages/source.md)
+		// no fields, only its introduction
 		{ id: 'openlitfass', open: true, when: [withoutPreset, ofType('openlitfass')] },
 		{ id: 'permission' },
 		{ id: 'name', open: true },

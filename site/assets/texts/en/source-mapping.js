@@ -18,7 +18,7 @@ export const sourceMapping = {
 	'source.mapping.target.error.required': 'Enter “Path”, “Template” or “Default”.',
 	'source.mapping.target.path.label': 'Path',
 	'source.mapping.target.path.hint':
-		'JSON: dot path into one item (tags.0 = first tag). RSS: tag name in lower case (content:encoded → encoded), attributes as tag@attribute (enclosure@url). HTML: a name from “Values from the page”, or section.',
+		'JSON: dot path into one item; RSS: tag or tag@attribute; HTML: a name from “Values from the page”.',
 	'source.mapping.target.path.example': 'location.title',
 	'source.mapping.target.template.label': 'Template',
 	'source.mapping.target.template.hint':
@@ -28,7 +28,7 @@ export const sourceMapping = {
 	'source.mapping.target.regex.hint': 'Extract part of the value (Go syntax).',
 	'source.mapping.target.format.label': 'Format',
 	'source.mapping.target.format.hint':
-		'Go time layout or RFC3339, RFC1123Z, RFC1123; several separated by |. endDate also reads ISO and German dates without one.',
+		'Go time layout or RFC3339, RFC1123Z, RFC1123, several separated by |; endDate also reads ISO and German dates.',
 	'source.mapping.target.format.example': '2 Jan 2006 15:04|2 Jan 2006',
 	'source.mapping.target.default.label': 'Default',
 	'source.mapping.target.default.hint': 'Used when path or template yields nothing.',
@@ -36,7 +36,7 @@ export const sourceMapping = {
 	'source.mapping.flag.error.required': 'Enter “Path”.',
 	'source.mapping.flag.path.label': 'Path',
 	'source.mapping.flag.path.hint':
-		'JSON: dot path into one item. RSS: tag name in lower case. HTML: a name from “Values from the page”.',
+		'JSON: dot path into one item; RSS: tag name in lower case; HTML: a name from “Values from the page”.',
 	'source.mapping.flag.path.example': 'status',
 	'source.mapping.flag.equals.label': 'Equals',
 	'source.mapping.flag.equals.hint': 'Texts that count as true, separated by |.',
@@ -54,7 +54,7 @@ export const sourceMapping = {
 	'source.mapping.price.amountPath.hint': 'Path to the amount in euros, also as text; 0 or missing = free.',
 	'source.mapping.price.amountPath.example': 'price.amount',
 	'source.mapping.price.freePath.label': 'Free path',
-	'source.mapping.price.freePath.hint': 'Path to an explicit Boolean “free”; takes precedence.',
+	'source.mapping.price.freePath.hint': 'Path to an explicit Boolean “free”, which takes precedence.',
 	'source.mapping.price.unknownIfMissing.label': 'Price unknown if no price is found',
 	'source.mapping.price.unknownIfMissing.hint':
 		'A missing price (amount, or advance and door) means “price unknown” instead of free.',
@@ -64,14 +64,14 @@ export const sourceMapping = {
 	'source.mapping.price.amountRegex.example': '(?i)eintritt\\W{0,3}(frei)|(\\d+(?:,\\d+)?)\\s*€',
 	'source.mapping.price.advancePath.label': 'Advance path',
 	'source.mapping.price.advancePath.hint':
-		'Path to the advance-sale price (Vorverkauf, shown as VVK). Use advance and door instead of the amount when the source says which price it gives.',
+		'Path to the advance-sale price (VVK), used with the door price instead of the amount.',
 	'source.mapping.price.advancePath.example': 'vvk',
 	'source.mapping.price.advanceRegex.label': 'Advance regex',
 	'source.mapping.price.advanceRegex.hint': 'Extract the advance price from text at the advance path.',
 	'source.mapping.price.advanceRegex.example': '(\\d+(?:[.,]\\d+)?)',
 	'source.mapping.price.doorPath.label': 'Door path',
 	'source.mapping.price.doorPath.hint':
-		'Path to the box-office price (Abendkasse, shown as AK). A price of 0 next to an advance price above 0 means “not given”.',
+		'Path to the box-office price (AK); 0 next to an advance price means “not given”.',
 	'source.mapping.price.doorPath.example': 'ak',
 	'source.mapping.price.doorRegex.label': 'Door regex',
 	'source.mapping.price.doorRegex.hint': 'Extract the door price from text at the door path.',
