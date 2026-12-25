@@ -100,6 +100,8 @@ import { summaryOf } from './summary.js';
  * @property {Record<string, Entry>} [extras] Fields that are no keys of the file, such as its name.
  * @property {(loaded: any) => Record<string, any>} [fixed] Values of keys without an input, for the content of the
  *   loaded file, {} or undefined for a new one.
+ * @property {(values: any) => Record<string, any>} [given] What conditions take for keys of the file without a value,
+ *   such as the type that comes with a preset.
  * @property {() => void} [changed] The user changed an entry of a list or a widget.
  */
 
@@ -303,7 +305,8 @@ class SchemaForm {
 	#contentOf(drafts) {
 		this.#ctx.drafts = drafts;
 		try {
-			return toFile(this.#schema, this.#valuesOf(), this.#loaded);
+			const values = this.#valuesOf();
+			return toFile(this.#schema, values, this.#loaded, this.#options.given?.(values));
 		} finally {
 			this.#ctx.drafts = false;
 		}
@@ -315,7 +318,7 @@ class SchemaForm {
 		const at = { path: '', file: { fields: this.#extraFields, values: extras } };
 		const found = [
 			...checkKeys(this.#extraFields, [], extras, at),
-			...checkFile(this.#schema, file),
+			...checkFile(this.#schema, file, this.#options.given?.(file)),
 			...(this.#options.rules?.(file, extras) || []),
 		];
 		const more = (this.#options.unchecked?.(file) || []).filter(
@@ -338,7 +341,8 @@ class SchemaForm {
 		if (this.#isLoading) return [];
 		const { fields } = this.#schema.root;
 		const root = this.#root;
-		root.refresh?.(fields ? { fields, values: root.get() } : { fields: {}, values: {} });
+		const values = fields ? root.get() : {};
+		root.refresh?.(fields ? { fields, values, given: this.#options.given?.(values) } : { fields: {}, values });
 		const { file } = this.#contentOf(false);
 		this.#suggestions.update(file);
 		const broken = root.broken().map(({ rest, text }) => ({ path: rest, text, blocks: true }));

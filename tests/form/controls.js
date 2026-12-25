@@ -490,3 +490,90 @@ test('form control list: a long list has a field to find entries', () =>
 		press(bar, 'Clear search');
 		eq([search.value, rowNames(form).length], ['', 21]);
 	}));
+
+/* an object of which a file has a few keys */
+const RULES_NODE = { o: { title: { o: { path: 's', regex: 's' } }, day: { o: { path: 's', format: 's' } } } };
+const RULE_ENTRY = { control: 'object', fields: { path: { control: 'text' }, regex: { control: 'text' } } };
+const RULES = {
+	control: 'members',
+	fields: {
+		title: RULE_ENTRY,
+		day: { control: 'object', fields: { path: { control: 'text' }, format: { control: 'text' } } },
+	},
+};
+
+test('form control members: the keys of the file are entries; the others can be picked', () =>
+	withField(RULES_NODE, RULES, (form) => {
+		// Arrange
+		const file = { x: { title: { path: 'a', regex: 'b', more: 1 } } };
+		form.load(file);
+		eq([fileOf(form), rowNames(form)], [file, ['title']]);
+		// Act: what both keys have goes along
+		openRow(form.element, 'title');
+		type(form.find('x.title.path'), 'c');
+		const key = form.element.querySelector('[name="x.key"]');
+		eq(
+			[...key.options].map((option) => option.value),
+			['', 'title', 'day'],
+		);
+		type(key, 'day');
+		eq(form.element.querySelector('[name="x.day.path"]').value, 'c');
+		type(key, 'title');
+		press(form.element, 'Save changes');
+		// Assert
+		eq(fileOf(form), { x: { title: { path: 'c', more: 1 } } });
+		const buttons = [...form.element.querySelectorAll('.cfg-entry button:not([hidden])')];
+		eq(
+			buttons.map((node) => node.textContent).filter((text) => /[↑↓]/.test(text)),
+			[],
+		);
+	}));
+
+test('form control members: a key without a value or a second time is not taken', () =>
+	withField(RULES_NODE, RULES, (form) => {
+		form.load({ x: { title: { path: 'a' } } });
+		form.element.querySelector('.cfg-add').click();
+		const key = form.element.querySelector('[name="x.key"]');
+		type(key, 'day');
+		press(form.element.querySelector('.cfg-entry'), 'Add entry');
+		eq(document.activeElement.getAttribute('name'), 'x.day.path');
+		type(key, 'title');
+		press(form.element.querySelector('.cfg-entry'), 'Add entry');
+		ok(errorsOf(form.element).some((text) => text.includes('already an entry “title”')));
+		eq(fileOf(form), { x: { title: { path: 'a' } } });
+		type(key, 'day');
+		type(form.element.querySelector('[name="x.day.format"]'), 'f');
+		press(form.element.querySelector('.cfg-entry'), 'Add entry');
+		eq(fileOf(form), { x: { title: { path: 'a' }, day: { format: 'f' } } });
+	}));
+
+test('form control number: 0 is no mistake where the core reads it as not set', () =>
+	withField('i', { control: 'number', min: 1, max: 9, zeroUnset: true }, (form) => {
+		const texts = (x) => {
+			form.load({ x }, { reveal: true });
+			return form.problems().length;
+		};
+		eq([texts(0), texts(-1), texts(10)], [0, 1, 1]);
+	}));
+
+test('form: conditions see the value the page gives for a key without one', () =>
+	withForm(
+		schemaOf(
+			{ kind: 's', preset: 's', x: 's' },
+			{
+				kind: { control: 'text' },
+				preset: { control: 'text' },
+				x: { control: 'text', when: { key: 'kind', in: ['a'] } },
+			},
+		),
+		{ given: ({ preset }) => (preset ? { kind: 'a' } : {}) },
+		(form) => {
+			const hidden = () => form.at('x').element.hidden;
+			form.load({ preset: 'p', x: '1' });
+			eq([hidden(), form.content()], [false, { file: { preset: 'p', x: '1' }, leftOut: [] }]);
+			form.load({ preset: 'p', kind: 'b', x: '1' });
+			eq([hidden(), form.content().leftOut], [true, ['x']]);
+			form.load({ x: '1' });
+			eq([hidden(), form.content().leftOut], [true, ['x']]);
+		},
+	));

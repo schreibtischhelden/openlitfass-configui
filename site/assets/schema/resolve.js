@@ -13,16 +13,18 @@
  */
 
 /**
- * Holds when the key has one of the values of `in` or, with `filled`, any value.
+ * Holds when the key has one of the values of `in` or, with `filled`, any
+ * value (true) or none (false). `keep`: a field that this condition hid in
+ * the loaded file as well stays as it is there.
  *
- * @typedef {{ key: string, in: (string | number | boolean)[], filled?: undefined } | { key: string, filled: true, in?: undefined }} Condition
+ * @typedef {{ key: string, keep?: boolean } & ({ in: (string | number | boolean)[], filled?: undefined } | { filled: boolean, in?: undefined })} Condition
  */
 
 /**
  * What an entry and its description have in common.
  *
  * @typedef {object} Properties
- * @property {'text' | 'textarea' | 'number' | 'checkbox' | 'select' | 'choices' | 'lines' | 'icon' | 'colour' | 'object' | 'list' | 'map' | 'custom'} [control]
+ * @property {'text' | 'textarea' | 'number' | 'checkbox' | 'select' | 'choices' | 'lines' | 'icon' | 'colour' | 'object' | 'list' | 'map' | 'members' | 'custom'} [control]
  * @property {string} [section]
  * @property {boolean} [required]
  * @property {boolean} [unique]
@@ -38,7 +40,7 @@
  * @property {string | number | boolean | string[]} [default]
  * @property {(string | number)[]} [choices]
  * @property {boolean} [anyCase]
- * @property {'categories' | 'places' | 'dayLists' | 'placeTypes' | 'timezones'} [suggest]
+ * @property {'categories' | 'places' | 'dayLists' | 'placeTypes' | 'timezones' | 'stepVariables'} [suggest]
  * @property {string} [env]
  * @property {string} [short]
  * @property {false} [input]
@@ -259,6 +261,12 @@ function overrideKeys(entries, changes) {
 	return { ...entries, ...Object.fromEntries(changed) };
 }
 
+/* whether an older format has none of the keys of a section */
+function isGone({ id }, fields, node) {
+	const own = Object.keys(fields || {}).filter((name) => fields[name]?.section === id);
+	return own.length > 0 && own.every((name) => !has(keysOf(node) || {}, name));
+}
+
 /**
  * The schema of a kind of file.
  *
@@ -280,7 +288,10 @@ export function resolve(kind, node, additions, overrides) {
 		kind,
 		migrated,
 		file,
-		sections: describeSections(sections || [], { path: '', text: kind }),
+		sections: describeSections(
+			(sections || []).filter((section) => !isGone(section, fields, node)),
+			{ path: '', text: kind },
+		),
 		root: describe(entry, node, { path: '', text: kind }, ignored),
 		ignored: [...ignored],
 	};

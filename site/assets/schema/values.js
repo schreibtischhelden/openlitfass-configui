@@ -17,9 +17,10 @@
  */
 
 /**
- * The fields of an object and their values.
+ * The fields of an object and their values. `given`, for the file: what
+ * conditions take for keys without a value, before the default.
  *
- * @typedef {{ fields: Record<string, Field>, values: any }} Scope
+ * @typedef {{ fields: Record<string, Field>, values: any, given?: Record<string, any> }} Scope
  */
 
 /**
@@ -151,7 +152,7 @@ const defaultOf = (field) => field.default ?? (field.type === 'b' ? false : unde
 /**
  * Whether all conditions of a field or section hold. The key of a condition
  * is looked up in the object the field is in, then in the file; one without
- * a value counts with its default.
+ * a value counts with the one given for it or its default.
  *
  * @param {Condition[]} when
  * @param {Scope} own The object the field or section is in.
@@ -163,10 +164,17 @@ export function applies(when, own, file) {
 		const { fields, values } = has(own.fields, key) ? own : file;
 		if (!has(fields, key)) return false;
 		const value = values?.[key];
-		if (filled) return !isBlank(value);
-		return allowed.includes(isBlank(value) ? defaultOf(fields[key]) : value);
+		if (filled !== undefined) return isBlank(value) !== filled;
+		if (!isBlank(value)) return allowed.includes(value);
+		const given = fields === file.fields ? file.given?.[key] : undefined;
+		return allowed.includes(given ?? defaultOf(fields[key]));
 	});
 }
+
+/* whether a condition hides the field that hid it in the loaded file as well
+   and leaves it as it is there */
+const isKept = (field, own, before, file) =>
+	field.when.some((one) => one.keep && !applies([one], own, file) && !applies([one], before, file));
 
 /** @param {Field} field @param {Scope} own @param {Context} ctx */
 function isHidden(field, own, { sections, file }) {
@@ -252,12 +260,14 @@ function write(field, value, loaded, must, ctx) {
 function writeKeys({ fields, keyOrder }, values, loaded, ctx) {
 	const { known, others } = split(fields, loaded);
 	const own = { fields, values };
+	const before = { fields, values: Object.fromEntries(known) };
 	const entries = keyOrder.map((key) => {
 		const field = fields[key];
 		const old = known.get(key);
 		if (field.keep === 'file') return [key, old];
 		if (!hasInput(field)) return [key, values[key] ?? old];
 		const path = join(ctx.path, key);
+		if (isKept(field, own, before, ctx.file)) return [key, old];
 		if (isHidden(field, own, ctx)) {
 			if (known.has(key)) ctx.leftOut.push(path);
 			return [key, undefined];
@@ -273,14 +283,15 @@ function writeKeys({ fields, keyOrder }, values, loaded, ctx) {
  * @param {Schema} schema
  * @param {any} values In the shape of `toForm`.
  * @param {any} [loaded] The content of the loaded file; none for a new one.
+ * @param {Record<string, any>} [given] See `Scope`.
  * @returns {{ file: any, leftOut: string[] }} `leftOut`: the paths of the
  *   keys of the loaded file that are not written because their field is
  *   hidden by a condition.
  */
-export function toFile({ root, sections }, values, loaded) {
+export function toFile({ root, sections }, values, loaded, given) {
 	/** @type {string[]} */
 	const leftOut = [];
-	const file = root.fields ? { fields: root.fields, values } : { fields: {}, values: {} };
+	const file = root.fields ? { fields: root.fields, values, given } : { fields: {}, values: {} };
 	return { file: write(root, values, loaded, true, { file, path: '', sections, leftOut }), leftOut };
 }
 

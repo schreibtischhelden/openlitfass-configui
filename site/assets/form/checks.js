@@ -30,6 +30,7 @@ const isInteger = (type) => type === 'i' || type === 'u';
 /** @param {Field} field @returns {string[]} */
 function numberProblems(field, value) {
 	const { min, max } = field;
+	if (field.zeroUnset && value === 0) return [];
 	if (isInteger(field.type) && !Number.isInteger(value)) return [problemText(field, 'integer')];
 	if (min !== undefined && max !== undefined && (value < min || value > max))
 		return [problemText(field, 'range', { min, max })];
@@ -145,11 +146,12 @@ export function checkKeys(fields, sections, values, { path, file }) {
  *
  * @param {Schema} schema
  * @param {any} obj As `toFile` returns it.
+ * @param {Record<string, any>} [given] See `Scope`.
  * @returns {Problem[]}
  */
-export function checkFile({ root, sections }, obj) {
+export function checkFile({ root, sections }, obj, given) {
 	if (root.fields)
-		return checkKeys(root.fields, sections, obj, { path: '', file: { fields: root.fields, values: obj } });
+		return checkKeys(root.fields, sections, obj, { path: '', file: { fields: root.fields, values: obj, given } });
 	return check(root, obj, '', { fields: {}, values: {} });
 }
 
