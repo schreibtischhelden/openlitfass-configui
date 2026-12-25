@@ -1,0 +1,42 @@
+name: Docs check
+
+# The field reference of docs.openlitfass.org against the schema of the config
+# UI (tests/docs, see the README). Not a required check: a new field of the
+# core must not block the config UI until the docs are merged.
+#
+# What waits for openlitfass-docs#121 (the docs for core 0.16.0, merged at its
+# release) is listed as PENDING in tests/docs/list.js.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '41 4 * * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docs:
+    name: docs (not required)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check out the docs
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: schreibtischhelden/openlitfass-docs
+          ref: main
+          path: .docs
+          persist-credentials: false
+
+      - name: Check
+        run: scripts/test.sh "" .docs
