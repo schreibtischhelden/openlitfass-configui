@@ -3,6 +3,7 @@
 import { checkbox } from './controls/checkbox.js';
 import { choices } from './controls/choices.js';
 import { colour } from './controls/colour.js';
+import { hours } from './controls/hours.js';
 import { icon } from './controls/icon.js';
 import { lines } from './controls/lines.js';
 import { list } from './controls/list.js';
@@ -19,6 +20,7 @@ export const CONTROLS = {
 	checkbox,
 	choices,
 	colour,
+	hours,
 	icon,
 	lines,
 	list,

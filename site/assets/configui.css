@@ -1880,6 +1880,39 @@ main .cfg-section > summary > h2 {
 .cfg-row-always {
 	margin-left: auto;
 }
+.cfg-hours,
+.cfg-hours-spans {
+	display: grid;
+	gap: var(--space-3);
+	justify-items: start;
+}
+.cfg-hours-row {
+	display: grid;
+	gap: var(--space-3);
+	justify-items: start;
+	min-width: 0;
+	margin: 0;
+	padding: var(--space-3);
+	border: 1px solid var(--border-color);
+	border-radius: var(--radius-s);
+}
+.cfg-hours-span,
+.cfg-hours-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: end;
+	gap: var(--space-3);
+}
+.cfg-hours-time {
+	display: grid;
+	gap: var(--space-1);
+}
+.cfg-field .cfg-hours .cfg-hours-span input.cfg-hours-input[type="text"] {
+	width: 10ch;
+}
+.cfg-hours > .cfg-hours-time {
+	justify-self: stretch;
+}
 .cfg-find {
 	display: flex;
 	flex-wrap: wrap;

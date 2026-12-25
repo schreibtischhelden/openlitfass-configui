@@ -71,7 +71,7 @@ export const places = {
 					url: { section: 'basics', control: 'text', format: 'url', pattern: WEB_ADDRESS },
 					openingHours: { section: 'hours', control: 'text' },
 					season: { section: 'hours', control: 'text' },
-					hours: { section: 'hours', control: 'text' },
+					hours: { section: 'hours', control: 'hours' },
 					match: { section: 'matching', control: 'lines' },
 					refs: { section: 'matching', control: 'lines' },
 					origin,

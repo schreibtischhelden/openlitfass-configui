@@ -29,7 +29,7 @@ function valueText(held) {
 	if (isList(held)) return entryCount(value);
 	if (field.control === 'select') return choiceLabel(field, value);
 	if (['choices', 'lines'].includes(field.control) && Array.isArray(value)) return value.join(', ');
-	if (['text', 'textarea', 'number'].includes(field.control)) return String(value);
+	if (['text', 'textarea', 'number', 'hours'].includes(field.control)) return String(value);
 	return '';
 }
 
