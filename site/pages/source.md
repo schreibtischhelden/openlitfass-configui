@@ -2,162 +2,18 @@
 
 File `sources/<name>.json`
 
-One source is one file in the instance's `sources/` directory: an
-iCalendar export, an RSS feed, a JSON API, an HTML page or a WordPress
-calendar. Choose the type first; the page shows only the fields that type
-uses. Details: [Sources](https://docs.openlitfass.org/?page=sources) and
-[Source types](https://docs.openlitfass.org/?page=source-types).
-
-Prefer the types in this order: `ical` needs no mapping and breaks least,
-`rss` and `json` need a field mapping, `html` reads the page layout and
-breaks when it changes.
+Prefer `ical`, which needs no field mapping, then `rss` or `json`.
+Use `html` last: it breaks when the page layout changes.
 
 <div data-cfg-import></div>
 
 <div data-cfg-form></div>
 
-<div data-cfg-text="preset" markdown="1">
-
-For platforms that many sites use, the core ships a preset: choose it and
-fill in a few values instead of type, selectors and field mapping. Details:
-[Presets](https://docs.openlitfass.org/?page=source-types#presets).
-
-</div>
-
-<div data-cfg-text="openlitfass" markdown="1">
-
-The URL is the other instance's site, for example
-`https://nachbarkiez.example.org`. The source takes over the events of that
-instance's own sources, not those it took over from a third instance, and
-no field mapping is needed. Each instance has its own `categories.json`:
-where the other instance names a category differently, translate it in the
-*Category map* below. Give it a negative priority, so that your own sources win when both report
-an event, and keep only the events near you with an area under *Filters*
-(or an include rule on the location, for example the postcodes
-`\b1234[56]\b`). Details:
-[openLitfass instances](https://docs.openlitfass.org/?page=source-types#openlitfass-instances).
-
-</div>
-
-<div data-cfg-text="permission" markdown="1">
-
-openLitfass sends its own User-Agent and respects the site's `robots.txt`,
-TDM reservations and noindex signals before it uses a source. Tick an
-*Ignore* box only if the publisher has allowed you to use the source, and
-write down in *Permission* who allowed what and when, or the licence.
-Details:
-[User-Agent and robots.txt](https://docs.openlitfass.org/?page=sources#user-agent-and-robotstxt),
-[other opt-out signals](https://docs.openlitfass.org/?page=sources#other-opt-out-signals),
-[recording permission](https://docs.openlitfass.org/?page=sources#recording-permission).
-
-If the publisher grants access with a login or token, enter in *Credentials
-variable* only the **name** of an environment variable, such as
-`OL_AUTH_VERANSTALTER`. Never enter the password or token here: source files
-are public. The value goes into that variable on the machine that runs the
-fetch, for example as a GitHub secret, as `basic:<user>:<password>` or
-`bearer:<token>`. Credentials are sent over https only and only to the host
-of the URL. Details:
-[sources with credentials](https://docs.openlitfass.org/?page=sources#sources-with-credentials),
-[credentials in GitHub Actions](https://docs.openlitfass.org/?page=setup#credentials-for-sources).
-
-</div>
-
-<div data-cfg-text="hours" markdown="1">
-
-For a source with one venue that lists exhibitions, festivals or other
-events over several days: the core makes one event per opening day, with
-that day's hours. The hours of the event (field mapping `hours`) go first,
-then those of its place in places.json, then these. Without any, every day
-is an all-day event. Details:
-[Sources](https://docs.openlitfass.org/?page=sources).
-
-</div>
-
-<div data-cfg-text="requests" markdown="1">
-
-For pages that need more than one request, for example a widget that lists
-the event ids on one page and loads the entries from another address. Most
-sources need none of this; leave it empty. It works with every type.
-Details: [Steps](https://docs.openlitfass.org/?page=source-types#steps).
-
-</div>
-
-<div data-cfg-text="mapping" markdown="1">
-
-How one item of the source becomes an event: one rule per target field.
-An event needs at least a title and a date. Details:
-[Field mapping](https://docs.openlitfass.org/?page=field-mapping).
-
-</div>
-
-<div data-cfg-text="filters" markdown="1">
-
-Filters apply after fetching and mapping. Past events are always dropped.
-
-An area keeps only events within a radius around a point, after the
-include and exclude rules below. An event counts with its own coordinates
-(iCalendar `GEO`, another openLitfass instance), else with those of its
-place in places.json; events without coordinates are dropped. Details:
-[Area](https://docs.openlitfass.org/?page=sources#area).
-
-</div>
-
-<div data-cfg-text="categoryFilter" markdown="1">
-
-Decide by the source's own category names, before the category map
-translates them: which events to take and which of their categories to
-keep. One name per line.
-Details: [Category filter](https://docs.openlitfass.org/?page=categories#filtering-by-category).
-
-</div>
-
-<div data-cfg-text="categoryMap" markdown="1">
-
-Translate the source's categories into the instance's categories.
-
-</div>
-
-<div data-cfg-text="categoryRules" markdown="1">
-
-Set the category by pattern, for sources that file very different events
-under one category (workshops, markets and tours all under “Extra”). The
-rules are checked in order and the first match wins; without a match the
-category stays as it is. A rule on *category* sees the value after the
-category map.
-
-</div>
-
-<div data-cfg-text="rules" markdown="1">
-
-*Include* keeps only events where at least one include rule matches;
-*exclude* drops events where any exclude rule matches. The field
-*location* covers the venue name and the address.
-
-</div>
-
 ## Test with a sample
 
-This page can't fetch the source's URL (the browser blocks requests to
-other sites), so paste what the URL returns: the page source of an HTML
-page, the JSON response, the RSS feed or the `.ics` file. The source as
-configured above runs against it and the page shows what the core would
-make of it: the values read from each item, the events and which of them
-the filters keep. Nothing is fetched or sent.
-
-A source that an instance would not load has nothing to preview: a field
-the core does not know, an unknown type or preset, a missing preset
-parameter, an area or a credentials variable it does not accept. The page
-then shows the reason in place of the events.
-
-The test mode does in the browser what the core does in Go, including Go's
-regex syntax and time formats, and is checked against the core. It shows
-only the first date of a repeating iCalendar event (RRULE) and only the
-first day of an HTML, JSON or RSS event over several days, neither checks
-nor applies opening hours, makes none of the requests of `steps` and
-`forEach`, doesn't apply the area and doesn't cover WCS and openLitfass
-sources. It never uses credentials: for a source
-with a credentials variable, paste a sample you fetched yourself with the
-publisher's login.
+Paste what the URL returns to see what the core would make of it; nothing is
+fetched or sent. What the test leaves out:
+[Test a source with a sample](https://docs.openlitfass.org/?page=config-ui#test-a-source-with-a-sample).
 
 <div data-cfg-sourcetest></div>
 

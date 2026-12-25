@@ -256,16 +256,8 @@ schema cannot say. `kinds/categories/page.js` is the example to copy.
 5. Delete `kinds/<kind>/fields.js` and its line in `kinds/forms.js`. The test in
    `tests/fields/` skips a migrated kind.
 
-A text of the page that belongs to a section stays in the Markdown page. It is
-moved below the heading of that section:
-
-```html
-<div data-cfg-text="fallback" markdown="1">
-
-A text with a [link](?page=places).
-
-</div>
-```
+A text that belongs to a section is its `.intro`, not a text of the Markdown
+page.
 
 ### Options of `schemaPage`
 
