@@ -21,7 +21,7 @@ import { openAround } from './sections.js';
  * @property {(row: any) => void} write
  * @property {() => void} clear
  * @property {(row: any) => string} nameOf
- * @property {(row: any) => { pictures: Node[], value: string }} summaryOf
+ * @property {(row: any) => { pictures: Node[], value: string, additions: string[] }} summaryOf
  * @property {string} empty
  * @property {string} addText
  * @property {() => string} check
@@ -277,7 +277,7 @@ class Rows {
 	}
 
 	row(item, index) {
-		const { pictures, value } = this.options.summaryOf(item);
+		const { pictures, value, additions } = this.options.summaryOf(item);
 		const id = `${this.options.id}-edit-${index}`;
 		const opener = /** @type {HTMLButtonElement} */ (
 			el('button', { type: 'button', class: 'cfg-row', id, 'aria-expanded': 'false' }, [
@@ -285,6 +285,7 @@ class Rows {
 				el('span', { class: 'cfg-row-name', text: quotedName(this.options, item, index) }),
 				' ',
 				el('span', { class: 'cfg-row-value', text: value }),
+				...additions.flatMap((text) => [' ', el('span', { class: 'cfg-row-always', text })]),
 			])
 		);
 		opener.addEventListener('click', () => this.toggle(index));

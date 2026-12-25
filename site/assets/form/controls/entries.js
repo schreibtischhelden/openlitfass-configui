@@ -60,20 +60,24 @@ const columnsOf = (fields) =>
 		.map(({ field, pick }) => ({ label: labelOf(field), render: (row) => cell(field, pick(row)) }));
 
 /* what a row says besides the name: the pictures of the columns without
-   words, and the first other column that has a value */
+   words, the first other column that has a value, and what the columns
+   marked `always` say */
 function rowSummary(columns, row, name) {
 	const pictures = [];
+	const additions = [];
 	let value = '';
 	for (const column of columns) {
 		const shown = column.render(row);
 		const text = String(typeof shown === 'string' ? shown : (shown?.textContent ?? '')).trim();
-		if (!text) {
+		if (column.always) {
+			if (text) additions.push(text);
+		} else if (!text) {
 			if (shown instanceof Node) pictures.push(shown);
 		} else if (!value && text !== name && text !== '–') {
 			value = `${column.label}: ${text}`;
 		}
 	}
-	return { pictures, value: value.length > MAX_LENGTH ? `${value.slice(0, MAX_LENGTH - 1)}…` : value };
+	return { pictures, value: value.length > MAX_LENGTH ? `${value.slice(0, MAX_LENGTH - 1)}…` : value, additions };
 }
 
 /* Enter in an input saves the entry, as in a form; an entry in an entry

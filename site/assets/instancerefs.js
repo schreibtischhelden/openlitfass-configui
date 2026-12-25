@@ -2,9 +2,9 @@
    has, from the loaded instance or from the drafts of their pages, and the
    files that refer to them. */
 import { draftOf } from './drafts.js';
-import { el } from './elements.js';
 import { datalist } from './formfields.js';
 import { categoryNamesOf, filesUsing, missingRefs, placeKeysOf } from './missingrefs.js';
+import { t } from './texts/t.js';
 import * as WS from './workspace.js';
 
 function knownCategories() {
@@ -53,12 +53,30 @@ function refProblems(catRefs, placeRefs) {
 	return missingRefs(catRefs, placeRefs, knownCategories(), knownPlaces());
 }
 
-/* table cell: the files of the loaded instance that use the value, or one
-   of the values */
-function usedIn(refs, value) {
-	const files = filesUsing(refs, value);
-	if (!files.length) return el('span', { class: 'cfg-muted', text: '–' });
-	return el('span', { title: files.join('\n'), text: files.length + (files.length === 1 ? ' file' : ' files') });
+/**
+ * The column of a list that says in each row how many files of the loaded
+ * instance use the entry.
+ *
+ * @param {() => { path: string, value: string }[]} refsOf
+ * @param {(row: any) => string | string[]} keyOf The name of the entry, or all it is known by.
+ */
+function usageColumn(refsOf, keyOf) {
+	// read once per table, not once per row
+	let refs = null;
+	return {
+		label: 'Used in',
+		always: true,
+		render(row) {
+			if (!refs) {
+				refs = refsOf();
+				setTimeout(() => {
+					refs = null;
+				});
+			}
+			const count = filesUsing(refs, keyOf(row)).length;
+			return count ? t('form.list.usedIn', { count }) : t('form.list.unused');
+		},
+	};
 }
 
 /* after renaming a category or place id: offers to rename it in the
@@ -113,5 +131,5 @@ export {
 	refProblems,
 	removeNote,
 	renameElsewhere,
-	usedIn,
+	usageColumn,
 };

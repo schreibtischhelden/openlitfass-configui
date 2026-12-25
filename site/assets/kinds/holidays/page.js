@@ -2,7 +2,7 @@
    schema cannot know about day lists. */
 import { el } from '../../elements.js';
 import { schemaPage } from '../../form/page.js';
-import { removeNote, renameElsewhere, usedIn } from '../../instancerefs.js';
+import { removeNote, renameElsewhere, usageColumn } from '../../instancerefs.js';
 import * as WS from '../../workspace.js';
 import { daysInYear, daysText, listsOf, listsWith, renameInLists } from './days.js';
 import { holidaysRules } from './rules.js';
@@ -27,8 +27,10 @@ const COLUMNS = [
 	{ label: `In ${YEAR}`, render: ({ value }) => daysPreview([value].flat()) },
 	{ label: 'Days', render: ({ value }) => [value].flat().join(', ') },
 ];
-/** @type {(typeof COLUMNS)[number]} */
-const USED_IN = { label: 'Used in', render: ({ key }) => usedIn(WS.dayListRefs(), key) };
+const USED_IN = usageColumn(
+	() => WS.dayListRefs(),
+	({ key }) => key,
+);
 
 /* the new name goes to the other lists of this file and to the files of the
    loaded instance */
