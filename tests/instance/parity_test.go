@@ -1,7 +1,7 @@
 package settings_test
 
 // Parity harness for the config UI's instance.json form (site/pages/instance.md
-// and site/assets/configui.js in openlitfass-configui). scripts/test.sh copies
+// and site/assets/kinds/instance/ in openlitfass-configui). scripts/test.sh copies
 // this file into backend/internal/settings/ of an openlitfass checkout and
 // runs it there: for every limit in $CONFIGUI_LIMITS it checks that the core
 // accepts the field name, accepts the bounds, rejects values just outside
