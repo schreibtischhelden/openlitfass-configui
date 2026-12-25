@@ -269,6 +269,16 @@ test('form control list: the page gives columns and hears of new names', async (
 	);
 });
 
+test('form control list: the page can change rows and write the table again', () =>
+	withField(ROWS_NODE, ROWS, (form) => {
+		form.load({ x: [{ id: 'a' }] });
+		const list = form.at('x');
+		list.get()[0].value.note = 'new';
+		list.render();
+		ok(list.element.textContent.includes('new'));
+		eq(fileOf(form).x, [{ id: 'a', note: 'new' }]);
+	}));
+
 const NESTED = { control: 'list', item: { fields: { id: { control: 'text' }, rows: ROWS } } };
 
 test('form control list: a list in an entry has to be finished first', () =>
