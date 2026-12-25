@@ -64,7 +64,7 @@ export const instance = {
 	'instance.language.error.pattern': 'Enter “Language” as a language tag such as en, de or de-AT.',
 	'instance.languages.label': 'Further languages',
 	'instance.languages.hint':
-		'Adds the interface in these languages under /de/ or /en/; events and your texts are not translated.',
+		'Adds the interface in these languages under /de/ or /en/; events only where their source has them in that language, your texts not at all.',
 	'instance.themeColor.label': 'Theme colour',
 	'instance.themeColor.hint': 'Browser theme colour, PWA colours and favicon background.',
 	'instance.themeColor.example': '#2F3E4E',

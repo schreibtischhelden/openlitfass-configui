@@ -78,5 +78,12 @@ export const EXCEPTIONS = {
 /** @type {Record<string, Record<string, string | null>>} */
 export const PENDING = {
 	instance: { language: 'de', languages: null, schemaVersion: null },
-	source: { hours: null, 'mapping.dateRange': null, 'mapping.endDate': null, 'mapping.hours': null },
+	source: {
+		hours: null,
+		'mapping.dateRange': null,
+		'mapping.endDate': null,
+		'mapping.hours': null,
+		translations: null,
+	},
+	places: { 'places.*.translations': null },
 };

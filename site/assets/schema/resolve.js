@@ -114,7 +114,7 @@
  * @property {string[]} ignored
  */
 
-/** @typedef {{ path: string, text: string, shared?: string }} Place Where an entry is. */
+/** @typedef {{ path: string, text: string, shared?: string[] }} Place Where an entry is; shared: the common keys, the nearest place first. */
 
 const has = (obj, key) => Object.hasOwn(obj, key);
 const join = (path, name) => (path ? `${path}.${name}` : name);
@@ -125,13 +125,13 @@ const keysOf = (node) => node?.o || node?.c;
 
 const holdsKeys = (node) => !!node && (!!keysOf(node) || holdsKeys(node.l) || holdsKeys(node.m));
 
-const textKeysOf = (place) => (place.shared ? [place.text, place.shared] : [place.text]);
+const textKeysOf = (place) => [place.text, ...(place.shared || [])];
 
 /** @returns {Place} */
 const below = (place, name) => ({
 	path: join(place.path, name),
 	text: `${place.text}.${name}`,
-	shared: place.shared && `${place.shared}.${name}`,
+	shared: place.shared?.map((text) => `${text}.${name}`),
 });
 
 /**
@@ -199,7 +199,7 @@ function misplaced(entry, node, place) {
 function describe(entry, node, place, ignored) {
 	if (!entry) return { path: place.path, type: node, textKeys: [place.text], when: [] };
 	const { text, when, fields, item, key, value, keyOrder = [], ...own } = entry;
-	const here = { ...place, shared: text ?? place.shared };
+	const here = { ...place, shared: [...(place.shared || []), ...(text ? [text] : [])] };
 	/** @type {Field} */
 	const field = {
 		...own,
