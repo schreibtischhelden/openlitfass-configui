@@ -27,6 +27,21 @@ const origin = {
 	},
 };
 
+/** @type {Entry} the texts of a place in further languages */
+const translations = {
+	section: 'translations',
+	control: 'map',
+	key: { control: 'select', choices: ['de', 'en'] },
+	value: {
+		control: 'object',
+		fields: {
+			description: { control: 'textarea' },
+			openingHours: { control: 'text' },
+			season: { control: 'text' },
+		},
+	},
+};
+
 /** @type {import('../resolve.js').Additions} */
 export const places = {
 	file: 'places.json',
@@ -52,7 +67,13 @@ export const places = {
 			control: 'list',
 			item: {
 				keyOrder: ['id'],
-				sections: [{ id: 'basics', open: true }, { id: 'hours' }, { id: 'matching' }, { id: 'origin' }],
+				sections: [
+					{ id: 'basics', open: true },
+					{ id: 'hours' },
+					{ id: 'translations' },
+					{ id: 'matching' },
+					{ id: 'origin' },
+				],
 				fields: {
 					name: { section: 'basics', control: 'text', required: true },
 					id: {
@@ -72,6 +93,7 @@ export const places = {
 					openingHours: { section: 'hours', control: 'text' },
 					season: { section: 'hours', control: 'text' },
 					hours: { section: 'hours', control: 'hours' },
+					translations,
 					match: { section: 'matching', control: 'lines' },
 					refs: { section: 'matching', control: 'lines' },
 					origin,

@@ -153,7 +153,7 @@ differences:
 |---|---|
 | `path` | the JSON path, `*` for each element of a list or map: `categories.*.name` |
 | `type` | the node of the generated part |
-| `textKeys` | the text keys, the own one first, then the shared one; replaces `text` |
+| `textKeys` | the text keys, the own one first, then the shared ones; replaces `text` |
 | `when` | always a list |
 | `keyOrder` | complete: every key of the object |
 
@@ -178,7 +178,9 @@ an `item` have the path of the element before them:
 
 Entries that share texts name a common key: with `text: 'source.rule'`, the
 hint of `mapping.title.path` is `source.mapping.title.path.hint` or, if there is
-no such text, `source.rule.path.hint`.
+no such text, `source.rule.path.hint`. Where an entry with `text` is below another
+one, the common key of the outer one comes first: the fields below
+`translations.*` have the texts of the source itself.
 
 ```js
 const key = textKey(field.textKeys, 'hint'); // '' if there is none
