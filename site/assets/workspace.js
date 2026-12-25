@@ -264,6 +264,28 @@ function migrate() {
 	return paths().filter((path) => files[path] !== before[path]);
 }
 
+/* the user keeps the older format: the start page then only offers the
+   update. The choice goes with the loaded files; loading more drops it. */
+function keepFormat() {
+	if (!state) return;
+	state.kept = true;
+	persist();
+}
+
+const formatKept = () => !!state?.kept;
+
+/* the format the instance says it has, '' without instance.json or with a
+   value that is no text */
+function schemaVersion() {
+	const config = get('instance.json');
+	if (!config) return '';
+	const { version } = MIGRATIONS.status(config);
+	return typeof version === 'string' ? version : '';
+}
+
+/* a copy of the loaded files, for the start page to word their problems */
+const files = () => Object.assign({}, current());
+
 /* problems across files, for the start page; opts.presets: the presets of
    the core by name, if known */
 function check(opts) {
@@ -305,6 +327,8 @@ export {
 	dayListRefs,
 	dayLists,
 	FOLDERS,
+	files,
+	formatKept,
 	get,
 	has,
 	htmlPath,
@@ -312,6 +336,7 @@ export {
 	instanceName,
 	isHtmlPage,
 	isPage,
+	keepFormat,
 	list,
 	loadedAt,
 	migrate,
@@ -333,6 +358,7 @@ export {
 	restore,
 	save,
 	saveText,
+	schemaVersion,
 	THEME,
 	text,
 	zip,
