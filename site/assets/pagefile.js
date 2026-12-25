@@ -50,9 +50,9 @@ function fieldSentence(kind, text) {
 }
 
 /* fields the form has no input for are kept; the core refuses those it
-   does not know */
-function unknownFieldProblems(kind, obj) {
-	return CORE.fields(kind, obj).map((text) => fieldSentence(kind, text));
+   does not know. schema: as for CORE.fields */
+function unknownFieldProblems(kind, obj, schema) {
+	return CORE.fields(kind, obj, schema).map((text) => fieldSentence(kind, text));
 }
 
 /**
