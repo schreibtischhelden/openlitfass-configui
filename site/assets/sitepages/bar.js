@@ -4,7 +4,19 @@ import { downloadZip } from '../downloads.js';
 import { button, el } from '../elements.js';
 import * as WS from '../workspace.js';
 import { pageCheckText, pagesCheck, savePage } from './check.js';
-import { bind, cancelSave, dropDraft, flush, open, openDraft, report, target, update, writeDraft } from './pagedoc.js';
+import {
+	bind,
+	cancelSave,
+	dropDraft,
+	flush,
+	open,
+	openDraft,
+	report,
+	show,
+	target,
+	update,
+	writeDraft,
+} from './pagedoc.js';
 import { replaceQuestion } from './pagenames.js';
 
 function addToInstance(pg) {
@@ -94,10 +106,25 @@ function withoutInstance(pg) {
 	);
 }
 
+function startOver(pg) {
+	const wasBound = pg.bound;
+	if (!window.confirm(`Clear the page?${wasBound ? ` ${wasBound} in the loaded instance stays as it is.` : ''}`))
+		return;
+	flush(pg);
+	dropDraft();
+	bind(pg, null);
+	show(pg, '', '');
+	pg.status.textContent = `The page was cleared.${wasBound ? ` ${wasBound} in the loaded instance is unchanged.` : ''}`;
+	renderBar(pg);
+}
+
+const startOverButton = (pg) => button('Start over', () => startOver(pg));
+
 function renderBar(pg) {
 	pg.bar.textContent = '';
 	if (!WS.active()) {
 		withoutInstance(pg);
+		pg.bar.append(' ', startOverButton(pg));
 		return;
 	}
 	pg.bar.appendChild(pageSelect(pg));
@@ -115,6 +142,10 @@ function renderBar(pg) {
 		);
 	}
 	pg.bar.append(
+		' ',
+		button('Import a Markdown file…', () => pg.fileInput.click()),
+		' ',
+		startOverButton(pg),
 		' ',
 		button('Download all (ZIP)', () => {
 			flush(pg);

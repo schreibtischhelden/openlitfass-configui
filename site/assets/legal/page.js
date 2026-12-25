@@ -3,6 +3,8 @@ import { downloadBlob, downloadZip } from '../downloads.js';
 import { forgetDraft, keepDraft, readDraft } from '../drafts.js';
 import { button, el } from '../elements.js';
 import { decorate, getValue, setValue } from '../formfields.js';
+import { resultBar } from '../resultbar.js';
+import { fileState } from '../resulttext.js';
 import { savePage } from '../sitepages/check.js';
 import { instancePage, withoutHeadingIds } from '../sitepages/render.js';
 import * as WS from '../workspace.js';
@@ -89,9 +91,11 @@ function renderBar(lg) {
 	if (!bar) return;
 	bar.textContent = '';
 	bar.classList.add('cfg-import');
+	const startOverButton = button('Start over', () => startOver(lg));
 	if (!WS.active()) {
 		bar.append(
-			'Your input is kept in this browser. Download the two pages below, or ',
+			startOverButton,
+			' Your input is kept in this browser. Download the two pages, or ',
 			el('a', { href: '.', text: 'load your instance on the start page' }),
 			' to add them to it.',
 		);
@@ -103,6 +107,8 @@ function renderBar(lg) {
 	bar.append(
 		`Instance “${WS.instanceName()}”${existingNote(existing)}`,
 		button('Add to the instance', () => addToInstance(lg)),
+		' ',
+		startOverButton,
 		' ',
 		button('Download all (ZIP)', () => downloadZip(lg.status)),
 		' ',
@@ -126,10 +132,18 @@ function downloadMarkdown(lg, stem) {
 	lg.status.textContent = `Downloaded ${stem}.md; keep it next to the HTML in site/ to edit the page on the Pages page.`;
 }
 
-function showProblems(lg, problems) {
-	lg.warnings.textContent = '';
-	problems.forEach((p) => lg.warnings.appendChild(el('li', { text: p })));
-	lg.warnings.hidden = !problems.length;
+/* the state of the two pages in the bar */
+function showState(lg) {
+	const v = values(lg.main);
+	const untouched = !lg.touched && !v.name && !v.address && !v.email;
+	lg.result.update({
+		problems: legalProblems(v),
+		file: Object.keys(LEGAL_URLS)
+			.map((stem) => `site/${stem}.html`)
+			.join(', '),
+		state: fileState({ instance: !!WS.active(), saved: false }),
+		untouched: untouched,
+	});
 }
 
 function showPreviews(lg) {
@@ -155,7 +169,7 @@ function keepFields(lg) {
 function refresh(lg) {
 	clearTimeout(lg.timer);
 	lg.timer = setTimeout(() => {
-		showProblems(lg, legalProblems(values(lg.main)));
+		showState(lg);
 		showPreviews(lg);
 		keepFields(lg);
 	}, REFRESH_DELAY);
@@ -165,41 +179,58 @@ function startOver(lg) {
 	if (!window.confirm('Clear all fields of this page?')) return;
 	forgetDraft(LEGAL_PAGE);
 	lg.main.querySelectorAll('form').forEach((form) => form.reset());
+	lg.touched = false;
+	lg.status.textContent = 'All fields cleared.';
 	refresh(lg);
 }
 
-/* per page: its preview and its downloads */
-function addOutputs(lg, box) {
-	Object.keys(LEGAL_URLS).forEach((stem) => {
+/* per page: its preview and its downloads, for the panel of the bar */
+function outputsOf(lg) {
+	return Object.keys(LEGAL_URLS).map((stem) => {
 		const preview = el('div', { class: 'cfg-legal-preview' });
 		lg.outputs[stem] = preview;
-		box.append(
+		return el('div', {}, [
 			el('h3', {}, [el('code', { text: `site/${stem}.html` })]),
 			preview,
 			el('p', { class: 'cfg-actions' }, [
-				button(`Download ${stem}.html`, () => downloadHtml(lg, stem), 'cfg-button cfg-primary'),
+				button(`Download ${stem}.html`, () => downloadHtml(lg, stem)),
 				button(`Download ${stem}.md`, () => downloadMarkdown(lg, stem)),
 			]),
-		);
+		]);
 	});
-	box.insertBefore(lg.warnings, box.firstChild);
-	box.appendChild(el('p', { class: 'cfg-actions' }, [button('Start over', () => startOver(lg)), lg.status]));
+}
+
+/* puts the result bar in the place of [data-cfg-legal]; its Download gives
+   both pages */
+function attachBar(lg, box) {
+	lg.result = resultBar(box, {
+		download: () => Object.keys(LEGAL_URLS).forEach((stem) => downloadHtml(lg, stem)),
+		preview: outputsOf(lg),
+		previewLabel: 'Show pages',
+	});
+	lg.status = lg.result.message;
 }
 
 function setUpLegal(main, box) {
 	const lg = {
 		main: main,
 		bar: main.querySelector('[data-cfg-legal-bar]'),
-		warnings: el('ul', { class: 'cfg-warnings', hidden: '' }),
-		status: el('span', { class: 'cfg-status', role: 'status' }),
+		/* the bar and its message line, set by attachBar */
+		result: null,
+		status: null,
 		outputs: {},
 		timer: null,
+		touched: false,
 	};
 	decorate(main, LEGAL_FIELDS);
 	main.addEventListener('mdp:form-submit', (event) => event.preventDefault());
-	addOutputs(lg, box);
-	main.addEventListener('input', () => refresh(lg));
-	main.addEventListener('change', () => refresh(lg));
+	attachBar(lg, box);
+	const edited = () => {
+		lg.touched = true;
+		refresh(lg);
+	};
+	main.addEventListener('input', edited);
+	main.addEventListener('change', edited);
 	const draft = readDraft(LEGAL_PAGE);
 	if (draft) Object.keys(draft).forEach((name) => setValue(main, name, draft[name]));
 	refresh(lg);

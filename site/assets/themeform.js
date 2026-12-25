@@ -6,6 +6,8 @@
 import { parse, toHex } from './colour.js';
 import { downloadBlob, downloadZip } from './downloads.js';
 import { button, el } from './elements.js';
+import { resultBar } from './resultbar.js';
+import { fileState } from './resulttext.js';
 import * as T from './theme.js';
 import { preview, span } from './themepreview.js';
 import { labelOf, MODES, ROLES } from './themetokens.js';
@@ -137,7 +139,12 @@ function importInput(form) {
 	return input;
 }
 
-const importButton = (form) => button('Import a theme.css…', () => form.fileInput.click());
+/* the two actions that replace the colours of the page */
+const fileButtons = (form) => [
+	button('Import a theme.css…', () => form.fileInput.click()),
+	' ',
+	button('Start over', () => startOver(form)),
+];
 
 function download(form) {
 	downloadBlob(new Blob([themeCss(form)], { type: 'text/css;charset=utf-8' }), 'theme.css');
@@ -166,20 +173,35 @@ function startOver(form) {
 	form.changed();
 }
 
-function outputPanel(out, form) {
-	out.classList.add('cfg-output');
-	out.append(
-		el('p', { class: 'cfg-file' }, ['File: ', el('code', { text: T.FILE })]),
-		el('pre', {}, [form.code]),
-		el('div', { class: 'cfg-actions' }, [
-			button('Download', () => download(form), 'cfg-button cfg-primary'),
-			button('Copy', () => copy(form)),
-			importButton(form),
-			button('Start over', () => startOver(form)),
-			form.status,
-			form.fileInput,
-		]),
+/* puts the result bar in the place of [data-cfg-theme-output] */
+function attachBar(mount, form) {
+	form.result = resultBar(mount, {
+		download: () => download(form),
+		preview: [el('pre', { tabindex: '0', 'aria-label': 'CSS' }, [form.code])],
+		previewLabel: 'Show CSS',
+		actions: [['Copy', () => copy(form)]],
+	});
+	form.status = form.result.message;
+	form.result.element.after(form.fileInput);
+}
+
+/* the fields that take no colour and the colour pairs with too little
+   contrast, each with the field to correct */
+function problemsOf(form, pairs) {
+	const fieldOf = (token, mode) => form.rows.find((f) => f.token === token && f.mode === mode)?.text;
+	const invalid = form.rows
+		.filter((f) => f.invalid)
+		.map((f) => ({ text: `${labelOf(f.token)}, ${MODE_NAME[f.mode]}: this is not a colour.`, field: f.text }));
+	const failing = pairs.flatMap((pair) =>
+		MODES.filter((mode) => !pair[mode].ok).map((mode) => {
+			const ratio = pair[mode].ratio === null ? 'unknown contrast' : T.ratioText(pair[mode].ratio);
+			return {
+				text: `${labelOf(pair.fg)} on ${labelOf(pair.on)}, ${MODE_NAME[mode]}: ${ratio}, needs ${pair.min}:1.`,
+				field: fieldOf(pair.fg, mode),
+			};
+		}),
 	);
+	return invalid.concat(failing);
 }
 
 /* ---------- saving ---------- */
@@ -218,8 +240,8 @@ function renderBar(bar, form) {
 	bar.classList.add('cfg-import');
 	if (!WS.active()) {
 		bar.append(
-			importButton(form),
-			' or start with the core’s default colours. Your input is kept in this browser. To edit the theme of your instance, ',
+			...fileButtons(form),
+			' The page starts with the core’s default colours.Your input is kept in this browser. To edit the theme of your instance, ',
 			el('a', { href: '.', text: 'load it on the start page' }),
 			'.',
 		);
@@ -240,6 +262,8 @@ function renderBar(bar, form) {
 		);
 	}
 	bar.append(
+		' ',
+		...fileButtons(form),
 		' ',
 		button('Download all (ZIP)', () => {
 			save(form);
@@ -322,6 +346,11 @@ function render(form) {
 	form.table.textContent = '';
 	form.table.appendChild(contrastTable(report.pairs));
 	form.code.textContent = themeCss(form) || '/* nothing set: the core’s default colours apply */\n';
+	form.result.update({
+		problems: problemsOf(form, report.pairs),
+		file: T.FILE,
+		state: fileState({ instance: !!WS.active(), saved: form.bound }),
+	});
 }
 
 /* ---------- the page ---------- */
@@ -337,10 +366,12 @@ function newForm(table) {
 		saveTimer: null,
 		rows: [],
 		previews: { light: preview(MODE_NAME.light), dark: preview(MODE_NAME.dark) },
-		summary: el('p', { class: 'cfg-theme-summary', role: 'status' }),
+		summary: el('p', { class: 'cfg-theme-summary' }),
 		table: table,
 		code: el('code'),
-		status: el('span', { class: 'cfg-status', role: 'status' }),
+		/* the bar and its message line, set by attachBar */
+		result: null,
+		status: null,
 		fileInput: null,
 		changed: null,
 	};
@@ -378,7 +409,7 @@ function setUp(box) {
 	const form = newForm(main.querySelector('[data-cfg-theme-contrast]'));
 	const fields = roleFields(form);
 	box.append(previewColumn(form), fields);
-	outputPanel(main.querySelector('[data-cfg-theme-output]'), form);
+	attachBar(main.querySelector('[data-cfg-theme-output]'), form);
 	window.addEventListener('pagehide', () => save(form));
 	load(form);
 	render(form);
