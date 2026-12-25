@@ -98,10 +98,16 @@ function visibility(element, show, ctx, scope) {
 		});
 	});
 	return {
-		/** @param {Shown[]} saved @param {Shown[]} drafted */
+		/**
+		 * @param {Shown[]} saved
+		 * @param {Shown[]} drafted
+		 * @returns {Shown[]} those that are shown
+		 */
 		show(saved, drafted) {
-			const items = scope.draft ? drafted : saved;
-			show(left || scope.revealed ? items : []);
+			const all = scope.draft ? drafted : saved;
+			const items = left || scope.revealed ? all : [];
+			show(items);
+			return items;
 		},
 		reset() {
 			left = false;

@@ -11,9 +11,10 @@ function dayLists(obj) {
 	return lists;
 }
 
-/* lists that include themselves, directly or through another list */
-function cycleProblems(lists) {
-	const problems = [];
+/* lists that include themselves, directly or through another list: per
+   cycle, the names it goes through, the first one again at the end */
+function listCycles(lists) {
+	const cycles = [];
 	const reported = {};
 	const walk = (name, path) => {
 		if (path.indexOf(name) >= 0) {
@@ -21,7 +22,7 @@ function cycleProblems(lists) {
 			const key = cycle.slice(0, -1).slice().sort().join('\n');
 			if (!reported[key]) {
 				reported[key] = true;
-				problems.push(`The list “${name}” includes itself (${cycle.join(' → ')}).`);
+				cycles.push(cycle);
 			}
 			return;
 		}
@@ -30,8 +31,10 @@ function cycleProblems(lists) {
 		});
 	};
 	Object.keys(lists).forEach((name) => walk(name, []));
-	return problems;
+	return cycles;
 }
+
+const cycleText = (cycle) => `The list “${cycle[0]}” includes itself (${cycle.join(' → ')}).`;
 
 /* what the core would reject in holidays.json: names that look like a
    day, values that are no list, unknown entries, lists that include
@@ -49,7 +52,7 @@ function dayListProblems(obj) {
 				problems.push(`“${name}”: “${entry}” is neither a day (YYYY-MM-DD, MM-DD, *-DD, easter±N) nor a list.`);
 		});
 	});
-	return problems.concat(cycleProblems(lists));
+	return problems.concat(listCycles(lists).map(cycleText));
 }
 
-export { dayListProblems, dayLists };
+export { cycleText, dayListProblems, dayLists, listCycles };

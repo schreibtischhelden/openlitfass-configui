@@ -147,10 +147,11 @@ const defaultOf = (field) => field.default ?? (field.type === 'b' ? false : unde
  * @returns {boolean}
  */
 export function applies(when, own, file) {
-	return when.every(({ key, in: allowed }) => {
+	return when.every(({ key, in: allowed, filled }) => {
 		const { fields, values } = has(own.fields, key) ? own : file;
 		if (!has(fields, key)) return false;
 		const value = values?.[key];
+		if (filled) return !isBlank(value);
 		return allowed.includes(isBlank(value) ? defaultOf(fields[key]) : value);
 	});
 }

@@ -1,9 +1,8 @@
-| `opened(row, form)`, `closed(form)` | an entry is opened in its row, or closed |# The schema of the instance files
+# The schema of the instance files
 
 The schema describes every key of the JSON files of an instance once: its
 type, its form control, its limits and its texts. The check of a loaded
-instance (`site/assets/corecheck.js`) reads the keys and types from it, except
-for `holidays`, which it does not check yet. The
+instance (`site/assets/corecheck.js`) reads the keys and types from it. The
 forms are built from it, one kind of file after the other: a kind whose page has
 moved over is marked `migrated: true`.
 
@@ -87,10 +86,11 @@ export const categories = {
 | `min`, `max`, `maxLength`, `pattern`, `step` | limits |
 | `format` | with `control: 'text'`: `date`, `time` or `url` for the matching input of the browser |
 | `raw` | spaces at the ends of a text are kept |
+| `commas` | with `control: 'lines'`: shown comma-separated; a comma ends an entry, as a new line does |
 | `default` | the default of the core; shown, not written to a new file |
 | `choices` | allowed values of `select` and `choices` |
 | `suggest` | suggestions: `categories`, `places`, `dayLists`, `timezones`, or `placeTypes`, which its page gives |
-| `when` | `{ key: 'type', in: ['json'] }`: shown only when that key, of the same object or of the file, has one of the values; in a list, all conditions must hold |
+| `when` | `{ key: 'type', in: ['json'] }`: shown only when that key, of the same object or of the file, has one of the values, or with `{ key: 'weekdays', filled: true }` any value; in a list, all conditions must hold |
 | `env` | the `OL_` variable that overrides the key |
 | `fields` | with `control: 'object'`: the entries below it |
 | `item` | with `control: 'list'`: `{ fields, sections, keyOrder }` for each element; `sections` and `keyOrder` are optional and work as for the file |
@@ -349,6 +349,8 @@ the file and returns the rest; it repeats none of these:
 map: `sets.berlin.zoom`. The message is shown at that field, in the row of its
 entry and in the list of problems, which leads to the field. With `blocks: true`
 an entry cannot be saved to its list; the checks of the schema always block.
+With `ofName: true` the message is about the name of an entry of a map and is
+shown at that input.
 
 A rule about several fields of one object names the field that needs the change
 and sets `group: true`:
@@ -381,7 +383,7 @@ have no placeholders.
 | `columns` | `[{ label, render(row), always }]`; without it, the first four short fields |
 | `renamed(from, to, form)` | the name of an entry was changed; returns a note for the user |
 | `removeNote(row, form)` | what the message after a removal adds |
-| `opened(row, form)`, `closed(form)` | an entry is opened in the form above the table, or closed |
+| `opened(row, form)`, `closed(form)` | an entry is opened in its row, or closed |
 
 An entry is named by its `unique` field, or by its first text.
 
@@ -411,8 +413,9 @@ function hoursWidget(fields, { changed, values, make }) {
 
 `fields` holds the descriptions of its keys. Call `changed()` after a change that
 fires no `input` event. `values()` returns the object the keys are in, and
-`make(field)` builds the control of another description. `show`, `find` and
-`refresh` are optional. `get` returns the value of `set` as it is until the user
+`make(field)` builds the control of another description. `show`, `find`, `refresh`
+and `broken` (the inputs that stand for no value, as `{ rest: '<key>', text }`) are optional.
+`get` returns the value of `set` as it is until the user
 changes it, so that a file is not rewritten by being shown. The builder shows
 the label, the hint and the messages. Every input of a widget needs its own label.
 

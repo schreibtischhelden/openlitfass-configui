@@ -139,6 +139,14 @@ test('form control choices: keeps the order of the file until it is changed', ()
 		eq(fileOf(form), { x: ['a', 'b', 'c', 'z'] });
 	}));
 
+test('form control lines: with commas, entries are shown and read comma-separated', () =>
+	withField({ l: 's' }, { control: 'lines', commas: true }, async (form, input) => {
+		form.load({ x: ['a', 'b'] });
+		eq(input.value, 'a, b');
+		type(input, 'c, d,, e\nf ');
+		eq(form.content().file, { x: ['c', 'd', 'e', 'f'] });
+	}));
+
 test('form control lines: what is no whole number is reported', () =>
 	withField({ l: 'i' }, { control: 'lines' }, async (form, input) => {
 		type(input, '1\ntwo');
@@ -392,6 +400,40 @@ test('form control custom: a widget for two keys', () => {
 			form.update();
 			eq(errorsOf(form.element), []);
 		},
+	);
+});
+
+test('form control custom: marks its inputs only once the message is shown', () => {
+	/** @type {string[][]} */
+	const marked = [];
+	const widget = (fields, tools) => ({
+		...pairWidget(fields, tools),
+		show: (items) => marked.push(items.map(({ rest }) => rest)),
+	});
+	return withForm(
+		schemaOf({ a: 's' }, { a: { control: 'custom', widget: 'one', required: true } }),
+		{ widgets: { one: widget } },
+		(form) => {
+			eq([marked.at(-1), errorsOf(form.element).length], [[], 0]);
+			form.load({}, { reveal: true });
+			eq([marked.at(-1), errorsOf(form.element).length], [['a'], 1]);
+		},
+	);
+});
+
+test('form control custom: an input of a widget can stand for no value', () => {
+	const widget = (fields, tools) => ({
+		...pairWidget(fields, tools),
+		broken: () => [{ rest: 'a', text: 'Not finished.', blocks: true }],
+	});
+	return withForm(
+		schemaOf({ a: 's' }, { a: { control: 'custom', widget: 'one', required: true } }),
+		{ widgets: { one: widget } },
+		(form) =>
+			eq(
+				form.problems().map(({ path, text }) => [path, text]),
+				[['a', 'Not finished.']],
+			),
 	);
 });
 

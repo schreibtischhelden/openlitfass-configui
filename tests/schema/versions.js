@@ -9,10 +9,9 @@ import { texts } from '../../site/assets/texts/t.js';
 import { eq, ok, test } from '../sourcetest/harness.js';
 import { completenessProblems } from './completeness.js';
 import * as F from './fixture.js';
+import { widgetsOf } from './widgets.js';
 
 const FROZEN = VERSIONS.filter((v) => v.id !== CURRENT);
-/* the names of the widgets the pages register; none yet */
-const WIDGETS = new Set();
 
 test('versions: “none”, then one per migration step', () => {
 	eq(
@@ -84,7 +83,7 @@ test('versions: every frozen version resolves completely for the migrated kinds'
 		for (const kind of Object.keys(ADDITIONS)) {
 			const schema = loaded.schema(kind);
 			if (!schema.migrated) continue;
-			eq(completenessProblems({ ...schema, ignored: [] }, texts, WIDGETS), []);
+			eq(completenessProblems({ ...schema, ignored: [] }, texts, widgetsOf(kind)), []);
 		}
 	}
 });

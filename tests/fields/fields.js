@@ -38,15 +38,6 @@ const WITHOUT_INPUT = {
 			[`mapping.${t}.format`]: 'the core parses only start, end and endDate with a format',
 		})),
 	),
-	inbox: {
-		id: 'ignored: the id comes from the file name',
-		lastSeen: 'ignored by the core',
-		source: 'set by the core',
-		sources: 'set by the core',
-		aliases: 'set by the core',
-		placeId: 'set by the core',
-		imported: 'set by the core',
-	},
 	instance: {
 		schemaVersion: 'written by the instance form (new files) and the migrations, never typed in',
 	},
