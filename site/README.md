@@ -1,4 +1,4 @@
-# openLitfass config
+# Overview
 
 Build the configuration files of an
 [openLitfass](https://openlitfass.org) instance in the browser, then put
@@ -54,13 +54,13 @@ theme `site/css/theme.css`, and `site/custom-script.js` (only to know whether th
 ## Single files
 
 <div class="cards">
-<a href="?page=instance"><strong>instance.json</strong>Name, texts, time zone, colour and links of the instance.</a>
-<a href="?page=categories"><strong>categories.json</strong>Categories, their icons and groups.</a>
-<a href="?page=places"><strong>places.json</strong>Place types and places for the tab “Orte”.</a>
-<a href="?page=holidays"><strong>holidays.json</strong>Named day lists, such as holidays, for recurring inbox events.</a>
-<a href="?page=inbox"><strong>Inbox event</strong>A single or recurring event added by hand.</a>
-<a href="?page=source"><strong>Source</strong>An iCalendar, RSS, JSON, HTML or WordPress source with its field mapping and filters, or a preset of the core.</a>
-<a href="?page=theme"><strong>Theme</strong>All colours of the site for light and dark mode, with a preview and a contrast check.</a>
+<a href="?page=instance"><strong>Name and settings</strong>Name, texts, time zone, colour and links of the instance.</a>
+<a href="?page=categories"><strong>Categories</strong>Categories, their icons and groups.</a>
+<a href="?page=places"><strong>Places</strong>Place types and places for the tab “Orte”.</a>
+<a href="?page=holidays"><strong>Holidays</strong>Named day lists, such as holidays, for recurring inbox events.</a>
+<a href="?page=source"><strong>Sources</strong>An iCalendar, RSS, JSON, HTML or WordPress source with its field mapping and filters, or a preset of the core.</a>
+<a href="?page=inbox"><strong>Single events</strong>A single or recurring event added by hand.</a>
+<a href="?page=theme"><strong>Colours and logo</strong>All colours of the site for light and dark mode, with a preview and a contrast check.</a>
 <a href="?page=pages"><strong>Pages</strong>Pages in Markdown, such as the imprint and the privacy policy, with a preview.</a>
 <a href="?page=legal"><strong>Imprint and privacy</strong>German templates for the imprint and the privacy policy, built from a few fields.</a>
 <a href="?page=compose"><strong>Docker Compose</strong>A compose.yaml or docker run command to serve the instance yourself.</a>
@@ -68,7 +68,7 @@ theme `site/css/theme.css`, and `site/custom-script.js` (only to know whether th
 
 ## How it works
 
-1. Pick a file in the sidebar.
+1. Pick an entry in the menu.
 2. Fill in the form, or import an existing file to change it. The JSON below
    the form follows every change.
 3. *Download* the file or *copy* it (or download the whole loaded instance
