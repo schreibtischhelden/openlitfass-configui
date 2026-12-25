@@ -107,6 +107,7 @@ function show(shell, obj) {
 	const untouched = !ctx.touched && !ctx.bound && text === shell.emptyText;
 	shell.result.update({
 		problems: problems,
+		notes: spec.notes ? spec.notes(ctx) : [],
 		file: filePath(shell, obj),
 		state: fileState({ instance: !!WS.active(), saved: !!ctx.bound && !taken }),
 		untouched: untouched,

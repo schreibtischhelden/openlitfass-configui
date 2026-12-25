@@ -1,0 +1,83 @@
+/* The page spec (assets/pageshell.js) of a kind of file whose form is built
+   from the schema. docs/schema.md, "The form of a page", shows how a page
+   uses it. */
+import { knownCategories, knownDayLists, knownPlaces } from '../instancerefs.js';
+import { fileText } from '../pagefile.js';
+import { CURRENT, load } from '../schema/versions.js';
+import { createForm } from './form.js';
+
+/** @typedef {import('./form.js').Options} FormOptions */
+
+const MOUNT = '[data-cfg-form]';
+
+/* what a field with `suggest` offers unless the page says otherwise */
+const SUGGESTIONS = {
+	categories: () => knownCategories()?.names || [],
+	places: () => knownPlaces()?.names || [],
+	dayLists: () => knownDayLists()?.names || [],
+	timezones: () => Intl.supportedValuesOf?.('timeZone') || [],
+};
+
+/* moves the texts of the page that belong to a section below its heading */
+function placeTexts(main, form) {
+	for (const text of main.querySelectorAll('[data-cfg-text]')) {
+		const section = form.section(text.dataset.cfgText);
+		if (section) section.body.before(text);
+	}
+}
+
+/**
+ * The page spec of a kind of file. Everything besides the options of the
+ * form goes into the spec as it is: `folder`, `file`, `drop`, `changed`,
+ * `imported`, `meta`, `restore`, `cleared` (assets/pagestate.js). `ctx.form`
+ * is the form.
+ *
+ * @param {Pick<FormOptions, 'rules' | 'widgets' | 'lists' | 'suggestions' | 'extras'> &
+ *   { kind: string, ready?: (ctx: any) => void, [hook: string]: any }} options
+ *   `ready` is called once, when the form is in the page and still empty.
+ */
+export function schemaPage(options) {
+	const { kind, rules, widgets = {}, lists, suggestions, extras, ready, ...hooks } = options;
+	/** @type {import('../schema/resolve.js').Schema} */
+	let schema;
+	let emptyText = '';
+	return {
+		...hooks,
+		get file() {
+			return hooks.file ?? schema.file;
+		},
+		/** the names of the widgets, for the completeness test */
+		widgets: Object.keys(widgets),
+		async prepare() {
+			schema = (await load(CURRENT)).schema(kind);
+		},
+		init(ctx) {
+			const mount = ctx.main.querySelector(MOUNT);
+			if (!mount) throw new Error(`the page of ${kind} has no element ${MOUNT}`);
+			ctx.form = createForm(schema, {
+				rules,
+				widgets,
+				lists,
+				extras,
+				suggestions: { ...SUGGESTIONS, ...suggestions },
+				changed() {
+					ctx.touched = true;
+					ctx.refresh();
+				},
+			});
+			mount.append(ctx.form.element);
+			placeTexts(ctx.main, ctx.form);
+			emptyText = fileText(ctx.form.content().file);
+			ready?.(ctx);
+		},
+		// every key of the file is in the content of the form, known or not
+		keys: (obj) => Object.keys(obj),
+		build: (ctx) => ctx.form.content().file,
+		load(ctx, obj) {
+			const isFile = !!ctx.bound || fileText(obj) !== emptyText;
+			ctx.form.load(obj, { reveal: isFile && Object.keys(obj).length > 0 });
+		},
+		validate: (_obj, ctx) => ctx.form.problems(),
+		notes: (ctx) => ctx.form.notes(),
+	};
+}

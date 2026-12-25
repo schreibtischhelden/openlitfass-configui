@@ -42,8 +42,8 @@ function isMap(field) {
 
 const isEmpty = (value) => Object.keys(value).length === 0;
 
-/* no value: also an object of which no key has one */
-const isBlank = (value) =>
+/** Whether a value counts as none; also an object of which no key has one. */
+export const isBlank = (value) =>
 	value === undefined ||
 	value === null ||
 	value === '' ||

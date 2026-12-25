@@ -1,23 +1,56 @@
 /* openLitfass config: the list editor. One form edits one entry of a list;
-   the entries are shown in a table below it. */
+   the entries are shown in a table below it. The form is one of the :::form
+   blocks, or any object that reads and writes an entry (`Entry`), such as
+   the entry of a form built from the schema (assets/form/). */
 import { topKeys } from './descriptors.js';
 import { button, el } from './elements.js';
 import { decorate, formOf, readObject, writeObject } from './formfields.js';
 import { clash, keepUnknownKeys, move, objectsOf } from './listitems.js';
 
+/**
+ * What edits one entry. `read` gives the entry of the form, made from the
+ * one it replaces ({} for a new one).
+ *
+ * @typedef {object} Entry
+ * @property {HTMLElement} element
+ * @property {HTMLButtonElement | null} submit
+ * @property {(previous: any) => any} read
+ * @property {(item: any) => void} write
+ * @property {() => void} clear
+ */
+
+/* the entry in a :::form block, by its field descriptors */
+function describedEntry(form, descs) {
+	decorate(form, descs);
+	return {
+		element: form,
+		submit: form.querySelector('button[type="submit"]'),
+		read: (previous) => keepUnknownKeys(readObject(form, descs), previous, topKeys(descs)),
+		write: (item) => {
+			form.reset();
+			writeObject(form, descs, item);
+			form.dispatchEvent(new CustomEvent('cfg:filled'));
+		},
+		clear: () => form.reset(),
+	};
+}
+
+const nameOf = (ed, item) => (ed.opts.nameOf ? ed.opts.nameOf(item) : item[ed.opts.key]);
+
 function labelOf(ed, item, i) {
-	return (ed.opts.label ? ed.opts.label(item) : item[ed.opts.key]) || `#${i + 1}`;
+	return (ed.opts.label ? ed.opts.label(item) : nameOf(ed, item)) || `#${i + 1}`;
 }
 
 function focusFirst(form) {
-	const first = form.querySelector('input, textarea, select');
+	const first = form.querySelector('input:not([hidden] *), textarea:not([hidden] *), select:not([hidden] *)');
 	if (first) first.focus();
 }
 
 function stopEditing(ed) {
+	const { entry } = ed;
 	ed.editing = -1;
-	ed.form.reset();
-	if (ed.submit) ed.submit.textContent = ed.addText;
+	entry.clear();
+	if (entry.submit) entry.submit.textContent = ed.addText;
 	ed.cancel.hidden = true;
 	ed.message.textContent = '';
 	if (ed.opts.onReset) ed.opts.onReset();
@@ -30,46 +63,52 @@ function changed(ed) {
 	ed.ctx.refresh();
 }
 
-function moveEntry(ed, from, to) {
+/* the focus stays on the button that moved the entry, so that it can be
+   pressed again */
+function moveEntry(ed, from, to, action) {
 	if (to < 0 || to >= ed.items.length) return;
 	ed.editing = move(ed.items, from, to, ed.editing);
 	changed(ed);
+	ed.rows[to][action].focus();
 }
 
-function editEntry(ed, i, label) {
+function editEntry(ed, i) {
+	const { entry, opts } = ed;
 	const item = ed.items[i];
 	ed.editing = i;
-	ed.form.reset();
-	writeObject(ed.form, ed.opts.descs, item);
-	ed.form.dispatchEvent(new CustomEvent('cfg:filled'));
-	if (ed.opts.onEdit) ed.opts.onEdit(item);
-	if (ed.submit) ed.submit.textContent = 'Save changes';
+	entry.write(item);
+	if (opts.onEdit) opts.onEdit(item);
+	if (entry.submit) entry.submit.textContent = 'Save changes';
 	ed.cancel.hidden = false;
-	ed.message.textContent = `Editing “${label}”.`;
-	ed.form.scrollIntoView({ block: 'start' });
-	focusFirst(ed.form);
+	ed.message.textContent = `Editing “${labelOf(ed, item, i)}”.`;
+	entry.element.scrollIntoView({ block: 'start' });
+	focusFirst(entry.element);
 }
 
-function removeEntry(ed, i, label) {
+function removeEntry(ed, i) {
+	const label = labelOf(ed, ed.items[i], i);
 	const note = ed.opts.removeNote ? ed.opts.removeNote(ed.items[i]) : '';
 	if (!window.confirm(`Remove “${label}”?${note ? `\n\n${note}` : ''}`)) return;
 	ed.items.splice(i, 1);
 	if (ed.editing === i) stopEditing(ed);
 	else if (ed.editing > i) ed.editing--;
 	changed(ed);
+	const next = ed.rows[Math.min(i, ed.rows.length - 1)];
+	if (next) next.edit.focus();
+	else focusFirst(ed.entry.element);
 }
 
 function rowActions(ed, i, label) {
-	const up = button('↑', () => moveEntry(ed, i, i - 1), 'cfg-link');
-	const down = button('↓', () => moveEntry(ed, i, i + 1), 'cfg-link');
+	const up = button('↑', () => moveEntry(ed, i, i - 1, 'up'), 'cfg-link');
+	const down = button('↓', () => moveEntry(ed, i, i + 1, 'down'), 'cfg-link');
+	const edit = button('Edit', () => editEntry(ed, i), 'cfg-link');
+	const remove = button('Remove', () => removeEntry(ed, i), 'cfg-link cfg-danger');
 	up.setAttribute('aria-label', `Move “${label}” up`);
 	down.setAttribute('aria-label', `Move “${label}” down`);
-	return el('td', { class: 'cfg-row-actions' }, [
-		button('Edit', () => editEntry(ed, i, label), 'cfg-link'),
-		up,
-		down,
-		button('Remove', () => removeEntry(ed, i, label), 'cfg-link cfg-danger'),
-	]);
+	edit.setAttribute('aria-label', `Edit “${label}”`);
+	remove.setAttribute('aria-label', `Remove “${label}”`);
+	if (ed.opts.id) edit.id = `${ed.opts.id}-edit-${i}`;
+	return { up, down, edit, cell: el('td', { class: 'cfg-row-actions' }, [edit, up, down, remove]) };
 }
 
 function row(ed, item, i) {
@@ -77,11 +116,24 @@ function row(ed, item, i) {
 		const content = c.render(item);
 		return el('td', {}, [typeof content === 'string' ? content : content || '']);
 	});
-	return el('tr', {}, cells.concat([rowActions(ed, i, labelOf(ed, item, i))]));
+	const actions = rowActions(ed, i, labelOf(ed, item, i));
+	return { ...actions, element: el('tr', {}, cells.concat([actions.cell])), problem: null };
+}
+
+/* shows what is wrong with an entry in its row */
+function markRow(row, texts) {
+	row.problem?.remove();
+	row.problem = null;
+	row.edit.removeAttribute('aria-describedby');
+	if (!texts?.length) return;
+	row.problem = el('p', { class: 'cfg-error', id: `${row.edit.id}-error`, text: texts.join(' ') });
+	(row.element.querySelector('td:not(:has(> svg:only-child))') || row.cell).appendChild(row.problem);
+	row.edit.setAttribute('aria-describedby', row.problem.id);
 }
 
 function render(ed) {
 	ed.container.textContent = '';
+	ed.rows = ed.items.map((item, i) => row(ed, item, i));
 	if (!ed.items.length) {
 		ed.container.appendChild(el('p', { class: 'cfg-empty', text: ed.opts.empty }));
 		return;
@@ -96,23 +148,33 @@ function render(ed) {
 	const body = el(
 		'tbody',
 		{},
-		ed.items.map((item, i) => row(ed, item, i)),
+		ed.rows.map((r) => r.element),
 	);
 	ed.container.appendChild(el('table', {}, [el('thead', {}, [head]), body]));
+	ed.rows.forEach((r, i) => {
+		markRow(r, ed.marks[i]);
+	});
+}
+
+function mark(ed, marks) {
+	if (JSON.stringify(marks) === JSON.stringify(ed.marks)) return;
+	ed.marks = marks;
+	ed.rows.forEach((r, i) => {
+		markRow(r, marks[i]);
+	});
 }
 
 /* why the entry of the form cannot be taken over, '' if it can */
 function entryProblem(ed, item) {
 	const key = ed.opts.key;
 	if (clash(ed.items, item, key, ed.editing) >= 0) return `There is already an entry “${item[key]}”.`;
-	return ed.opts.check ? ed.opts.check(item, ed.form) : '';
+	return ed.opts.check ? ed.opts.check(item, ed.entry.element) : '';
 }
 
-function submitEntry(ed, event) {
-	event.stopPropagation();
-	const opts = ed.opts;
+function submitEntry(ed) {
+	const { opts, entry } = ed;
 	const previous = ed.editing >= 0 ? ed.items[ed.editing] : {};
-	let item = keepUnknownKeys(readObject(ed.form, opts.descs), previous, topKeys(opts.descs));
+	let item = entry.read(previous);
 	// adds what the form itself does not hold
 	if (opts.finish) item = opts.finish(item, previous);
 	const problem = entryProblem(ed, item);
@@ -120,15 +182,16 @@ function submitEntry(ed, event) {
 		ed.message.textContent = problem;
 		return;
 	}
-	const oldKey = ed.editing >= 0 && opts.key ? previous[opts.key] : undefined;
+	const oldName = ed.editing >= 0 && (opts.key || opts.nameOf) ? nameOf(ed, previous) : undefined;
+	const newName = nameOf(ed, item);
 	if (ed.editing >= 0) ed.items[ed.editing] = item;
 	else ed.items.push(item);
 	stopEditing(ed);
-	const renamed = oldKey !== undefined && oldKey !== item[opts.key] && opts.onRename;
-	const note = renamed ? opts.onRename(oldKey, item[opts.key], ed.items) || '' : '';
+	const renamed = oldName !== undefined && oldName !== newName && opts.onRename;
+	const note = renamed ? opts.onRename(oldName, newName, ed.items) || '' : '';
 	ed.message.textContent = `Saved “${labelOf(ed, item, ed.items.indexOf(item))}”.${note ? ` ${note}` : ''}`;
 	changed(ed);
-	focusFirst(ed.form);
+	focusFirst(entry.element);
 }
 
 function setEntries(ed, list) {
@@ -141,46 +204,71 @@ function setEntries(ed, list) {
 
 /* the editor's elements around the form: the Cancel button after the
    submit button, the message in the form, the list after it */
-function editorOf(ctx, opts, form) {
-	const submit = form.querySelector('button[type="submit"]');
+function editorOf(ctx, opts, entry) {
+	const { element, submit } = entry;
 	const ed = {
 		ctx: ctx,
 		opts: opts,
-		form: form,
+		entry: entry,
 		items: [],
+		rows: [],
+		/* per entry, what is wrong with it */
+		marks: [],
 		editing: -1,
-		submit: submit,
 		addText: submit ? submit.textContent : 'Add',
-		cancel: button('Cancel', () => stopEditing(ed)),
+		cancel: button('Cancel', () => {
+			stopEditing(ed);
+			focusFirst(element);
+		}),
 		message: el('p', { class: 'cfg-message', role: 'status' }),
 		container: el('div', { class: 'cfg-list' }),
 	};
 	ed.cancel.hidden = true;
 	if (submit) submit.insertAdjacentElement('afterend', ed.cancel);
-	form.appendChild(ed.message);
-	form.insertAdjacentElement('afterend', ed.container);
-	decorate(form, opts.descs);
+	element.appendChild(ed.message);
+	element.insertAdjacentElement('afterend', ed.container);
 	return ed;
 }
 
+function entryOf(ctx, opts) {
+	if (opts.entry) return opts.entry;
+	const form = formOf(ctx.main, opts.anchor);
+	return form && describedEntry(form, opts.descs);
+}
+
 /**
- * Turns the form that holds the field `opts.anchor` into the editor of a
- * list. `opts`: descs (the fields of an entry), key (the field that names
- * an entry, null for none), label, empty, columns, and the hooks check,
- * finish, onChange, onEdit, onReset, onRename and removeNote.
+ * Turns the form that holds the field `opts.anchor`, or `opts.entry`, into
+ * the editor of a list. `opts`: descs (the fields of an entry) or entry, key
+ * (the field that names an entry, null for none) or nameOf(item), label,
+ * empty, columns, id (for the ids of the rows), and the hooks check, finish,
+ * onChange, onEdit, onReset, onRename and removeNote.
  *
- * @returns {{ render: () => void, items: () => any[], set: (list: any) => void } | null} null without the form
+ * `mark(texts)` shows texts at the entries, `edit(i)` opens one,
+ * `editButton(i)` is the button that does; `editing()` is the index of the
+ * open one, -1 for a new one.
+ *
+ * @returns {{ render: () => void, items: () => any[], set: (list: any) => void, submit: () => void,
+ *   mark: (texts: string[][]) => void, edit: (i: number) => void, editing: () => number,
+ *   editButton: (i: number) => HTMLElement | null } | null} null without the form
  */
 function listEditor(ctx, opts) {
-	const form = formOf(ctx.main, opts.anchor);
-	if (!form) return null;
-	const ed = editorOf(ctx, opts, form);
-	form.addEventListener('mdp:form-submit', (event) => submitEntry(ed, event));
+	const entry = entryOf(ctx, opts);
+	if (!entry) return null;
+	const ed = editorOf(ctx, opts, entry);
+	entry.element.addEventListener('mdp:form-submit', (event) => {
+		event.stopPropagation();
+		submitEntry(ed);
+	});
 	render(ed);
 	return {
 		render: () => render(ed),
 		items: () => ed.items.slice(),
 		set: (list) => setEntries(ed, list),
+		submit: () => submitEntry(ed),
+		mark: (texts) => mark(ed, texts),
+		edit: (i) => editEntry(ed, i),
+		editing: () => ed.editing,
+		editButton: (i) => ed.rows[i]?.edit || null,
 	};
 }
 
