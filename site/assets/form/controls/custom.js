@@ -23,8 +23,8 @@ export function custom(fields, ctx, scope) {
 			frame.reset();
 		},
 		show(saved, drafted) {
-			frame.show(saved, drafted);
-			widget.show?.(scope.draft ? drafted : saved);
+			const items = frame.show(saved, drafted);
+			widget.show?.(items);
 		},
 		find: (rest, open) => widget.find?.(rest, open) || frame.find(),
 	};

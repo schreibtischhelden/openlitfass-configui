@@ -351,6 +351,40 @@ test('form control custom: a widget for two keys', () => {
 	);
 });
 
+test('form control custom: marks its inputs only once the message is shown', () => {
+	/** @type {string[][]} */
+	const marked = [];
+	const widget = (fields, tools) => ({
+		...pairWidget(fields, tools),
+		show: (items) => marked.push(items.map(({ rest }) => rest)),
+	});
+	return withForm(
+		schemaOf({ a: 's' }, { a: { control: 'custom', widget: 'one', required: true } }),
+		{ widgets: { one: widget } },
+		(form) => {
+			eq([marked.at(-1), errorsOf(form.element).length], [[], 0]);
+			form.load({}, { reveal: true });
+			eq([marked.at(-1), errorsOf(form.element).length], [['a'], 1]);
+		},
+	);
+});
+
+test('form control custom: an input of a widget can stand for no value', () => {
+	const widget = (fields, tools) => ({
+		...pairWidget(fields, tools),
+		broken: () => [{ rest: 'a', text: 'Not finished.', blocks: true }],
+	});
+	return withForm(
+		schemaOf({ a: 's' }, { a: { control: 'custom', widget: 'one', required: true } }),
+		{ widgets: { one: widget } },
+		(form) =>
+			eq(
+				form.problems().map(({ path, text }) => [path, text]),
+				[['a', 'Not finished.']],
+			),
+	);
+});
+
 test('form control custom: an unknown widget fails when the form is built', async () => {
 	let message = '';
 	try {
