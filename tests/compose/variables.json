@@ -24,6 +24,7 @@
 	"notOffered": {
 		"OL_INSTANCE_DIR": "the image uses /instance",
 		"OL_WEB_DIR": "the image has the front end built in",
+		"OL_BUNDLE": "development switch: the pages load their scripts bundled by default",
 		"OL_PUBLIC_DIR": "the default is inside /instance",
 		"OL_LISTEN_ADDR": "the image listens on 8080, the generator maps the port",
 		"OL_HEALTH_ADDR": "the image's HEALTHCHECK relies on the default",
