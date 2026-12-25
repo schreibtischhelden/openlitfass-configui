@@ -1,6 +1,7 @@
 /* openLitfass config: instance.json: what the schema alone cannot say about a
    file. The addresses are here as well: a pattern of the schema cannot take
    “HTTPS://”, and the base URL has two messages. No DOM. */
+import { messageOf } from '../../messages.js';
 import * as MIGRATIONS from '../../migrations.js';
 import { RE } from '../../patterns.js';
 import { instance } from '../../schema/fields/instance.js';
@@ -27,13 +28,15 @@ function timeZones() {
 const isOtherType = (key, value) =>
 	!['schemaVersion', 'languages'].includes(key) && !!value && typeof value !== 'string';
 
+/* a sentence the check of a loaded instance uses as well */
+const words = (path, code, values) => messageOf('instance', { path, code, values });
+
 /* schemaVersion has no input, see page.js. An instance in an older format that
    the user keeps so is checked with the schema of that format: no problem.
    An older file next to the current schema is one. */
 function formatProblems(obj, schema) {
 	const now = MIGRATIONS.status(obj);
-	if (now.state === 'invalid')
-		return [`Enter “schemaVersion” in the file as a version such as “${MIGRATIONS.LATEST}”.`];
+	if (now.state === 'invalid') return [words('schemaVersion', 'format-invalid', { latest: MIGRATIONS.LATEST })];
 	if (now.state === 'outdated' && MIGRATIONS.schemaId(now.version) !== schema)
 		return [
 			`Load the whole instance on the start page to migrate it: openLitfass ${MIGRATIONS.LATEST} and later log an error on every run with a file in the format of ${now.version}.`,
@@ -51,18 +54,13 @@ function baseUrlProblems({ baseUrl, sitemap }) {
 }
 
 /* one of the further languages; `base` is the language of the site */
-function furtherLanguageProblems(code, i, all, base) {
-	if (!INTERFACE_LANGUAGES.includes(code))
-		return [
-			`Clear “${code}” in “Further languages”: there are interface texts only for ${INTERFACE_LANGUAGES.join(' and ')}.`,
-		];
+function furtherLanguageProblems(value, i, all, base) {
+	const said = (code, values) => words('languages', code, { value, ...values });
+	if (!INTERFACE_LANGUAGES.includes(value))
+		return [said('language-none', { known: INTERFACE_LANGUAGES.join(' and ') })];
 	return [
-		...(all.indexOf(code) === i ? [] : [`Enter “${code}” only once in “Further languages”.`]),
-		...(code === base
-			? [
-					`Clear “${code}” in “Further languages”: it is already the “Language” of the site (empty means ${DEFAULT_LANGUAGE}).`,
-				]
-			: []),
+		...(all.indexOf(value) === i ? [] : [said('language-twice')]),
+		...(value === base ? [said('language-base', { byDefault: DEFAULT_LANGUAGE })] : []),
 	];
 }
 
@@ -97,7 +95,7 @@ function instanceRules(file, _extras, { schema = CURRENT, zones = timeZones() } 
 				? [`Shorten “Short name” to ${SHORT_NAME_LENGTH} characters: a longer one may be cut off below the app icon.`]
 				: [],
 		baseUrl: baseUrlProblems(file),
-		timezone: isKnownZone ? [] : [`Choose a “Time zone” from the list: “${timezone}” is none of them.`],
+		timezone: isKnownZone ? [] : [words('timezone', 'timezone', { value: timezone })],
 		languages: languagesProblems(file),
 		issuesUrl:
 			issuesUrl && !RE.url.test(issuesUrl) ? ['Enter the “Issues URL” with https:// (or http://) at the start.'] : [],

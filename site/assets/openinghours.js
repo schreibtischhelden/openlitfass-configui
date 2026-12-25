@@ -60,7 +60,7 @@ function timeToken(chars, i, colon) {
 	const m = Number(chars.slice(colon + 1, end).join('') || '0');
 	const shown = chars.slice(i, end).join('');
 	if (hours.length > 2 || end - colon - 1 !== 2 || h > 24 || m > 59 || (h === 24 && m !== 0))
-		fail(`invalid time ${q(shown)}`);
+		fail(`${q(shown)} is not a time`);
 	return { token: { kind: 'time', text: shown, n: h * 60 + m }, end: end };
 }
 
@@ -71,7 +71,7 @@ function numberToken(chars, i) {
 	if (num === '24' && end + 1 < chars.length && chars[end] === '/' && chars[end + 1] === '7')
 		return { token: { kind: '24/7', text: '24/7' }, end: end + 2 };
 	if (end < chars.length && chars[end] === ':') return timeToken(chars, i, end);
-	if (num.length > 4) fail(`invalid number ${q(num)}`);
+	if (num.length > 4) fail(`${q(num)} is too long a number`);
 	return { token: { kind: 'num', text: num, n: Number(num) }, end: end };
 }
 
@@ -145,7 +145,7 @@ function dayOf(cursor, m) {
 	const t = cursor.peek();
 	if (t?.kind !== 'num' || t.text.length > 2) return null;
 	cursor.next();
-	if (t.n < 1 || t.n > MONTH_DAYS[m]) fail(`invalid day ${t.n} of month ${m}`);
+	if (t.n < 1 || t.n > MONTH_DAYS[m]) fail(`month ${m} has no day ${t.n}`);
 	return t.n;
 }
 

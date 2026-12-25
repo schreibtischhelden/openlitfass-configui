@@ -1,6 +1,7 @@
 /* openLitfass config: places.json: what the schema alone cannot say about a
    file. No DOM. */
 import { validDate } from '../../days.js';
+import { messageOf } from '../../messages.js';
 import { hoursProblem, parseHours } from '../../openinghours.js';
 import { isBlank } from '../../schema/values.js';
 import { t, texts } from '../../texts/t.js';
@@ -12,45 +13,41 @@ const isObject = (value) => !!value && typeof value === 'object' && !Array.isArr
 const listOf = (value) => (Array.isArray(value) ? value : []);
 const objectsOf = (value) => listOf(value).map((one) => (isObject(one) ? one : {}));
 
+/* a problem below a place, in the words the check of a loaded instance uses
+   as well */
+const said = (path, code, values) => ({
+	path,
+	text: messageOf('places', { path: `places[0].${path}`, code, values }),
+});
+
 /* the day a detail was checked: a real date, at most one day after `today`,
-   as in the core */
-function checkedProblem(checked, today) {
-	if (!validDate(checked)) return 'Enter “Checked” as a date, YYYY-MM-DD.';
+   as in the core; '' if it is */
+function checkedCode(checked, today) {
+	if (!validDate(checked)) return 'checked-date';
 	const [year, month, day] = checked.split('-').map(Number);
 	const limit = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
-	return new Date(year, month - 1, day) > limit ? 'Enter a day for “Checked” that is not in the future.' : '';
+	return new Date(year, month - 1, day) > limit ? 'checked-future' : '';
 }
 
-/* what is wrong with the source of one detail; the paths are below it */
+/* what is wrong with the source of one detail */
 function sourceProblems(place, key, today) {
 	const label = `places.places.*.origin.key.choice.${key}`;
+	const at = (field, code, values) => ({ ...said(`origin.${key}.${field}`, code, values), blocks: true });
 	const checked = place.origin[key]?.checked;
-	const late = checked ? checkedProblem(String(checked), today) : '';
-	const problems = late ? [{ path: 'checked', text: late, blocks: true }] : [];
-	if (!Object.hasOwn(texts, label))
-		return [
-			{ path: 'name', text: `Choose another “Detail”, or remove this source: “${key}” cannot have one.`, blocks: true },
-			...problems,
-		];
+	const late = checked ? checkedCode(String(checked), today) : '';
+	const problems = late ? [at('checked', late)] : [];
+	if (!Object.hasOwn(texts, label)) return [at('name', 'origin-detail', { value: key }), ...problems];
 	if (!isBlank(place[key])) return problems;
-	return [{ path: 'name', text: `Enter “${t(label)}” above, or remove its source.`, blocks: true }, ...problems];
+	return [at('name', 'origin-empty', { detail: t(label) }), ...problems];
 }
 
 const originProblems = (place, today) =>
-	Object.keys(isObject(place.origin) ? place.origin : {}).flatMap((key) =>
-		sourceProblems(place, key, today).map((problem) => ({ ...problem, path: `origin.${key}.${problem.path}` })),
-	);
+	Object.keys(isObject(place.origin) ? place.origin : {}).flatMap((key) => sourceProblems(place, key, today));
 
 function typeProblems({ type }, types) {
 	if (!type || types.includes(type)) return [];
 	// without any type yet, the places may come first
-	return [
-		{
-			path: 'type',
-			text: `Choose one of the place types as “Type”: “${type}” is none of them.`,
-			blocks: types.length > 0,
-		},
-	];
+	return [{ ...said('type', 'place-type', { value: type }), blocks: types.length > 0 }];
 }
 
 function coordinateProblems({ lat, lon }) {
@@ -62,17 +59,17 @@ function coordinateProblems({ lat, lon }) {
 function openingProblems({ hours }, publicHolidays) {
 	if (typeof hours !== 'string' || !hours.trim()) return [];
 	const wrong = hoursProblem(hours);
-	if (wrong) return [{ path: 'hours', text: `Correct “Hours OSM”: ${wrong}.` }];
+	if (wrong) return [said('hours', 'hours', { reason: wrong })];
 	if (publicHolidays || !parseHours(hours).ph) return [];
-	return [{ path: 'hours', text: 'Enter “Public holidays” below: “Hours OSM” uses PH.' }];
+	return [said('hours', 'hours-holidays')];
 }
 
 /* a ref leads to one place: it is neither an id nor a ref of another one */
 function refProblems(place, i, places) {
 	return listOf(place.refs).flatMap((ref) => {
-		if (ref === place.id) return [{ path: 'refs', text: 'Remove the ID of the place from “Refs”.', blocks: true }];
+		if (ref === place.id) return [{ ...said('refs', 'ref-own'), blocks: true }];
 		const other = places.find((one, at) => at !== i && (one.id === ref || (at < i && listOf(one.refs).includes(ref))));
-		return other ? [{ path: 'refs', text: `Remove “${ref}” from “Refs”: it leads to “${other.id}” already.` }] : [];
+		return other ? [said('refs', 'ref-taken', { value: ref, id: other.id })] : [];
 	});
 }
 

@@ -7,7 +7,7 @@ import { host as gitlab } from '../../site/assets/hosts/gitlab.js';
 import { resultText } from '../../site/assets/iconpicker.js';
 import { classify, pagelessFiles, sortedPaths, stripTop } from '../../site/assets/instancefiles.js';
 import { categoryRefs, dayListRefs, placeRefs } from '../../site/assets/references.js';
-import { eq, ok, test } from '../sourcetest/harness.js';
+import { eq, test } from '../sourcetest/harness.js';
 
 /* ---------- paths ---------- */
 
@@ -99,7 +99,7 @@ test('references: set() renames in the parsed file', () => {
 test('day lists: a list that includes itself is reported once', () => {
 	const got = dayListProblems({ a: ['b'], b: ['a'] });
 	eq(got.length, 1);
-	ok(got[0].includes('includes itself'), got[0]);
+	eq(got[0], { path: 'a', code: 'list-cycle', values: { chain: 'a → b → a' } });
 });
 
 /* ---------- git hosts ---------- */

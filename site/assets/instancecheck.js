@@ -2,8 +2,10 @@
    page: files that are no JSON, the format version, what the core refuses
    (assets/corecheck.js, with the field names and types of the schema of the
    instance) and references across files. files: { path: text }.
-   A problem is { path, type, text } and, by its type, what the start page
-   words it from (workspaceui/problemtext.js): kind, detail, where, value.
+   A problem is { path, type } and, by its type, what the start page words it
+   from (workspaceui/problemtext.js): the kind of the file, and the field, code
+   and values of the cause (assets/messages.js). path is the file, field the
+   JSON path in it.
    Pure functions, no DOM. */
 import * as CORE from './corecheck.js';
 import { dayListProblems, dayLists } from './daylists.js';
@@ -18,51 +20,13 @@ function formatProblems(files) {
 	if (!config) return [];
 	const now = MIGRATIONS.status(config);
 	if (now.state === 'invalid')
-		return [
-			{
-				path: 'instance.json',
-				type: 'format-invalid',
-				value: now.version,
-				text:
-					'has an invalid schemaVersion (' +
-					JSON.stringify(now.version) +
-					'); it must be a version such as “' +
-					MIGRATIONS.LATEST +
-					'”.',
-			},
-		];
-	if (now.state === 'newer')
-		return [
-			{
-				path: 'instance.json',
-				type: 'format-newer',
-				value: now.version,
-				text:
-					'has the format of openLitfass ' +
-					now.version +
-					', which is newer than this config UI knows (' +
-					MIGRATIONS.LATEST +
-					'). Fields it does not know are kept, but not checked.',
-			},
-		];
+		return [{ path: 'instance.json', type: 'format-invalid', values: { latest: MIGRATIONS.LATEST } }];
+	if (now.state === 'newer') return [{ path: 'instance.json', type: 'format-newer', values: { version: now.version } }];
 	if (now.state === 'outdated' || !files[THEME]) return [];
 	const names = MIGRATIONS.outdatedTokens(files[THEME], now.version);
 	const list = Object.keys(names).map((name) => `${name} → ${names[name]}`);
 	return list.length
-		? [
-				{
-					path: THEME,
-					type: 'theme-names',
-					value: now.version,
-					detail: list.join(', '),
-					text:
-						'uses names that openLitfass ' +
-						now.version +
-						' no longer has, so these colours have no effect. Rename them: ' +
-						list.join(', ') +
-						'.',
-				},
-			]
+		? [{ path: THEME, type: 'theme-names', values: { version: now.version, names: list.join(', ') } }]
 		: [];
 }
 
@@ -94,41 +58,31 @@ function coreProblems(files, presets) {
 		if (!obj) return;
 		// day lists that do not exist are reported with the other references
 		const fileCtx = kind === 'inbox' ? { schema: schema } : ctx;
-		CORE.file(path, obj, fileCtx).forEach((text) =>
-			problems.push({
-				path: path,
-				type: 'core',
-				kind: kind,
-				detail: text,
-				text: `${CORE.effect(kind)}: ${text}.`,
-			}),
-		);
+		CORE.file(path, obj, fileCtx).forEach((cause) => problems.push(inFile(path, 'core', kind, cause)));
 	});
 	return problems;
 }
+
+/* a cause in a file as a problem of the instance */
+const inFile = (path, type, kind, /** @type {import('./messages.js').Cause} */ { path: field, code, values }) => ({
+	path,
+	type,
+	kind,
+	field,
+	code,
+	values,
+});
+
+/* a name a file takes from another one that does not have it */
+const nameProblem = (type, code, r) =>
+	inFile(r.path, type, CORE.kindOf(r.path), { path: r.field, code, values: { value: r.value } });
 
 function categoryProblems(files) {
 	const cats = REFS.categoryNames(files);
 	const refs = REFS.categoryRefs(files);
 	if (cats)
-		return refs
-			.filter((r) => cats.indexOf(r.value) < 0)
-			.map((r) => ({
-				path: r.path,
-				type: 'category',
-				where: r.where,
-				value: r.value,
-				text: `${r.where}: “${r.value}” is not a category in categories.json (shown with the fallback icon).`,
-			}));
-	return refs.length
-		? [
-				{
-					path: 'categories.json',
-					type: 'categories-missing',
-					text: 'is missing; the categories of sources and inbox events cannot be checked.',
-				},
-			]
-		: [];
+		return refs.filter((r) => cats.indexOf(r.value) < 0).map((r) => nameProblem('category', 'category-unknown', r));
+	return refs.length ? [{ path: 'categories.json', type: 'categories-missing' }] : [];
 }
 
 function placeProblems(files) {
@@ -136,42 +90,32 @@ function placeProblems(files) {
 	if (!places) return [];
 	return REFS.placeRefs(files)
 		.filter((r) => places.indexOf(r.value) < 0)
-		.map((r) => ({
-			path: r.path,
-			type: 'place',
-			where: r.where,
-			value: r.value,
-			text: `${r.where}: “${r.value}” is not an id or ref in places.json.`,
-		}));
+		.map((r) => nameProblem('place', 'place-unknown', r));
 }
 
 /* the mistakes of holidays.json and the names that are no list of it */
 function holidayProblems(files) {
 	const holidays = parsed(files, 'holidays.json');
 	const found = holidays ? dayListProblems(holidays) : [];
-	/** @type {Problem[]} */
-	const own = found.map((text) => ({ path: 'holidays.json', type: 'holidays', detail: text, text: text }));
+	const own = found.map((cause) => inFile('holidays.json', 'holidays', 'holidays', cause));
 	const lists = REFS.dayListNames(files) || [];
 	const missing = REFS.dayListRefs(files)
 		// the field check reports the day list places.json names
 		.filter((r) => r.path !== 'places.json' && lists.indexOf(r.value) < 0)
-		.map((r) => ({
-			path: r.path,
-			type: 'daylist',
-			where: r.where,
-			value: r.value,
-			text: `${r.where}: “${r.value}” is neither a day nor a list in holidays.json${holidays ? '' : ' (there is none)'}.`,
-		}));
-	return own.concat(missing);
+		.map((r) => nameProblem('daylist', 'day-entry', r));
+	return /** @type {Problem[]} */ (own).concat(missing);
 }
 
-/** @typedef {{ path: string, type: string, text: string, kind?: string, detail?: string, where?: string, value?: unknown }} Problem */
+/**
+ * @typedef {{ path: string, type: string, kind?: string, field?: string, code?: string,
+ *   values?: Record<string, any>, detail?: string }} Problem
+ */
 
 function problems(files, presets) {
 	/** @type {Problem[]} */
 	const invalid = sortedPaths(files)
 		.filter((path) => !isText(path) && !parsed(files, path))
-		.map((path) => ({ path: path, type: 'json', text: 'is not valid JSON.' }));
+		.map((path) => ({ path: path, type: 'json' }));
 	return invalid.concat(
 		formatProblems(files),
 		coreProblems(files, presets),

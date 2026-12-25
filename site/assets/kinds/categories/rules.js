@@ -1,19 +1,26 @@
 /* openLitfass config: categories.json: what the schema alone cannot say
    about a file. No DOM. */
+import { messageOf } from '../../messages.js';
 
 /** @typedef {import('../../form/checks.js').Problem} Problem */
 
 /* the group of one category against the others */
-function groupProblem(category, categories) {
+/** @param {Record<string, any>} category @param {Record<string, any>[]} categories */
+function groupCause(category, categories) {
 	const { name, group } = category;
 	if (!group) return null;
-	if (group === name) return { text: 'Choose another category as “Group”, or leave it empty.', blocks: true };
+	if (group === name) return { code: 'group-self' };
 	const parent = categories.find((other) => other.name === group);
-	if (!parent) return { text: `Choose a category from the list as “Group”: “${group}” is none of them.` };
-	return parent.group
-		? { text: `Choose another “Group”: “${group}” is in a group itself, and groups are one level deep.` }
-		: null;
+	if (!parent) return { code: 'group-unknown', values: { value: group } };
+	return parent.group ? { code: 'group-nested', values: { value: group } } : null;
 }
+
+/** @returns {Problem} */
+const said = (path, cause) => ({
+	path,
+	text: messageOf('categories', { path, ...cause }),
+	...(cause.code === 'group-self' ? { blocks: true } : {}),
+});
 
 /**
  * The fallback is one of the categories, and groups are one level deep.
@@ -24,12 +31,11 @@ function groupProblem(category, categories) {
 function categoriesRules({ fallback, categories }) {
 	const isKnown = categories.some(({ name }) => name === fallback);
 	const groups = categories.flatMap((category, i) => {
-		const problem = groupProblem(category, categories);
-		return problem ? [{ path: `categories[${i}].group`, ...problem }] : [];
+		const cause = groupCause(category, categories);
+		return cause ? [said(`categories[${i}].group`, cause)] : [];
 	});
 	if (!fallback || isKnown) return groups;
-	const text = `Choose one of the categories as “Fallback category”: “${fallback}” is none of them.`;
-	return [...groups, { path: 'fallback', text }];
+	return [...groups, said('fallback', { code: 'fallback-unknown', values: { value: fallback } })];
 }
 
 /* the names of the categories that have `name` as their group */

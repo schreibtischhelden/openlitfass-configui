@@ -132,7 +132,7 @@ test('schema choice: a kept instance is checked with the fields of its format', 
 		'instance.json': '{"name":"Kiez","language":"de","languages":["en"]}',
 		'sources/a.json': '{"type":"ical","url":"https://example.org/a.ics","hours":"Mo-Fr 10:00-18:00"}',
 	});
-	const details = () => WS.check().map((p) => [p.path, p.detail]);
+	const details = () => WS.check().map((p) => [p.path, p.field]);
 	// Act
 	await load(files, user('keep').choose);
 	const kept = details();
@@ -141,8 +141,8 @@ test('schema choice: a kept instance is checked with the fields of its format', 
 	WS.clear();
 	// Assert
 	eq(kept, [
-		['instance.json', 'unknown field “languages” (did you mean “language”?)'],
-		['sources/a.json', 'unknown field “hours”'],
+		['instance.json', 'languages'],
+		['sources/a.json', 'hours'],
 	]);
 	eq(updated, []);
 });
