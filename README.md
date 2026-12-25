@@ -9,7 +9,7 @@ Like the [documentation](https://github.com/schreibtischhelden/openlitfass-docs)
 this repository holds only the content. The pages are Markdown with
 `:::form` blocks, rendered in the browser by
 [markdown-pages.js](https://github.com/schreibtischhelden/markdown-pages.js);
-`assets/configui.js` turns the forms into JSON files. Nothing is sent to a
+the modules in `assets/` turn the forms into JSON files. Nothing is sent to a
 server. The site loads its code only from itself; the only requests to
 other hosts are those of *Load from a git repository*, to the server the
 user names (hence `connect-src 'self' https:` in the Content Security
@@ -37,7 +37,28 @@ site/
     coreschema.js      the fields of the core and their types (generated)
     repo.js            load from a git repository: presets, plugin loader
     hosts/<type>.js    one plugin per hosting API (github, forgejo, gitlab)
-    configui.js        page specs: form fields ↔ JSON keys
+    pages.js           which modules a page needs; imports them on that page only
+    kinds/<kind>/      one folder per kind of config file (instance, categories,
+                       places, holidays, inbox, source):
+      fields.js        its field descriptors: form field ↔ JSON key (no DOM)
+      rules.js         what the form reports about a file (no DOM)
+      page.js          the page spec: build, load and validate with the forms
+    kinds/forms.js     the fields of all kinds, for the parity test with the core
+    descriptors.js     the value of a field in the form and in the file (no DOM)
+    formfields.js      reads and fills the inputs of a form by descriptor
+    listeditor.js      list editor: a form plus a table of entries
+    listitems.js       the entries of a list editor (no DOM)
+    pageshell.js       sets up a page that edits one file, from its spec
+    pagestate.js       … the file it is bound to and the object of the forms
+    pagebar.js         … the bar that chooses the file of the loaded instance
+    pageoutput.js      … the output: JSON, download, copy, import
+    pagefile.js        … keys beside the form, import, start file (no DOM)
+    drafts.js          what the pages keep in localStorage
+    instancerefs.js    categories, places and day lists of the loaded instance
+    references.js      references between the files of an instance (no DOM)
+    workspaceui/       the start page: load, check and download the instance
+    sitepages/         the Pages page: editor, HTML frame and check of site/<name>.html
+    legal/             the Legal page: imprint and privacy policy from a few fields
     composegen.js      compose generator: compose.yaml, .env and docker run
     openlitfass/       the openLitfass release it pins (kept up by Dependabot)
     configui.css       layout and colours
@@ -59,6 +80,9 @@ tests/sourcetest/      unit tests, parity cases and the Go harness
 tests/migrations/      instances before and after each migration step
 tests/instance/        parity of the instance.json limits and languages with the core
 tests/fields/          every field of the core has an input in a form
+tests/forms/           unit tests of what all forms share: field values, list entries, the file of a page
+tests/kinds/           unit tests of the kinds of files: rules and values of each form
+tests/pages/           unit tests of the Pages, Legal and start page logic
 tests/corecheck/       what the core refuses in a loaded instance: cases and the Go harness
 tests/theme/           colours of the theme form; parity with the core's tokens.css
 package.json           pins the markdown-pages.js release and the check tools (not an npm package)
@@ -79,9 +103,17 @@ modules, so `setup.js` marks each rendered region (`data-cfg-rendered`) and
 `main.js` sets up the regions that were rendered before it ran. A module does nothing when it is
 imported, so the tests import the same files. Two things stay classic
 scripts: the renderer, and `setup.js`, which has to run before the first
-paint. `index.html` lists the modules as `modulepreload` links, so that
-they load at once; add a new module there. The plugins in `assets/hosts/`
-are imported only when they are used.
+paint. `index.html` lists the modules every page needs as `modulepreload`
+links, so that they load at once; add such a module there. The modules of
+a single page are not listed: `assets/pages.js` imports them on that page
+only (`import()`), as `assets/repo.js` does with the plugins in
+`assets/hosts/`.
+
+A module is named after what it holds. Logic that needs no page (the value
+of a field in the file, what a form reports about a file) lives in modules
+without DOM code, marked “No DOM” in their header, and has unit tests. To
+change one page, change the files of its folder; to add a field, add its
+descriptor to `kinds/<kind>/fields.js` and the input to the Markdown page.
 
 ## Editing
 
