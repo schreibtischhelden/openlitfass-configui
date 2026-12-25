@@ -146,3 +146,16 @@ export function placeAt(kind, path, obj) {
 	const names = [title, ...entries, leaf || (field ? lastKey(path) : '')];
 	return names.filter((name, i) => name && name !== names[i - 1] && !names[i + 1]?.startsWith(`${name} `));
 }
+
+/**
+ * Whether the form of the file has an input for a path: an unknown key and a
+ * key the form does not offer have none.
+ *
+ * @param {string} kind
+ * @param {string} path
+ * @param {any} [obj]
+ */
+export function hasInput(kind, path, obj) {
+	const { field, rest } = walk(kind, path, obj);
+	return !!path && !rest && !!field?.control && field.input !== false;
+}

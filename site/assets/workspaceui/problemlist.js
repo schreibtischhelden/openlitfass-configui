@@ -21,7 +21,7 @@ function instanceProblems(presets) {
 
 function entry(problem, files) {
 	const said = describeProblem(problem, files);
-	const href = editLink(problem.path);
+	const href = editLink(problem.path, said.field);
 	return el(
 		'li',
 		{},

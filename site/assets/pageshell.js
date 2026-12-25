@@ -11,6 +11,7 @@ import { renderBar } from './pagebar.js';
 import { fileText, startFile } from './pagefile.js';
 import { attachOutput } from './pageoutput.js';
 import { current, load, openFromInstance, refresh } from './pagestate.js';
+import { goTo } from './resultbar.js';
 import * as WS from './workspace.js';
 
 /* the state of the page and the elements it fills; ctx is what the spec
@@ -64,6 +65,16 @@ function listen(shell) {
 	main.addEventListener('change', edited);
 }
 
+/* focuses the field the address names, once the form has built what the
+   file needs */
+function focusField(shell, path) {
+	if (!path) return;
+	setTimeout(() => {
+		const input = shell.spec.find?.(shell.ctx, path);
+		if (input) goTo(input);
+	});
+}
+
 /* opens the file of the loaded instance the page edits, else the draft */
 function start(shell) {
 	const { spec, ctx } = shell;
@@ -80,7 +91,10 @@ function start(shell) {
 		fresh: fresh,
 		has: WS.has,
 	});
-	if (file && openFromInstance(shell, file)) return;
+	if (file && openFromInstance(shell, file)) {
+		focusField(shell, params.get('field'));
+		return;
+	}
 	ctx.bound = null;
 	// a new file only takes up a draft that belongs to no file
 	const wanted = fresh ? !stored : !requested;

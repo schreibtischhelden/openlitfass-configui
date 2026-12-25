@@ -78,6 +78,7 @@ export function schemaPage(options) {
 			ready?.(ctx);
 		},
 		reveal: (ctx) => ctx.form.reveal(),
+		find: (ctx, path) => ctx.form.find(path, true),
 		build: (ctx) => ctx.form.content().file,
 		load(ctx, obj) {
 			const isFile = !!ctx.bound || fileText(obj) !== emptyText;
