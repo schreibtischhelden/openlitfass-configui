@@ -5,6 +5,8 @@
    addresses of the web interface are not readable cross-origin.
    Addresses: <server>/<owner>/<repo>[/src/branch/<branch>[/<folder>]] */
 
+import { listFiles, rootName } from './folders.js';
+
 const PER_PAGE = 50;
 const REF_PAGES = 20;
 
@@ -32,7 +34,6 @@ export const host = {
 		return names;
 	},
 
-	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing code, not restructured in #112
 	async list(repo, http) {
 		const api = `${repo.server}/api/v1/repos/${repo.project}`;
 		const query = repo.ref ? `?ref=${encodeURIComponent(repo.ref)}` : '';
@@ -40,12 +41,7 @@ export const host = {
 		const folder = async (rel) => {
 			const items = await http.json(
 				`${api}/contents/${http.encodePath(base + rel)}${query}`,
-				rel
-					? rel
-					: 'the repository ' +
-							repo.project +
-							(repo.ref ? ` with the branch ${repo.ref}` : '') +
-							(repo.dir ? ` and the folder ${repo.dir}` : ''),
+				rel || rootName('repository', repo),
 			);
 			if (!Array.isArray(items)) throw new Error(`${base + rel || repo.project} is not a folder.`);
 			return items;
@@ -54,21 +50,6 @@ export const host = {
 			path: rel,
 			read: () => http.text(`${api}/raw/${http.encodePath(base + rel)}${query}`, rel),
 		});
-
-		const listed = { '': await folder('') };
-		const out = listed[''].filter((item) => item.type === 'file').map((item) => file(item.name));
-		// each wanted folder only if its parent has it, one request per level
-		for (const wanted of repo.folders || ['sources', 'inbox']) {
-			let dir = '';
-			for (const name of wanted.split('/')) {
-				if (dir === null) break;
-				const hit = listed[dir].find((item) => item.type === 'dir' && item.name.toLowerCase() === name);
-				dir = hit ? (dir ? `${dir}/` : '') + hit.name : null;
-				if (dir !== null && !listed[dir]) listed[dir] = await folder(dir);
-			}
-			if (dir)
-				listed[dir].filter((item) => item.type === 'file').forEach((item) => out.push(file(`${dir}/${item.name}`)));
-		}
-		return out;
+		return listFiles({ folder: folder, file: file, types: { file: 'file', folder: 'dir' }, wanted: repo.folders });
 	},
 };

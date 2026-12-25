@@ -6,6 +6,7 @@ import { logChoices, serveLimits } from '../../site/assets/configui.js';
 import * as CORE from '../../site/assets/corecheck.js';
 import { CORE_SCHEMA } from '../../site/assets/coreschema.js';
 import { LATEST } from '../../site/assets/migrations.js';
+import { HoursError, parseHours } from '../../site/assets/openinghours.js';
 import * as WS from '../../site/assets/workspace.js';
 import { canonical, eq, ok, test } from '../sourcetest/harness.js';
 
@@ -126,10 +127,10 @@ test('core check: a source with a preset is checked as far as the presets are kn
 test('core check: opening hours give the reason the core gives', () => {
 	const reason = (text) => {
 		try {
-			CORE.parseHours(text);
+			parseHours(text);
 			return '';
 		} catch (e) {
-			if (!(e instanceof CORE.HoursError)) throw e;
+			if (!(e instanceof HoursError)) throw e;
 			return e.message;
 		}
 	};
@@ -159,7 +160,7 @@ test('core check: opening hours give the reason the core gives', () => {
 			'“Mo 12345”: invalid number “12345”',
 		],
 	);
-	eq([CORE.parseHours('Mo-Fr 09:00-17:00').ph, CORE.parseHours('Mo-Fr 09:00-17:00; ph off').ph], [false, true]);
+	eq([parseHours('Mo-Fr 09:00-17:00').ph, parseHours('Mo-Fr 09:00-17:00; ph off').ph], [false, true]);
 });
 
 test('core check: the ranges are those of the instance form', () => {

@@ -16,6 +16,7 @@ import '../migrations/unit.js';
 import '../compose/unit.js';
 import '../fields/fields.js';
 import '../corecheck/unit.js';
+import '../workspace/unit.js';
 import '../theme/theme.js';
 
 const lines = [];

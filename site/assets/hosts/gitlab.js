@@ -4,7 +4,20 @@
    the repository tree API and reads the files through the API.
    Addresses: <server>/<group>[/<subgroup>…]/<project>[/-/tree/<branch>[/<folder>]] */
 
+import { listFiles, rootName } from './folders.js';
+
 const PER_PAGE = 100;
+
+/* every page of a tree listing; name: what is listed, for the error */
+async function allPages(http, address, query, what, name) {
+	const all = [];
+	for (let page = 1; ; page++) {
+		const items = await http.json(`${address}&page=${page}${query}`, what);
+		if (!Array.isArray(items)) throw new Error(`GitLab did not list ${name}.`);
+		all.push(...items);
+		if (items.length < PER_PAGE) return all;
+	}
+}
 
 export const host = {
 	example: '{server}/group/project',
@@ -31,35 +44,20 @@ export const host = {
 		return [];
 	},
 
-	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing code, not restructured in #112
 	async list(repo, http) {
 		const api = `${repo.server}/api/v4/projects/${encodeURIComponent(repo.project)}/repository`;
 		const ref = repo.ref ? `&ref=${encodeURIComponent(repo.ref)}` : '';
 		const base = repo.dir ? `${repo.dir}/` : '';
-		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing code, not restructured in #112
-		const folder = async (rel) => {
+		const folder = (rel) => {
 			const path = (base + rel).replace(/\/$/, '');
-			const all = [];
-			for (let page = 1; ; page++) {
-				const items = await http.json(
-					api +
-						'/tree?per_page=' +
-						PER_PAGE +
-						'&page=' +
-						page +
-						(path ? `&path=${encodeURIComponent(path)}` : '') +
-						ref,
-					rel
-						? rel
-						: 'the project ' +
-								repo.project +
-								(repo.ref ? ` with the branch ${repo.ref}` : '') +
-								(repo.dir ? ` and the folder ${repo.dir}` : ''),
-				);
-				if (!Array.isArray(items)) throw new Error(`GitLab did not list ${path || repo.project}.`);
-				all.push.apply(all, items);
-				if (items.length < PER_PAGE) return all;
-			}
+			const query = (path ? `&path=${encodeURIComponent(path)}` : '') + ref;
+			return allPages(
+				http,
+				`${api}/tree?per_page=${PER_PAGE}`,
+				query,
+				rel || rootName('project', repo),
+				path || repo.project,
+			);
 		};
 		const file = (rel) => ({
 			path: rel,
@@ -73,21 +71,6 @@ export const host = {
 					rel,
 				),
 		});
-
-		const listed = { '': await folder('') };
-		const out = listed[''].filter((item) => item.type === 'blob').map((item) => file(item.name));
-		// each wanted folder only if its parent has it, one request per level
-		for (const wanted of repo.folders || ['sources', 'inbox']) {
-			let dir = '';
-			for (const name of wanted.split('/')) {
-				if (dir === null) break;
-				const hit = listed[dir].find((item) => item.type === 'tree' && item.name.toLowerCase() === name);
-				dir = hit ? (dir ? `${dir}/` : '') + hit.name : null;
-				if (dir !== null && !listed[dir]) listed[dir] = await folder(dir);
-			}
-			if (dir)
-				listed[dir].filter((item) => item.type === 'blob').forEach((item) => out.push(file(`${dir}/${item.name}`)));
-		}
-		return out;
+		return listFiles({ folder: folder, file: file, types: { file: 'blob', folder: 'tree' }, wanted: repo.folders });
 	},
 };

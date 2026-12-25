@@ -10,6 +10,8 @@
    (assets/coreschema.js), the rules for values from its loaders; the parity
    tests (tests/corecheck) hold both to the core. Pure functions, no DOM. */
 import { CORE_SCHEMA as SCHEMA } from './coreschema.js';
+import { parseDay, validDate } from './days.js';
+import { HoursError, parseHours } from './openinghours.js';
 
 const isObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const isString = (v) => typeof v === 'string';
@@ -67,37 +69,23 @@ function nearest(key, names) {
 
 const join = (path, key) => (path ? `${path}.${key}` : key);
 
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: shortened in #115
-function walk(node, value, path, out) {
-	if (value === null || value === undefined || node === '*') return;
-	if (typeof node === 'string') {
-		const ok =
-			node === 's'
-				? typeof value === 'string'
-				: node === 'b'
-					? typeof value === 'boolean'
-					: node === 'f'
-						? typeof value === 'number'
-						: Number.isInteger(value) && (node === 'i' || value >= 0);
-		if (!ok) out.push(`${q(path)} must be ${TYPE_NAMES[node]}`);
-		return;
-	}
-	if (node.l) {
-		if (!Array.isArray(value)) out.push(`${q(path)} must be a list`);
-		else value.forEach((v, i) => walk(node.l, v, `${path}[${i}]`, out));
-		return;
-	}
-	if (node.m) {
-		if (!isObject(value)) out.push(`${q(path)} must be an object`);
-		else Object.keys(value).forEach((key) => walk(node.m, value[key], join(path, key), out));
-		return;
-	}
-	const fields = node.o || node.c;
+/* what a plain type of the schema accepts */
+const TYPE_CHECKS = {
+	s: isString,
+	b: (v) => typeof v === 'boolean',
+	i: (v) => Number.isInteger(v),
+	u: (v) => Number.isInteger(v) && v >= 0,
+	f: (v) => typeof v === 'number',
+};
+
+/* a { c: fields } or { o: fields } node; o takes objects only, c is a type
+   that decodes itself and also takes a short form, e.g. a text */
+function walkFields(node, value, path, out) {
 	if (!isObject(value)) {
-		// a type that decodes itself also takes a short form, e.g. a text
 		if (node.o) out.push(`${q(path)} must be an object`);
 		return;
 	}
+	const fields = node.o || node.c;
 	Object.keys(value).forEach((key) => {
 		const name = fieldOf(fields, key);
 		if (name) {
@@ -109,6 +97,21 @@ function walk(node, value, path, out) {
 	});
 }
 
+function walk(node, value, path, out) {
+	if (value === null || value === undefined || node === '*') return;
+	if (typeof node === 'string') {
+		if (!TYPE_CHECKS[node](value)) out.push(`${q(path)} must be ${TYPE_NAMES[node]}`);
+	} else if (node.l) {
+		if (!Array.isArray(value)) out.push(`${q(path)} must be a list`);
+		else value.forEach((v, i) => walk(node.l, v, `${path}[${i}]`, out));
+	} else if (node.m) {
+		if (!isObject(value)) out.push(`${q(path)} must be an object`);
+		else Object.keys(value).forEach((key) => walk(node.m, value[key], join(path, key), out));
+	} else {
+		walkFields(node, value, path, out);
+	}
+}
+
 /* the fields of obj, a file of the given kind, that the core does not
    know or cannot decode */
 function fieldProblems(kind, obj) {
@@ -118,35 +121,6 @@ function fieldProblems(kind, obj) {
 }
 
 /* ---------- shared value checks ---------- */
-
-function dateOK(year, month, day) {
-	if (month < 1 || month > 12 || day < 1) return false;
-	const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
-	return day <= [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1];
-}
-
-/* YYYY-MM-DD, as Go's time.Parse reads it */
-function validDate(text) {
-	const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
-	return !!m && dateOK(+m[1], +m[2], +m[3]);
-}
-
-/* one day pattern as the core reads it (internal/days): YYYY-MM-DD,
-   MM-DD, *-DD or easter±N; null if it is none of them */
-function parseDay(text) {
-	const s = String(text).trim();
-	const easter = /^easter(?:([+-]\d+))?$/.exec(s);
-	if (easter) return { kind: 'easter', offset: easter[1] ? parseInt(easter[1], 10) : 0 };
-	if (s.indexOf('easter') === 0) return null;
-	let m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
-	if (m && dateOK(+m[1], +m[2], +m[3])) return { kind: 'once', year: +m[1], month: +m[2], day: +m[3] };
-	m = /^\*-(\d{2})$/.exec(s);
-	if (m && +m[1] >= 1 && +m[1] <= 31) return { kind: 'monthly', day: +m[1] };
-	// 2000 is a leap year, so 02-29 is accepted
-	m = /^(\d{2})-(\d{2})$/.exec(s);
-	if (m && dateOK(2000, +m[1], +m[2])) return { kind: 'yearly', month: +m[1], day: +m[2] };
-	return null;
-}
 
 /* an http(s) address with a host and without user information
    (textclean.SafeURL) */
@@ -171,320 +145,6 @@ function validTimeZone(name) {
 	} catch {
 		return false;
 	}
-}
-
-/* ---------- opening hours (internal/openinghours) ---------- */
-
-class HoursError extends Error {}
-const fail = (text) => {
-	throw new HoursError(text);
-};
-
-const MONTHS = new Map(
-	['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'].map((name, i) => [name, i + 1]),
-);
-const WEEKDAYS = new Map(['mo', 'tu', 'we', 'th', 'fr', 'sa', 'su'].map((name, i) => [name, i]));
-const MONTH_DAYS = [0, 31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-const UNSUPPORTED = new Map([
-	['sh', 'school holidays (SH) are not supported'],
-	['sunrise', 'sunrise and sunset are not supported'],
-	['sunset', 'sunrise and sunset are not supported'],
-	['dawn', 'dawn and dusk are not supported'],
-	['dusk', 'dawn and dusk are not supported'],
-	['week', 'week numbers are not supported'],
-	['easter', 'easter is not supported'],
-]);
-const MAX_HOURS_BYTES = 2000;
-
-const isDigit = (c) => c >= '0' && c <= '9';
-const isLetter = (c) => /\p{L}/u.test(c);
-
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: shortened in #115
-function tokenize(text) {
-	const out = [];
-	const r = Array.from(text);
-	for (let i = 0; i < r.length; ) {
-		const c = r[i];
-		if (/\s/.test(c) || c === '\u0085') {
-			i++;
-		} else if (c === '"') {
-			let j = i + 1;
-			while (j < r.length && r[j] !== '"') j++;
-			if (j === r.length) fail('comment without closing quote');
-			out.push({ kind: 'comment', text: r.slice(i + 1, j).join('') });
-			i = j + 1;
-		} else if (c === '-' || c === '–' || c === '—') {
-			out.push({ kind: 'dash', text: '-' });
-			i++;
-		} else if (c === ',') {
-			out.push({ kind: 'comma', text: ',' });
-			i++;
-		} else if (isLetter(c)) {
-			let j = i;
-			while (j < r.length && isLetter(r[j])) j++;
-			out.push({ kind: 'word', text: r.slice(i, j).join('') });
-			i = j;
-		} else if (isDigit(c)) {
-			let j = i;
-			while (j < r.length && isDigit(r[j])) j++;
-			const num = r.slice(i, j).join('');
-			if (num === '24' && j + 1 < r.length && r[j] === '/' && r[j + 1] === '7') {
-				out.push({ kind: '24/7', text: '24/7' });
-				i = j + 2;
-			} else if (j < r.length && r[j] === ':') {
-				let k = j + 1;
-				while (k < r.length && isDigit(r[k])) k++;
-				const h = Number(num);
-				const m = Number(r.slice(j + 1, k).join('') || '0');
-				const shown = r.slice(i, k).join('');
-				if (num.length > 2 || k - j - 1 !== 2 || h > 24 || m > 59 || (h === 24 && m !== 0))
-					fail(`invalid time ${q(shown)}`);
-				out.push({ kind: 'time', text: shown, n: h * 60 + m });
-				i = k;
-			} else {
-				if (num.length > 4) fail(`invalid number ${q(num)}`);
-				out.push({ kind: 'num', text: num, n: Number(num) });
-				i = j;
-			}
-		} else {
-			out.push({ kind: 'other', text: c });
-			i++;
-		}
-	}
-	return out;
-}
-
-/* the rules of one ";"-separated part; true if one of them names PH */
-// biome-ignore lint/complexity/noExcessiveLinesPerFunction: shortened in #115
-function parseHoursPart(toks) {
-	let pos = 0;
-	let ph = false;
-	const peek = () => (pos < toks.length ? toks[pos] : null);
-	const next = () => (pos < toks.length ? toks[pos++] : null);
-	const isWord = (names) => {
-		const t = peek();
-		return !!t && t.kind === 'word' && names.has(t.text.toLowerCase());
-	};
-	const isPH = () => {
-		const t = peek();
-		return !!t && t.kind === 'word' && t.text.toLowerCase() === 'ph';
-	};
-	const unexpected = (t) => {
-		const what = UNSUPPORTED.get(t.text.toLowerCase());
-		if (what) fail(what);
-		if (t.text === '[') fail('the n-th weekday of a month (Su[1]) is not supported');
-		if (t.text === '+') fail('open ends (+) are not supported');
-		fail(`unexpected ${q(t.text)}`);
-	};
-	const month = () => MONTHS.get(next().text.toLowerCase());
-	/* an optional day of the month; null if there is none */
-	const day = (m) => {
-		const t = peek();
-		if (t?.kind !== 'num' || t.text.length > 2) return null;
-		next();
-		if (t.n < 1 || t.n > MONTH_DAYS[m]) fail(`invalid day ${t.n} of month ${m}`);
-		return t.n;
-	};
-
-	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: shortened in #115
-	function dates(year) {
-		for (;;) {
-			if (!isWord(MONTHS)) fail('month expected');
-			const m1 = month();
-			const d1 = day(m1);
-			const from = m1 * 100 + Math.max(d1 || 0, 1);
-			let to = d1 !== null ? from : m1 * 100 + MONTH_DAYS[m1];
-			let endYear = year;
-			let t = peek();
-			if (t && t.kind === 'dash') {
-				next();
-				t = peek();
-				const yearFirst = !!t && t.kind === 'num' && t.text.length === 4;
-				if (yearFirst) {
-					if (year === 0 || (t.n !== year && t.n !== year + 1)) fail('year ranges are not supported');
-					endYear = t.n;
-					next();
-					if (!isWord(MONTHS)) fail(`month expected after ${t.n}`);
-				}
-				if (yearFirst || isWord(MONTHS)) {
-					const m2 = month();
-					const d2 = day(m2);
-					to = m2 * 100 + (d2 === null ? MONTH_DAYS[m2] : d2);
-				} else if (t && t.kind === 'num' && d1 !== null) {
-					const d2 = day(m1) || 0;
-					if (d2 < d1) fail(`day range ${d1}-${d2} runs backwards`);
-					to = m1 * 100 + d2;
-				} else {
-					fail('month or day expected after "-"');
-				}
-			}
-			if (year !== 0 && endYear > year !== to < from) fail('year ranges are not supported');
-			t = peek();
-			const more =
-				!!t &&
-				t.kind === 'comma' &&
-				pos + 1 < toks.length &&
-				toks[pos + 1].kind === 'word' &&
-				MONTHS.has(toks[pos + 1].text.toLowerCase());
-			if (!more) return;
-			next();
-		}
-	}
-
-	/* returns the number of weekdays the rule keeps: all seven without PH
-	   count as none, as in the core */
-	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: shortened in #115
-	function weekdays() {
-		const seen = new Set();
-		let rulePH = false;
-		for (;;) {
-			if (isPH()) {
-				next();
-				rulePH = true;
-			} else if (isWord(WEEKDAYS)) {
-				const d1 = WEEKDAYS.get(next().text.toLowerCase());
-				let d2 = d1;
-				const t = peek();
-				if (t && t.kind === 'dash') {
-					next();
-					if (!isWord(WEEKDAYS)) fail('weekday expected after "-"');
-					d2 = WEEKDAYS.get(next().text.toLowerCase());
-				}
-				for (let d = d1; ; d = (d + 1) % 7) {
-					seen.add(d);
-					if (d === d2) break;
-				}
-			} else {
-				fail('weekday expected');
-			}
-			const t = peek();
-			if (t?.kind !== 'comma') break;
-			if (pos + 1 >= toks.length || toks[pos + 1].kind !== 'word') break;
-			const word = toks[pos + 1].text.toLowerCase();
-			if (!WEEKDAYS.has(word) && word !== 'ph') break;
-			next();
-		}
-		if (rulePH) ph = true;
-		return { days: seen.size === 7 && !rulePH ? 0 : seen.size, ph: rulePH };
-	}
-
-	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: shortened in #115
-	function times() {
-		for (;;) {
-			const t = next();
-			if (t?.kind !== 'time') fail('time expected');
-			const d = next();
-			if (d?.kind !== 'dash') {
-				if (d && d.text === '+') fail('open ends (+) are not supported');
-				fail(`time span expected after ${t.text}`);
-			}
-			const e = next();
-			if (e?.kind !== 'time') {
-				if (e) unexpected(e);
-				fail('end time expected');
-			}
-			if (t.n === 1440) fail('a span cannot start at 24:00');
-			const n = peek();
-			if (n && n.text === '+') fail('open ends (+) are not supported');
-			const c = peek();
-			if (c?.kind !== 'comma' || pos + 1 >= toks.length || toks[pos + 1].kind !== 'time') return;
-			next();
-		}
-	}
-
-	/* one rule; true if a "," starts an additional one */
-	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: shortened in #115
-	function rule() {
-		let hasDates = false;
-		let on = { days: 0, ph: false };
-		let t = peek();
-		if (t && t.kind === 'num' && t.text.length === 4) {
-			const year = next().n;
-			if (!isWord(MONTHS)) fail('a year must be followed by a month');
-			dates(year);
-			hasDates = true;
-		} else if (isWord(MONTHS)) {
-			dates(0);
-			hasDates = true;
-		}
-		if (isWord(WEEKDAYS) || isPH()) on = weekdays();
-		let timed = false;
-		t = peek();
-		if (t && t.kind === '24/7') {
-			next();
-			timed = true;
-		} else if (t && t.kind === 'time') {
-			times();
-			timed = true;
-		}
-		let off = false;
-		let unknown = false;
-		t = peek();
-		if (t && t.kind === 'word') {
-			const word = t.text.toLowerCase();
-			if (word === 'open') next();
-			else if (word === 'off' || word === 'closed') {
-				next();
-				off = true;
-			} else if (word === 'unknown') {
-				next();
-				unknown = true;
-			}
-		}
-		let comment = '';
-		t = peek();
-		if (t && t.kind === 'comment') {
-			comment = next().text.trim();
-			if (!timed && !off) unknown = true;
-		}
-		t = peek();
-		if (!t) {
-			if (!hasDates && !on.days && !on.ph && !timed && !off && !unknown && comment === '') fail('empty rule');
-			return false;
-		}
-		if (t.kind === 'comma' && (timed || off || unknown)) {
-			next();
-			if (!peek()) fail('nothing after ","');
-			return true;
-		}
-		return unexpected(t);
-	}
-
-	while (rule());
-	return ph;
-}
-
-/* Parses an opening_hours text as the core does. Returns { ph }, whether
-   a rule names public holidays; throws a HoursError the core would
-   report. */
-function parseHours(text) {
-	if (new TextEncoder().encode(text).length > MAX_HOURS_BYTES) fail(`longer than ${MAX_HOURS_BYTES} characters`);
-	if (text.indexOf('||') >= 0) fail('fallback rules (||) are not supported');
-	const parts = [];
-	let quoted = false;
-	let start = 0;
-	for (let i = 0; i < text.length; i++) {
-		if (text[i] === '"') quoted = !quoted;
-		else if (text[i] === ';' && !quoted) {
-			parts.push(text.slice(start, i));
-			start = i + 1;
-		}
-	}
-	parts.push(text.slice(start));
-	let ph = false;
-	let rules = 0;
-	parts.forEach((part) => {
-		if (!part.trim()) return;
-		try {
-			if (parseHoursPart(tokenize(part))) ph = true;
-		} catch (e) {
-			if (e instanceof HoursError) fail(`${q(part.trim())}: ${e.message}`);
-			throw e;
-		}
-		rules++;
-	});
-	if (!rules) fail('no rules');
-	return { ph: ph };
 }
 
 /* ---------- instance.json (instance.Load, settings.Resolve) ---------- */
@@ -622,53 +282,46 @@ function originProblems(place) {
 	return p;
 }
 
-/* ctx.lists: the day lists of holidays.json ({ name: [entries] }), null
-   if the instance has none; ctx.listsBroken: the core cannot read
-   holidays.json. Without ctx.lists set, publicHolidays is not followed. */
-function placesProblems(obj, ctx) {
+/* what is wrong with the id of place number i + 1, '' if nothing; ids: the
+   ids of the places before it */
+function idProblem(id, name, i, ids) {
+	if (!PLACE_ID.test(id))
+		return `place ${i + 1}${name ? ` (${name})` : ''}: the id ${q(id)} must be lower-case letters, digits and hyphens`;
+	return ids.has(id) ? `the place id ${q(id)} is used twice` : '';
+}
+
+/* the opening hours of a place; hasHolidays: “publicHolidays” names a list */
+function hoursProblem(hours, hasHolidays) {
+	if (!hours.trim()) return '';
+	try {
+		if (parseHours(hours).ph && !hasHolidays)
+			return 'the hours name public holidays (PH), but “publicHolidays” names no day list';
+	} catch (e) {
+		if (!(e instanceof HoursError)) throw e;
+		return `hours: ${e.message}`;
+	}
+	return '';
+}
+
+/* what is wrong with one place apart from its id */
+function placeProblems(place, types, hasHolidays) {
 	const p = [];
-	const types = new Set();
-	arr(obj.types).forEach((t, i) => {
-		if (!isObject(t) || !str(t.name) || !arr(t.icon).length) p.push(`place type ${i + 1} needs a name and an icon`);
-		else types.add(t.name);
-	});
-	const publicHolidays = str(obj.publicHolidays);
-	const list = arr(obj.places).map((place) => (isObject(place) ? place : {}));
-	const ids = new Set();
-	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: shortened in #115
-	list.forEach((place, i) => {
-		const id = str(place.id);
-		const name = str(place.name);
-		const who = `place ${q(id)}`;
-		if (!PLACE_ID.test(id))
-			p.push(
-				'place ' +
-					(i + 1) +
-					(name ? ` (${name})` : '') +
-					': the id ' +
-					q(id) +
-					' must be lower-case letters, digits and hyphens',
-			);
-		else if (ids.has(id)) p.push(`the place id ${q(id)} is used twice`);
-		ids.add(id);
-		if (!name.trim()) p.push(`${who} has no name`);
-		if (str(place.url) && !safeURL(place.url))
-			p.push(`${who}: the url must be a plain http(s) address without user information`);
-		if (!types.has(str(place.type))) p.push(`${who}: the type ${q(str(place.type))} is not one of the place types`);
-		originProblems(place).forEach((text) => p.push(`${who}: ${text}`));
-		const hours = str(place.hours);
-		if (!hours.trim()) return;
-		try {
-			if (parseHours(hours).ph && !publicHolidays)
-				p.push(`${who}: the hours name public holidays (PH), but “publicHolidays” names no day list`);
-		} catch (e) {
-			if (!(e instanceof HoursError)) throw e;
-			p.push(`${who}: hours: ${e.message}`);
-		}
-	});
-	// a ref must lead to exactly one place
+	const who = `place ${q(str(place.id))}`;
+	if (!str(place.name).trim()) p.push(`${who} has no name`);
+	if (str(place.url) && !safeURL(place.url))
+		p.push(`${who}: the url must be a plain http(s) address without user information`);
+	if (!types.has(str(place.type))) p.push(`${who}: the type ${q(str(place.type))} is not one of the place types`);
+	originProblems(place).forEach((text) => p.push(`${who}: ${text}`));
+	const hours = hoursProblem(str(place.hours), hasHolidays);
+	if (hours) p.push(`${who}: ${hours}`);
+	return p;
+}
+
+/* a ref must lead to exactly one place */
+function refProblems(places, ids) {
+	const p = [];
 	const refs = new Map();
-	list.forEach((place) => {
+	places.forEach((place) => {
 		const id = str(place.id);
 		arr(place.refs)
 			.filter(isString)
@@ -680,12 +333,40 @@ function placesProblems(obj, ctx) {
 				refs.set(ref, id);
 			});
 	});
-	if (publicHolidays && ctx && ctx.lists !== undefined) {
-		if (ctx.listsBroken)
-			p.push('“publicHolidays”: holidays.json has mistakes of its own, so the public holidays cannot be read');
-		else if (!ctx.lists || !has(ctx.lists, publicHolidays))
-			p.push(`“publicHolidays” names ${q(publicHolidays)}, which is not a day list in holidays.json`);
-	}
+	return p;
+}
+
+/* ctx.lists: the day lists of holidays.json ({ name: [entries] }), null
+   if the instance has none; ctx.listsBroken: the core cannot read
+   holidays.json. Without ctx.lists set, publicHolidays is not followed. */
+function holidayListProblem(name, ctx) {
+	if (!name || !ctx || ctx.lists === undefined) return '';
+	if (ctx.listsBroken)
+		return '“publicHolidays”: holidays.json has mistakes of its own, so the public holidays cannot be read';
+	if (ctx.lists && has(ctx.lists, name)) return '';
+	return `“publicHolidays” names ${q(name)}, which is not a day list in holidays.json`;
+}
+
+function placesProblems(obj, ctx) {
+	const p = [];
+	const types = new Set();
+	arr(obj.types).forEach((t, i) => {
+		if (!isObject(t) || !str(t.name) || !arr(t.icon).length) p.push(`place type ${i + 1} needs a name and an icon`);
+		else types.add(t.name);
+	});
+	const publicHolidays = str(obj.publicHolidays);
+	const places = arr(obj.places).map((place) => (isObject(place) ? place : {}));
+	const ids = new Set();
+	places.forEach((place, i) => {
+		const id = str(place.id);
+		const problem = idProblem(id, str(place.name), i, ids);
+		if (problem) p.push(problem);
+		ids.add(id);
+		p.push(...placeProblems(place, types, !!publicHolidays));
+	});
+	p.push(...refProblems(places, ids));
+	const list = holidayListProblem(publicHolidays, ctx);
+	if (list) p.push(list);
 	return p;
 }
 
@@ -703,61 +384,74 @@ function httpsURL(raw) {
 	}
 }
 
+/* the parameters of a preset with their defaults, and what is wrong with
+   the ones the file gives */
+function presetValues(name, preset, params, p) {
+	const given = isObject(params) ? params : {};
+	const declared = isObject(preset.params) ? preset.params : {};
+	Object.keys(given).forEach((key) => {
+		if (!has(declared, key)) p.push(`the preset ${q(name)} has no parameter ${q(key)}`);
+	});
+	const values = {};
+	const missing = [];
+	Object.keys(declared).forEach((key) => {
+		const value = str(given[key]).trim() || str(declared[key].default);
+		if (!value && declared[key].required) missing.push(key);
+		values[key] = value;
+	});
+	if (missing.length)
+		p.push(`the preset ${q(name)} needs the parameter${missing.length === 1 ? ' ' : 's '}${missing.sort().join(', ')}`);
+	return values;
+}
+
+/* what the preset of a source provides: { base, complete }; complete is
+   false if the preset is not known, so that the file may lack what it
+   would provide. presets: see sourceProblems. */
+function presetBase(obj, presets, p) {
+	const name = str(obj.preset);
+	if (!name) return { base: {}, complete: true };
+	const preset = presets && has(presets, name) ? presets[name] : null;
+	if (/[/\\.]/.test(name) || (presets && !preset)) {
+		p.push(`unknown preset ${q(name)}`);
+		return { base: {}, complete: false };
+	}
+	if (!preset) return { base: {}, complete: false };
+	const values = presetValues(name, preset, obj.params, p);
+	const fill = (text) => Object.keys(values).reduce((s, key) => s.split(`{${key}}`).join(values[key]), str(text));
+	const source = isObject(preset.source) ? preset.source : {};
+	const base = { type: fill(source.type), url: fill(source.url), authEnv: fill(source.authEnv), area: source.area };
+	return { base: base, complete: true };
+}
+
+/* what is wrong with the area of a source, '' if nothing */
+function areaProblem(area) {
+	if (!isObject(area)) return '';
+	const num = (v) => (typeof v === 'number' ? v : 0);
+	if (num(area.lat) < -90 || num(area.lat) > 90) return 'area: “lat” must be between -90 and 90';
+	if (num(area.lng) < -180 || num(area.lng) > 180) return 'area: “lng” must be between -180 and 180';
+	return num(area.radiusKm) > 0 ? '' : 'area: “radiusKm” must be greater than 0';
+}
+
+/* what is wrong with the credentials of a source, '' if nothing */
+function authProblem(authEnv, url, complete) {
+	if (!authEnv) return '';
+	if (!AUTH_ENV.test(authEnv)) return '“authEnv” must start with OL_AUTH_ followed by A-Z, 0-9 or _';
+	return complete && !httpsURL(url)
+		? '“authEnv”: credentials are only sent over https, so “url” must start with https://'
+		: '';
+}
+
 /* ctx.presets: the presets of the core ({ name: preset }), or not set if
    they are not known; then what a preset provides is not checked. */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: shortened in #115
 function sourceProblems(obj, ctx) {
 	const p = [];
-	const presets = ctx?.presets;
-	const presetName = str(obj.preset);
-	let base = {};
-	let complete = true;
-	if (presetName) {
-		const preset = presets && has(presets, presetName) ? presets[presetName] : null;
-		if (/[/\\.]/.test(presetName) || (presets && !preset)) {
-			p.push(`unknown preset ${q(presetName)}`);
-			complete = false;
-		} else if (!preset) {
-			complete = false;
-		} else {
-			const given = isObject(obj.params) ? obj.params : {};
-			const declared = isObject(preset.params) ? preset.params : {};
-			Object.keys(given).forEach((key) => {
-				if (!has(declared, key)) p.push(`the preset ${q(presetName)} has no parameter ${q(key)}`);
-			});
-			const values = {};
-			const missing = [];
-			Object.keys(declared).forEach((key) => {
-				const value = str(given[key]).trim() || str(declared[key].default);
-				if (!value && declared[key].required) missing.push(key);
-				values[key] = value;
-			});
-			if (missing.length)
-				p.push(
-					'the preset ' +
-						q(presetName) +
-						' needs the parameter' +
-						(missing.length === 1 ? ' ' : 's ') +
-						missing.sort().join(', '),
-				);
-			const fill = (text) => Object.keys(values).reduce((s, key) => s.split(`{${key}}`).join(values[key]), str(text));
-			const source = isObject(preset.source) ? preset.source : {};
-			base = { type: fill(source.type), url: fill(source.url), authEnv: fill(source.authEnv), area: source.area };
-		}
-	}
+	const { base, complete } = presetBase(obj, ctx?.presets, p);
 	// the file is decoded on top of the preset: null leaves its value
 	const pick = (key) => (obj[key] === null || obj[key] === undefined ? base[key] : obj[key]);
-	const area = pick('area');
-	if (isObject(area)) {
-		const num = (v) => (typeof v === 'number' ? v : 0);
-		if (num(area.lat) < -90 || num(area.lat) > 90) p.push('area: “lat” must be between -90 and 90');
-		else if (num(area.lng) < -180 || num(area.lng) > 180) p.push('area: “lng” must be between -180 and 180');
-		else if (!(num(area.radiusKm) > 0)) p.push('area: “radiusKm” must be greater than 0');
-	}
-	const authEnv = str(pick('authEnv'));
-	if (authEnv && !AUTH_ENV.test(authEnv)) p.push('“authEnv” must start with OL_AUTH_ followed by A-Z, 0-9 or _');
-	else if (authEnv && complete && !httpsURL(str(pick('url'))))
-		p.push('“authEnv”: credentials are only sent over https, so “url” must start with https://');
+	const area = areaProblem(pick('area'));
+	if (area) p.push(area);
+	const auth = authProblem(str(pick('authEnv')), str(pick('url')), complete);
+	if (auth) p.push(auth);
 	const type = str(pick('type'));
 	if (complete && SOURCE_TYPES.indexOf(type) < 0) p.push(type ? `unknown type ${q(type)}` : '“type” is missing');
 	return p;
@@ -786,9 +480,44 @@ const INBOX_WEEKDAYS = [
 	'sat',
 ];
 
+/* entries of "dates" and "except" that are neither a day nor a day list */
+function dayEntryProblems(repeat, lists) {
+	const p = [];
+	['dates', 'except'].forEach((key) =>
+		arr(repeat[key])
+			.filter(isString)
+			.forEach((entry) => {
+				if (!has(lists, entry.trim()) && !parseDay(entry))
+					p.push(`repeat: “${key}”: ${q(entry)} is neither a day nor a day list in holidays.json`);
+			}),
+	);
+	return p;
+}
+
+/* what is wrong with the range of a weekly event, '' if nothing */
+function rangeProblem(from, until) {
+	const yearly = (text) => parseDay(text)?.kind === 'yearly';
+	if (!from) return 'repeat: “weekdays” needs “from”';
+	if (yearly(from)) return yearly(until) ? '' : 'repeat: a season (“from” as MM-DD) needs “until” as MM-DD too';
+	if (!validDate(from)) return 'repeat: “from” must be YYYY-MM-DD or MM-DD';
+	return until && !validDate(until) ? 'repeat: “until” must be YYYY-MM-DD' : '';
+}
+
 /* ctx.lists as for places.json; without it set, the entries of "dates"
    and "except" are not checked */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: shortened in #115
+function repeatProblems(repeat, ctx) {
+	const weekdays = arr(repeat.weekdays).filter(isString);
+	const unknown = weekdays.filter((w) => INBOX_WEEKDAYS.indexOf(w.trim().toLowerCase()) < 0);
+	const p = unknown.map((w) => `repeat: unknown weekday ${q(w)} (use mo, di, mi, do, fr, sa, so)`);
+	if (!weekdays.length && !arr(repeat.dates).length) p.push('repeat needs “weekdays” (with “from”) or “dates”');
+	if (ctx && ctx.lists !== undefined) p.push(...dayEntryProblems(repeat, ctx.lists || {}));
+	if (weekdays.length && !unknown.length) {
+		const range = rangeProblem(str(repeat.from), str(repeat.until));
+		if (range) p.push(range);
+	}
+	return p;
+}
+
 function inboxProblems(obj, ctx) {
 	const p = [];
 	if (!str(obj.title).trim()) p.push('“title” is missing');
@@ -797,33 +526,7 @@ function inboxProblems(obj, ctx) {
 		if (!validDate(str(obj.date))) p.push('“date” must be a date YYYY-MM-DD');
 		return p;
 	}
-	if (!isObject(repeat)) return p;
-	const weekdays = arr(repeat.weekdays).filter(isString);
-	const unknown = weekdays.filter((w) => INBOX_WEEKDAYS.indexOf(w.trim().toLowerCase()) < 0);
-	unknown.forEach((w) => p.push(`repeat: unknown weekday ${q(w)} (use mo, di, mi, do, fr, sa, so)`));
-	if (!weekdays.length && !arr(repeat.dates).length) p.push('repeat needs “weekdays” (with “from”) or “dates”');
-	if (ctx && ctx.lists !== undefined) {
-		const lists = ctx.lists || {};
-		['dates', 'except'].forEach((key) =>
-			arr(repeat[key])
-				.filter(isString)
-				.forEach((entry) => {
-					if (!has(lists, entry.trim()) && !parseDay(entry))
-						p.push(`repeat: “${key}”: ${q(entry)} is neither a day nor a day list in holidays.json`);
-				}),
-		);
-	}
-	if (weekdays.length && !unknown.length) {
-		const from = str(repeat.from);
-		const until = str(repeat.until);
-		const yearly = (text) => parseDay(text)?.kind === 'yearly';
-		if (!from) p.push('repeat: “weekdays” needs “from”');
-		else if (yearly(from)) {
-			if (!yearly(until)) p.push('repeat: a season (“from” as MM-DD) needs “until” as MM-DD too');
-		} else if (!validDate(from)) p.push('repeat: “from” must be YYYY-MM-DD or MM-DD');
-		else if (until && !validDate(until)) p.push('repeat: “until” must be YYYY-MM-DD');
-	}
-	return p;
+	return isObject(repeat) ? p.concat(repeatProblems(repeat, ctx)) : p;
 }
 
 /* ---------- the files of an instance ---------- */
@@ -880,12 +583,9 @@ export {
 	effectSentence,
 	fieldProblems as fields,
 	fileProblems as file,
-	HoursError,
 	INT_RANGES as ranges,
 	kindOf,
 	languages,
-	parseDay,
-	parseHours,
 	safeURL,
 	sourceFileProblems as source,
 };
