@@ -25,6 +25,7 @@ const DOCS = 'https://docs.openlitfass.org/?page=';
 
 /* the introduction and, after it, the link to the docs that goes with it */
 function introOf(section) {
+	const intro = textOf(section, 'intro');
 	if (!intro) return [];
 	const [label, page] = [textOf(section, 'docs'), textOf(section, 'docsPage')];
 	const link = label && page ? [' ', el('a', { href: DOCS + page, text: label })] : [];
@@ -42,7 +43,6 @@ const problemCount = (count) => {
  */
 export function createSection(section, { level, prefix }) {
 	const id = `${prefix}${section.id}`;
-	const intro = textOf(section, 'intro');
 	const heading = el(`h${level}`, { id, text: textOf(section, 'title') || section.id });
 	const holds = el('span', { class: 'cfg-section-holds' });
 	const problems = el('span', { class: 'cfg-section-problems', hidden: '' });
