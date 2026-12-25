@@ -7,11 +7,12 @@
    removed.
 
    The field names and types come from the core's structs
-   (assets/coreschema.js), the rules for values from its loaders; the parity
+   (assets/schema/core/), the rules for values from its loaders; the parity
    tests (tests/corecheck) hold both to the core. Pure functions, no DOM. */
-import { CORE_SCHEMA as SCHEMA } from './coreschema.js';
+
 import { parseDay, validDate } from './days.js';
 import { HoursError, parseHours } from './openinghours.js';
+import { CORE_SCHEMA as SCHEMA } from './schema/core/0.16.0.js';
 
 const isObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const isString = (v) => typeof v === 'string';
@@ -113,10 +114,11 @@ function walk(node, value, path, out) {
 }
 
 /* the fields of obj, a file of the given kind, that the core does not
-   know or cannot decode */
+   know or cannot decode; kinds without rules below, such as the day lists
+   of holidays.json, are not checked */
 function fieldProblems(kind, obj) {
 	const out = [];
-	if (SCHEMA[kind] && isObject(obj)) walk(SCHEMA[kind], obj, '', out);
+	if (has(RULES, kind) && isObject(obj)) walk(SCHEMA[kind], obj, '', out);
 	return out;
 }
 
