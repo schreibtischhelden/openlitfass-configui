@@ -3,7 +3,7 @@
    values that differ between form and file. */
 
 import { spec as categories } from '../../site/assets/kinds/categories/page.js';
-import { categoriesProblems, membersOf } from '../../site/assets/kinds/categories/rules.js';
+import { categoriesRules, membersOf } from '../../site/assets/kinds/categories/rules.js';
 import { forms } from '../../site/assets/kinds/forms.js';
 import {
 	daysInYear,
@@ -69,22 +69,25 @@ test('kinds: every kind page has a spec; the forms name only kind pages', () => 
 	});
 });
 
-test('categories: fallback, icons and groups are checked', () => {
-	eq(categoriesProblems({ fallback: 'a', categories: [{ name: 'a', icon: ['M0 0'] }] }), []);
-	const problems = categoriesProblems({
+test('categories: the fallback and the groups are checked', () => {
+	eq(categoriesRules({ fallback: 'a', categories: [{ name: 'a' }, { name: 'b', group: 'a' }] }), []);
+	eq(categoriesRules({ fallback: '', categories: [] }), []);
+	const problems = categoriesRules({
 		fallback: 'x',
 		categories: [
-			{ name: 'a' },
-			{ name: 'b', icon: ['M0 0'], group: 'none' },
-			{ name: 'c', icon: ['M0 0'], group: 'd' },
-			{ name: 'd', icon: ['M0 0'], group: 'a' },
+			{ name: 'a', group: 'a' },
+			{ name: 'b', group: 'none' },
+			{ name: 'c', group: 'd' },
+			{ name: 'd', group: 'e' },
+			{ name: 'e' },
 		],
 	});
-	ok(has(problems, 'fallback “x”'));
-	ok(has(problems, '“a” has no icon'));
-	ok(has(problems, 'the group “none” is not a category'));
-	ok(has(problems, 'is itself in a group'));
-	ok(has(categoriesProblems({ fallback: '', categories: [] }), 'at least one category'));
+	eq(problems, [
+		{ path: 'categories[0].group', text: 'A category cannot be its own group.', blocks: true },
+		{ path: 'categories[1].group', text: 'The group “none” is not a category.' },
+		{ path: 'categories[2].group', text: 'The group “d” is itself in a group; groups are one level deep.' },
+		{ path: 'fallback', text: 'The fallback “x” is not one of the categories.' },
+	]);
 	eq(membersOf([{ name: 'a' }, { name: 'b', group: 'a' }], 'a'), ['b']);
 });
 
