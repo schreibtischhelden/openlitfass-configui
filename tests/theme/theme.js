@@ -7,10 +7,7 @@ import { eq, ok, test } from '../sourcetest/harness.js';
 
 const none = () => ({ light: {}, dark: {} });
 const hex = (c) => Theme.toHex(c, true);
-const offered = [].concat.apply(
-	[],
-	Theme.ROLES.map((group) => group.items.map((role) => role.token)),
-);
+const offered = Theme.ROLES.flatMap((group) => group.items.map((role) => role.token));
 
 /* ---------- colours ---------- */
 

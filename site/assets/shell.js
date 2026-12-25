@@ -47,7 +47,8 @@ export function setUpMenu() {
 		});
 		// a section link only scrolls, so the open drawer would cover the target
 		sidebar.addEventListener('click', (event) => {
-			if (!sidebar.classList.contains('open') || !event.target.closest('a[href^="#"]')) return;
+			if (!sidebar.classList.contains('open') || !(/** @type {Element} */ (event.target).closest('a[href^="#"]')))
+				return;
 			sidebar.classList.remove('open');
 			button.setAttribute('aria-expanded', 'false');
 		});

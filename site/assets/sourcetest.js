@@ -738,15 +738,17 @@ function cleanMultiline(s) {
 /* json.Number: a number from a JSON sample, kept as its text like the
    core's mapping.DecodeJSON (UseNumber), so an id such as 1234567 stays
    "1234567" and ids beyond 2^53 keep their digits. */
-function JSONNumber(text) {
-	this.text = text;
+class JSONNumber {
+	constructor(text) {
+		this.text = text;
+	}
+	toString() {
+		return this.text;
+	}
+	toJSON() {
+		return typeof JSON.rawJSON === 'function' ? JSON.rawJSON(this.text) : Number(this.text);
+	}
 }
-JSONNumber.prototype.toString = function () {
-	return this.text;
-};
-JSONNumber.prototype.toJSON = function () {
-	return typeof JSON.rawJSON === 'function' ? JSON.rawJSON(this.text) : Number(this.text);
-};
 
 /* JSON.parse that keeps numbers as JSONNumber; where the browser doesn't
    pass the source text to the reviver, the number as JS writes it. */
@@ -1537,6 +1539,7 @@ function wallToInstant(w, tz) {
 }
 
 // zone abbreviations Go knows from the tz database of the instance zone
+/** @type {[RegExp, Record<string, number>][]} */
 const ZONE_NAMES = [
 	[
 		/^Europe\/(Berlin|Vienna|Zurich|Amsterdam|Brussels|Paris|Rome|Madrid|Prague|Warsaw|Copenhagen|Oslo|Stockholm|Luxembourg|Budapest|Bratislava|Ljubljana|Zagreb|Belgrade|Monaco|Malta|Andorra|Vaduz|San_Marino|Vatican|Gibraltar|Tirane|Sarajevo|Skopje|Podgorica|Busingen)$/,
@@ -2367,7 +2370,7 @@ function htmlItems(body, cfg, result) {
 		sections = new Array(items.length).fill('');
 		const index = new Map(items.map((it, k) => [it, k]));
 		let current = '';
-		(function walk(n) {
+		(function walk(/** @type {Node} */ n) {
 			for (let c = n.firstChild; c; c = c.nextSibling) {
 				if (selMatch(secSel, c, doc)) current = nodeText(c);
 				if (index.has(c)) sections[index.get(c)] = current;

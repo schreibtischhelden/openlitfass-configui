@@ -137,7 +137,7 @@ function setUp(box) {
 			c.invalid = !!value && !T.parse(value);
 			if (value && !c.invalid) state.values[mode][role.token] = value;
 			else delete state.values[mode][role.token];
-			changed(c);
+			changed();
 		});
 		picker.addEventListener('input', () => {
 			// the picker knows no transparency; the role keeps the one it has
@@ -145,7 +145,7 @@ function setUp(box) {
 			text.value = T.toHex(Object.assign(T.parse(picker.value), { a: old.a }), true);
 			c.invalid = false;
 			state.values[mode][role.token] = text.value;
-			changed(c);
+			changed();
 		});
 		rows.push(c);
 		return el('div', { class: 'cfg-theme-control' }, [

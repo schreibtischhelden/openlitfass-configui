@@ -67,7 +67,7 @@ test('requests: a variable is known only after its step', () => {
 
 test('requests: forEach needs a collected variable and a place for the value', () => {
 	const source = widget();
-	source.forEach = { var: 'other' };
+	source.forEach = /** @type {typeof source.forEach} */ ({ var: 'other' });
 	const p = R.problems(source);
 	has(p, 'no step collects “other”');
 	has(p, 'the URL needs {item}');

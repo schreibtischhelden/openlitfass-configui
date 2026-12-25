@@ -13,6 +13,8 @@ import * as REPO from './repo.js';
 import * as SOURCE_TEST from './sourcetest.js';
 import * as WS from './workspace.js';
 
+/** @typedef {{ name: string, [option: string]: any }} Field one field of a form */
+
 const page = new URLSearchParams(window.location.search).get('page') || '';
 const DRAFT_PREFIX = 'ol-config-draft:';
 const BOUND_PREFIX = 'ol-config-bound:';
@@ -108,9 +110,9 @@ function parseIcon(text) {
 			source.indexOf('<svg') >= 0 ? source : `<svg xmlns="http://www.w3.org/2000/svg">${source}</svg>`,
 			'image/svg+xml',
 		);
-		const paths = Array.prototype.map
-			.call(doc.querySelectorAll('path'), (p) => (p.getAttribute('d') || '').trim())
-			.filter((d) => d && !/^M0 0h24v24H0(V0)?z$/i.test(d));
+		const paths = Array.from(doc.querySelectorAll('path'), (p) => (p.getAttribute('d') || '').trim()).filter(
+			(d) => d && !/^M0 0h24v24H0(V0)?z$/i.test(d),
+		);
 		const other = doc.querySelectorAll('circle, rect, line, polyline, polygon, ellipse').length;
 		return { paths: paths, other: other };
 	}
@@ -1467,6 +1469,7 @@ SPECS.instance = {
 		ctx.auto = autoFill(ctx.main, 'base_url', 'user-agent_contact', () => getValue(ctx.main, 'base_url'));
 	},
 	build: (ctx) => {
+		/** @type {Record<string, any>} */
 		const obj = Object.assign(
 			ctx.schemaVersion === undefined ? {} : { schemaVersion: ctx.schemaVersion },
 			readObject(ctx.main, INSTANCE),
@@ -1688,6 +1691,7 @@ const PLACE_TYPE = [
 		hint: 'As for categories: path data per line or a pasted <svg>.',
 	},
 ];
+/** @type {Field[]} */
 const PLACE = [
 	{
 		name: 'id',
@@ -2414,6 +2418,7 @@ const SOURCE_SECTIONS = {
 	'field-mapping': ['rss', 'json', 'html'],
 	'another-openlitfass-instance': ['openlitfass'],
 };
+/** @type {Field[]} */
 const SOURCE_COMMON = [
 	{ name: 'type', key: 'type' },
 	{
@@ -2479,6 +2484,7 @@ const SOURCE_COMMON = [
 		hint: 'Only the NAME of the environment variable that holds the credentials the publisher granted (OL_AUTH_ followed by A–Z, 0–9, _). Never the password or token itself: source files are public. https URLs only; the test mode below cannot use credentials.',
 	},
 ];
+/** @type {Field[]} */
 const SOURCE_FILTERS = [
 	{
 		name: 'days_ahead',
@@ -2581,6 +2587,7 @@ const SOURCE_FILTERS = [
 ];
 /* the venue's opening hours, read by the types of the 'opening-hours'
    section (and by presets) */
+/** @type {Field[]} */
 const SOURCE_HOURS = [
 	{
 		name: 'opening_hours',
@@ -2591,6 +2598,7 @@ const SOURCE_HOURS = [
 	},
 ];
 const hasHours = (type) => SOURCE_SECTIONS['opening-hours'].indexOf(type) >= 0;
+/** @type {Record<string, Field[]>} */
 const SOURCE_BY_TYPE = {
 	ical: [
 		{
@@ -2956,6 +2964,7 @@ const COLLECT = [
 ];
 const STEP_ORDER = ['type', 'url', 'collect'];
 const COLLECT_ORDER = ['selector', 'attr', 'path', 'regex', 'split'];
+/** @type {Field[]} */
 const SOURCE_FOREACH = [
 	{
 		name: 'repeat_for',
@@ -2981,6 +2990,7 @@ const SOURCE_FOREACH = [
 		hint: 'Values per request when a query parameter is set. Default: 1.',
 	},
 ];
+/** @type {Field[]} */
 const SOURCE_LIMITS = [
 	{
 		name: 'maximum_requests',
@@ -3210,6 +3220,7 @@ function stepEditors(ctx) {
 
 /* "categories" is deprecated in favour of categoryFilter; its field is only
    shown for a file that has the key, so that the values stay editable */
+/** @type {Field[]} */
 const DEPRECATED = [
 	{
 		name: 'allowed_categories',
@@ -3440,7 +3451,7 @@ function showSection(main, id, hidden) {
 	heading.hidden = hidden;
 	for (let node = heading.nextElementSibling; node; node = node.nextElementSibling) {
 		if (/^H[1-6]$/.test(node.tagName) && Number(node.tagName.slice(1)) <= level) break;
-		node.hidden = hidden;
+		/** @type {HTMLElement} */ (node).hidden = hidden;
 	}
 }
 
@@ -3513,7 +3524,7 @@ function table(head, rows, cls) {
 						'tr',
 						{},
 						cells.map((c) =>
-							c instanceof Node
+							c instanceof Element
 								? c.tagName === 'TD'
 									? c
 									: el('td', {}, [c])
@@ -4301,7 +4312,7 @@ const forms = {
 	source: [
 		{
 			page: 'source',
-			descs: PRESET_FIELDS.concat(
+			descs: /** @type {Field[]} */ (PRESET_FIELDS).concat(
 				SOURCE_COMMON,
 				SOURCE_BY_TYPE.wcs,
 				SOURCE_BY_TYPE.ical,
@@ -5302,7 +5313,7 @@ function editLink(path) {
 async function droppedEntries(dataTransfer) {
 	const out = [];
 	const walk = (entry, prefix) =>
-		new Promise((resolve) => {
+		new Promise((/** @type {(value?: unknown) => void} */ resolve) => {
 			if (entry.isFile) {
 				entry.file(
 					(file) => {

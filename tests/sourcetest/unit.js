@@ -624,10 +624,10 @@ test('languages: further languages must have texts and differ from the language'
 });
 
 /* The values are those tests/instance/parity_test.go checks against the core. */
-[
+/** @type {[string, string, string[]][]} */ ([
 	['logFormat', 'Log format', ['text', 'json']],
 	['logLevel', 'Log level', ['debug', 'info', 'warn', 'error']],
-].forEach(([key, label, values]) => {
+]).forEach(([key, label, values]) => {
 	test(`${label.toLowerCase()}: the form offers the values of the core and validates them`, () => {
 		// Arrange
 		const problems = (v) => instanceSpec.validate({ name: 'x', [key]: v }).filter((p) => p.indexOf(`${label} `) === 0);
