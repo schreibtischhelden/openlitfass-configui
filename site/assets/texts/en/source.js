@@ -59,7 +59,7 @@ const sections = {
 	'source.section.mapping.empty': 'How an item of the source becomes an event',
 	'source.section.translations.title': 'Other languages',
 	'source.section.translations.intro':
-		'Titles, descriptions and links in the further languages of the site, if the source has them.',
+		'Titles, descriptions and links in the other languages of the site, if the source has them.',
 	'source.section.translations.docs': 'Events in further languages in the docs',
 	'source.section.translations.docsPage': 'sources#events-in-further-languages',
 	'source.section.translations.empty': 'Where the source has its events in another language',
@@ -371,6 +371,9 @@ export const source = {
 	'source.homepage.label': 'Homepage',
 	'source.homepage.hint': 'The organiser’s website, linked in the list of sources.',
 	'source.homepage.example': 'https://buehne.example',
+	'source.language.label': 'Language',
+	'source.language.hint': 'Language of its events, such as en; empty for the content language of the instance.',
+	'source.language.error.pattern': 'Enter “Language” as a language tag such as en, de or de-AT.',
 	'source.name.label': 'Source name',
 	'source.name.hint': 'Stable identifier in logs and events.json; leave it empty to use the file name.',
 	'source.priority.label': 'Priority',

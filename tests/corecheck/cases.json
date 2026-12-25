@@ -117,6 +117,28 @@
 		"files": { "instance.json": { "schemaVersion": "{schemaVersion}", "name": "Kiez", "language": "deutsch!" } }
 	},
 	{
+		"name": "instance: content in another language",
+		"file": "instance.json",
+		"want": "ok",
+		"files": {
+			"instance.json": {
+				"schemaVersion": "{schemaVersion}",
+				"name": "Kiez",
+				"language": "en",
+				"languages": ["de"],
+				"contentLanguage": "de-AT"
+			}
+		}
+	},
+	{
+		"name": "instance: content language that is none",
+		"file": "instance.json",
+		"want": "rejected",
+		"files": {
+			"instance.json": { "schemaVersion": "{schemaVersion}", "name": "Kiez", "contentLanguage": "German language" }
+		}
+	},
+	{
 		"name": "instance: further language without texts",
 		"file": "instance.json",
 		"want": "rejected",
@@ -1073,6 +1095,52 @@
 				"forEach": { "var": "ids" }
 			}
 		}
+	},
+	{
+		"name": "source: its language",
+		"file": "sources/verein.json",
+		"want": "ok",
+		"files": {
+			"sources/verein.json": {
+				"type": "rss",
+				"url": "https://verein.example.test/feed",
+				"language": "en-GB",
+				"translations": { "de": {} }
+			}
+		}
+	},
+	{
+		"name": "source: a language that is none",
+		"file": "sources/verein.json",
+		"want": "rejected",
+		"files": {
+			"sources/verein.json": { "type": "rss", "url": "https://verein.example.test/feed", "language": "English" }
+		}
+	},
+	{
+		"name": "source: its language among the translations",
+		"file": "sources/verein.json",
+		"want": "rejected",
+		"files": {
+			"sources/verein.json": {
+				"type": "rss",
+				"url": "https://verein.example.test/feed",
+				"language": "en-GB",
+				"translations": { "en": {} }
+			}
+		}
+	},
+	{
+		"name": "inbox: its language",
+		"file": "inbox/quiz.json",
+		"want": "ok",
+		"files": { "inbox/quiz.json": { "title": "Quiz", "date": "2030-05-01", "language": "en-GB" } }
+	},
+	{
+		"name": "inbox: a language that is none",
+		"file": "inbox/quiz.json",
+		"want": "rejected",
+		"files": { "inbox/quiz.json": { "title": "Quiz", "date": "2030-05-01", "language": "English" } }
 	},
 	{
 		"name": "source: a further language",

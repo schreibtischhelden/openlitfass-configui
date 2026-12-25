@@ -1,5 +1,6 @@
 /* The hand-written part of the schema of the files in sources/. The format
    is described in docs/schema.md. */
+import { LANGUAGE_PATTERN } from './instance.js';
 import { mappingFields } from './source-mapping.js';
 
 /** @typedef {import('../resolve.js').Entry} Entry */
@@ -116,6 +117,7 @@ export const source = {
 		'name',
 		'label',
 		'homepage',
+		'language',
 		'priority',
 		'preset',
 		'params',
@@ -199,6 +201,7 @@ export const source = {
 
 		label: { section: 'basics', control: 'text' },
 		homepage: { section: 'basics', control: 'text', format: 'url' },
+		language: { section: 'basics', control: 'text', pattern: LANGUAGE_PATTERN },
 		name: { section: 'basics', control: 'text' },
 		priority: { section: 'requests', control: 'number', default: 0 },
 		disabled: { section: 'basics', control: 'checkbox' },

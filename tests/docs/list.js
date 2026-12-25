@@ -61,6 +61,7 @@ export const EXCEPTIONS = {
 		aliases: 'set by the core',
 		placeId: 'set by the core',
 		imported: 'set by the core',
+		descriptionLanguage: 'set by the core',
 	},
 	places: {
 		holidayDates: 'output of the site build',
@@ -80,6 +81,7 @@ export const PENDING = {
 	instance: {
 		language: 'de',
 		languages: null,
+		contentLanguage: null,
 		schemaVersion: null,
 		mapTiles: null,
 		mapArea: null,
@@ -88,10 +90,12 @@ export const PENDING = {
 	},
 	source: {
 		hours: null,
+		language: null,
 		'mapping.dateRange': null,
 		'mapping.endDate': null,
 		'mapping.hours': null,
 		translations: null,
 	},
 	places: { 'places.*.translations': null },
+	inbox: { language: null },
 };

@@ -1,5 +1,6 @@
 /* The hand-written part of the schema of the files in inbox/. The format is described
    in docs/schema.md. */
+import { LANGUAGE_PATTERN } from './instance.js';
 
 const setByCore = { input: /** @type {const} */ (false), why: 'set by the core' };
 
@@ -20,6 +21,7 @@ export const inbox = {
 		'category',
 		'categories',
 		'description',
+		'language',
 		'location',
 		'organizer',
 		'url',
@@ -50,6 +52,7 @@ export const inbox = {
 		category: { section: 'event', control: 'text', suggest: 'categories' },
 		categories: { section: 'event', control: 'lines' },
 		description: { section: 'event', control: 'textarea' },
+		language: { section: 'event', control: 'text', pattern: LANGUAGE_PATTERN },
 		organizer: { section: 'event', control: 'text' },
 		url: { section: 'event', control: 'text', format: 'url' },
 		image: { section: 'event', control: 'text', format: 'url' },
@@ -105,5 +108,6 @@ export const inbox = {
 		aliases: setByCore,
 		placeId: setByCore,
 		imported: setByCore,
+		descriptionLanguage: setByCore,
 	},
 };

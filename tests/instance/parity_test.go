@@ -45,6 +45,7 @@ func inMinutes(d time.Duration) any { return int(d / time.Minute) }
 var configUIValues = map[string]func(settings.Settings) any{
 	"language":                   func(s settings.Settings) any { return s.Language.Value },
 	"languages":                  func(s settings.Settings) any { return s.Languages.Value },
+	"contentLanguage":            contentLanguage,
 	"mapTiles":                   func(s settings.Settings) any { return s.MapTiles.Value },
 	"staticPages":                func(s settings.Settings) any { return s.StaticPages.Value },
 	"sitemap":                    func(s settings.Settings) any { return s.Sitemap.Value },
@@ -149,6 +150,14 @@ func same(core, entry any) bool {
 	return reflect.DeepEqual(core, entry)
 }
 
+// contentLanguage is "" by default: then it follows the language.
+func contentLanguage(s settings.Settings) any {
+	if s.ContentLanguage.Source == "language" {
+		return ""
+	}
+	return s.ContentLanguage.Value
+}
+
 func defaultProblems(t *testing.T, e configUIEntry) []string {
 	t.Helper()
 	value, isSetting := configUIValues[e.Key]
@@ -238,6 +247,8 @@ func pair(e configUIEntry) (doc, env string) {
 	switch {
 	case e.Key == "language":
 		return `{"language": "de"}`, "en"
+	case e.Key == "contentLanguage":
+		return `{"contentLanguage": "de"}`, "en"
 	case e.Key == "languages":
 		return `{"language": "fr", "languages": ["de"]}`, "en"
 	case e.Key == "mapTiles":

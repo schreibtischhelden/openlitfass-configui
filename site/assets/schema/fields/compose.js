@@ -66,6 +66,7 @@ const additions = {
 		embed: variable('embed', 'site'),
 		language: variable('language', 'site'),
 		further_languages: variable('further_languages', 'site'),
+		content_language: variable('content_language', 'site'),
 
 		fetch_interval: variable('fetch_interval', 'fetching'),
 		user_agent_contact: variable('user_agent_contact', 'fetching'),

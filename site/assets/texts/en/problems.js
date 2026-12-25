@@ -45,6 +45,7 @@ export const problems = {
 	'problem.preset-param': 'Clear “{value}”: the preset has no such parameter.',
 	'problem.preset-required': 'Enter “{name}”.',
 	'problem.language': 'Choose a language from the list: “{value}” is none.',
+	'problem.language-own': 'Remove “{value}” from the other languages: it is already the “Language” of the source.',
 	'problem.translations-type': 'Remove “{label}”: another openLitfass instance has its events in one language only.',
 	'problem.params-preset': 'Remove “{label}”: the source has no preset.',
 	'problem.area-incomplete': 'Enter latitude, longitude and radius, or clear all three.',

@@ -100,6 +100,9 @@ export const compose = {
 	'compose.further_languages.label': 'Further languages',
 	'compose.further_languages.hint': 'Interface languages in addition, separated by commas; openLitfass 0.16 and later.',
 	'compose.further_languages.example': 'de, en',
+	'compose.content_language.label': 'Content language',
+	'compose.content_language.hint':
+		'Language of the events and your texts, if it is not that of the interface; openLitfass 0.16 and later.',
 
 	'compose.fetch_interval.label': 'Fetch interval',
 	'compose.fetch_interval.hint': 'For example 30m or 6h; 0s only serves what is in data/.',
