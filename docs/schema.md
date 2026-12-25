@@ -1,4 +1,4 @@
-| `opened(row, form)`, `closed(form)` | an entry is opened in its row, or closed |# The schema of the instance files
+# The schema of the instance files
 
 The schema describes every key of the JSON files of an instance once: its
 type, its form control, its limits and its texts. The check of a loaded
@@ -380,7 +380,7 @@ have no placeholders.
 | `columns` | `[{ label, render(row) }]`; without it, the first four short fields |
 | `renamed(from, to, form)` | the name of an entry was changed; returns a note for the user |
 | `removeNote(row, form)` | what the message after a removal adds |
-| `opened(row, form)`, `closed(form)` | an entry is opened in the form above the table, or closed |
+| `opened(row, form)`, `closed(form)` | an entry is opened in its row, or closed |
 
 An entry is named by its `unique` field, or by its first text.
 
