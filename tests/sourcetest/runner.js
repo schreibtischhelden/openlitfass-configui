@@ -11,6 +11,9 @@ import '../compose/unit.js';
 import '../fields/fields.js';
 import '../corecheck/unit.js';
 import '../theme/theme.js';
+import '../forms/unit.js';
+import '../kinds/unit.js';
+import '../pages/unit.js';
 
 const lines = [];
 let failed = 0;
