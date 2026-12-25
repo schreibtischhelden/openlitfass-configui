@@ -134,7 +134,7 @@ const describeExtras = (kind, extras = {}) =>
 	Object.fromEntries(Object.entries(extras).map(([name, entry]) => [name, extraField(kind, name, entry)]));
 
 /** @param {Problem} problem @returns {Shown} */
-const shownOf = ({ path, text, blocks, group }) => ({ rest: path, text, blocks, group });
+const shownOf = ({ path, text, blocks, ofName, group }) => ({ rest: path, text, blocks, ofName, group });
 
 /* Runs what follows from leaving a field. While the mouse button is down it
    waits: a message that moves the page would move the button away from under

@@ -153,7 +153,8 @@ function holidayProblems(files) {
 	const own = found.map((text) => ({ path: 'holidays.json', type: 'holidays', detail: text, text: text }));
 	const lists = REFS.dayListNames(files) || [];
 	const missing = REFS.dayListRefs(files)
-		.filter((r) => lists.indexOf(r.value) < 0)
+		// the field check reports the day list places.json names
+		.filter((r) => r.path !== 'places.json' && lists.indexOf(r.value) < 0)
 		.map((r) => ({
 			path: r.path,
 			type: 'daylist',

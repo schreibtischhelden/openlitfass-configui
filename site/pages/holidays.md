@@ -14,12 +14,6 @@ contains itself), the whole inbox fails for that run.
 
 <div data-cfg-import></div>
 
-## Day lists
-
-:::form
-List name* = ___
-Days* = [___]:2
-[[ Add list ]]
-:::
+<div data-cfg-form></div>
 
 <div data-cfg-output></div>

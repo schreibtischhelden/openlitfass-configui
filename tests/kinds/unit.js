@@ -9,12 +9,12 @@ import {
 	daysInYear,
 	daysText,
 	easterSunday,
-	itemsOf,
 	listsOf,
 	listsWith,
 	renameInLists,
 } from '../../site/assets/kinds/holidays/days.js';
 import { spec as holidays } from '../../site/assets/kinds/holidays/page.js';
+import { holidaysRules } from '../../site/assets/kinds/holidays/rules.js';
 import { spec as inbox } from '../../site/assets/kinds/inbox/page.js';
 import {
 	coordinateProblems,
@@ -113,15 +113,38 @@ test('holidays: more than eight days are shortened', () => {
 	eq(daysText(days.slice(0, 2)).shown, '1 Jan, 2 Jan');
 });
 
-test('holidays: lists of a file and of the editor', () => {
-	const items = itemsOf({ a: ['05-01'], b: ['a', ' a '] });
-	eq(items, [
-		{ name: 'a', days: ['05-01'] },
-		{ name: 'b', days: ['a', ' a '] },
+test('holidays: lists in lists of the rows of the form', () => {
+	const rows = [
+		{ key: 'a', value: ['05-01'] },
+		{ key: 'b', value: ['a', ' a '] },
+		{ key: 'c', value: 'no list' },
+	];
+	eq(listsWith(rows, 'a'), ['b']);
+	renameInLists(rows, 'a', 'd');
+	eq(listsOf(rows), { a: ['05-01'], b: ['d', 'd'], c: [] });
+});
+
+test('holidays: days and lists are accepted', () => {
+	eq(holidaysRules({ a: ['05-01', '2026-12-24', '*-13', 'easter+1'], b: ['a', ' a '] }), []);
+});
+
+test('holidays: a name that looks like a day blocks the entry at the name', () => {
+	eq(holidaysRules({ '12-25': ['05-01'] }), [
+		{ path: '12-25', text: 'The name “12-25” looks like a day; pick another name.', blocks: true, ofName: true },
 	]);
-	eq(listsWith(items, 'a'), ['b']);
-	renameInLists(items, 'a', 'c');
-	eq(listsOf(items), { a: ['05-01'], b: ['c', 'c'] });
+});
+
+test('holidays: unknown entries and lists that include themselves', () => {
+	const problems = holidaysRules({ a: ['a', 'nonsense'], b: ['c'], c: ['b'] });
+	eq(
+		problems.map((p) => [p.path, !!p.blocks]),
+		[
+			['a', true],
+			['a', false],
+			['b', false],
+		],
+	);
+	ok(problems[2].text.includes('b → c → b'));
 });
 
 test('inbox: the price of the form and the choice a file stands for', () => {
