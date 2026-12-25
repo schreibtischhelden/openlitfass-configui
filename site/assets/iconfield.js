@@ -23,13 +23,16 @@ function iconPreview(paths) {
 	return svg;
 }
 
-/* live icon preview below an icon textarea */
-function iconField(root, name, labelName) {
-	const area = field(root, name);
-	if (!area) return;
+/**
+ * The icon picker and the live preview for a textarea with path data.
+ *
+ * @param {HTMLTextAreaElement} area
+ * @param {() => string} searchFor what the picker searches for at first
+ */
+function iconTools(area, searchFor) {
 	const preview = el('div', { class: 'cfg-icon-preview', 'aria-live': 'polite' });
 	const pick = button('Pick an icon…', () => {
-		ICON_PICKER.open(tools, getValue(root, labelName), (paths) => {
+		ICON_PICKER.open(tools, searchFor(), (paths) => {
 			area.value = paths.join('\n');
 			area.dispatchEvent(new Event('input', { bubbles: true }));
 			area.focus();
@@ -41,9 +44,6 @@ function iconField(root, name, labelName) {
 		el('a', { href: TABLER_URL, target: '_blank', rel: 'noopener', text: 'Tabler Icons' }),
 		' (outline, MIT Licence) and paste it here.',
 	]);
-	const after = area.nextElementSibling?.classList.contains('cfg-hint') ? area.nextElementSibling : area;
-	after.insertAdjacentElement('afterend', tools);
-	tools.insertAdjacentElement('afterend', preview);
 	const update = () => {
 		const icon = parseIcon(area.value);
 		preview.textContent = '';
@@ -58,8 +58,18 @@ function iconField(root, name, labelName) {
 		);
 	};
 	area.addEventListener('input', update);
+	return { elements: [tools, preview], update };
+}
+
+/* the icon tools below the icon field of a :::form block */
+function iconField(root, name, labelName) {
+	const area = field(root, name);
+	if (!area) return;
+	const { elements, update } = iconTools(area, () => getValue(root, labelName));
+	const after = area.nextElementSibling?.classList.contains('cfg-hint') ? area.nextElementSibling : area;
+	after.after(...elements);
 	area.form.addEventListener('reset', () => setTimeout(update));
 	area.form.addEventListener('cfg:filled', update);
 }
 
-export { iconField, iconPreview };
+export { iconField, iconPreview, iconTools };

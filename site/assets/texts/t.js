@@ -4,6 +4,7 @@
    (web/js/i18n.js). The result is plain text: escape it before it goes into
    HTML. */
 import { categories } from './en/categories.js';
+import { form } from './en/form.js';
 import { holidays } from './en/holidays.js';
 import { inbox } from './en/inbox.js';
 import { instance } from './en/instance.js';
@@ -13,7 +14,7 @@ import { source } from './en/source.js';
 /** @typedef {Record<string, string>} Texts */
 
 /** @type {Texts} */
-export const texts = { ...categories, ...holidays, ...inbox, ...instance, ...places, ...source };
+export const texts = { ...form, ...categories, ...holidays, ...inbox, ...instance, ...places, ...source };
 
 /**
  * @param {string} locale For the plural rules.

@@ -1815,6 +1815,105 @@ main h1 + p:has(> code) {
 	}
 }
 
+/* forms built from the schema (assets/form/) */
+
+.cfg-form {
+	margin: var(--space-4) 0;
+	padding: var(--space-4);
+	background: var(--bg-surface);
+	border: 1px solid var(--border-color);
+	border-radius: var(--radius-s);
+}
+.cfg-form .cfg-form {
+	background: var(--bg-page);
+}
+.cfg-form,
+.cfg-fields {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--space-5);
+}
+.cfg-field {
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+.cfg-group-field:has(.cfg-field) {
+	padding: 0 0 0 var(--space-4);
+	border-left: 2px solid var(--border-color);
+}
+.cfg-label {
+	font-weight: 600;
+}
+.cfg-field > .cfg-label {
+	display: block;
+	padding: 0;
+}
+.cfg-field > .cfg-label:has(> input) {
+	display: inline-flex;
+}
+.cfg-required {
+	font-weight: 400;
+	color: var(--text-muted);
+}
+.cfg-field > .cfg-hint,
+.cfg-entries > .cfg-hint {
+	margin: var(--space-1) 0 0;
+}
+.cfg-field :is(input:not([type="checkbox"], [type="color"]), textarea, select) {
+	width: 100%;
+	min-height: var(--control-min);
+	padding: var(--space-2) var(--space-3);
+	font: inherit;
+	color: var(--text-primary);
+	background: var(--bg-surface);
+	border: 1px solid var(--border-strong);
+	border-radius: var(--radius-s);
+}
+.cfg-field > :is(input, textarea, select),
+.cfg-field > div {
+	margin-top: var(--space-2);
+}
+.cfg-field textarea {
+	display: block;
+	resize: vertical;
+}
+.cfg-field textarea:not(.cfg-prose) {
+	font-family: var(--mono);
+	font-size: var(--text-sm);
+}
+.cfg-field :is(input, textarea, select)[aria-invalid="true"] {
+	border: 2px solid var(--text-danger);
+}
+.cfg-icon-tools {
+	margin: var(--space-2) 0 0;
+	color: var(--text-muted);
+}
+.cfg-choices {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-1) var(--space-4);
+}
+.cfg-error {
+	margin: var(--space-1) 0 0;
+	color: var(--text-danger);
+	font-size: var(--text-sm);
+	overflow-wrap: anywhere;
+}
+.cfg-error::before {
+	content: "\26A0\20";
+}
+.cfg-entries {
+	margin: var(--space-4) 0;
+}
+.cfg-entries-label {
+	margin: 0;
+}
+.cfg-entry > .cfg-message {
+	margin: 0;
+}
+
 /* the loaded files as a tree in the menu, and their marks (#140) */
 
 .cfg-menu-head {

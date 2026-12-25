@@ -6,9 +6,10 @@ import { ANNOUNCE_DELAY, statusText } from './resulttext.js';
 
 /**
  * A problem of the file, as a sentence. With `field`, the panel links to the
- * input it is about.
+ * input it is about; `reveal` first opens what holds the input, such as the
+ * entry of a list, and returns it.
  *
- * @typedef {string | { text: string, field?: HTMLElement | null }} Problem
+ * @typedef {string | { text: string, field?: HTMLElement | null, reveal?: () => HTMLElement | null }} Problem
  */
 
 /* opens what hides the field, then scrolls to it and focuses it */
@@ -29,7 +30,7 @@ function problemLine(bar, problem) {
 	link.addEventListener('click', (event) => {
 		event.preventDefault();
 		close(bar, false);
-		goTo(field);
+		goTo(problem.reveal?.() || field);
 	});
 	return el('li', {}, [link]);
 }
@@ -193,7 +194,7 @@ function showList(list, items) {
 }
 
 function showProblems(bar, problems, notes) {
-	const key = JSON.stringify([problems.map((p) => (typeof p === 'string' ? p : p.text)), notes]);
+	const key = JSON.stringify([problems.map((p) => (typeof p === 'string' ? p : [p.text, p.field?.id])), notes]);
 	if (key === bar.shown) return;
 	bar.shown = key;
 	const { nodes } = bar;

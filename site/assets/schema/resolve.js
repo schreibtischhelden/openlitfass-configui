@@ -26,6 +26,8 @@
  * @property {number} [max]
  * @property {number} [maxLength]
  * @property {string} [pattern]
+ * @property {'date' | 'time' | 'url'} [format]
+ * @property {boolean} [raw]
  * @property {number | 'any'} [step]
  * @property {string | number | boolean | string[]} [default]
  * @property {(string | number)[]} [choices]

@@ -2,8 +2,10 @@
    written by walk_test.go) has an input in a form, or is listed below with
    the reason why it has none. The inputs are the field descriptors of
    kinds/forms.js (forms) whose label is in a :::form block of
-   the page (window.CONFIG_PAGES). */
+   the page (window.CONFIG_PAGES). Kinds whose page is built from the schema
+   (migrated) are left to tests/schema. */
 import { forms } from '../../site/assets/kinds/forms.js';
+import { ADDITIONS } from '../../site/assets/schema/versions.js';
 import { eq, test } from '../sourcetest/harness.js';
 
 /* field paths without an input, each with its reason; a path covers the
@@ -100,7 +102,8 @@ const covers = (list, path) => list.some((entry) => path === entry || path.index
 /* the tests that need the data scripts/test.sh takes from the core */
 function parityTests() {
 	test('fields: every kind of file of the core has a form', () => {
-		eq(Object.keys(forms).sort(), Object.keys(window.CORE_FIELDS).sort());
+		const old = Object.keys(window.CORE_FIELDS).filter((kind) => !ADDITIONS[kind]?.migrated);
+		eq(Object.keys(forms).sort(), old.sort());
 	});
 
 	Object.keys(forms).forEach((kind) => {

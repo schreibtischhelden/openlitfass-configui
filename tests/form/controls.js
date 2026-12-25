@@ -1,0 +1,362 @@
+/* Every control of the form builder (site/assets/form/controls/), in a form
+   with one field. */
+import { eq, ok, test } from '../sourcetest/harness.js';
+import { errorsOf, press, schemaOf, settle, type, withForm } from './helpers.js';
+
+/* a form whose only key is `x` */
+const withField = (node, entry, use, options) =>
+	withForm(schemaOf({ x: node }, { x: entry }), options, (form) => use(form, form.find('x')));
+const fileOf = (form) => form.content().file;
+
+/* control, type, entry, value of the file, how the input shows it, what the
+   user types and what is saved then */
+/** @type {[string, any, any, any, string, string, any][]} */
+const INPUTS = [
+	['text', 's', {}, ' a ', ' a ', ' b ', 'b'],
+	['text', 's', { raw: true }, 'a', 'a', ' / ', ' / '],
+	['textarea', 's', {}, 'a\nb', 'a\nb', 'c\nd\n', 'c\nd'],
+	['number', 'i', {}, 3, '3', '4', 4],
+	['number', 'f', {}, 1.5, '1.5', '-0.25', -0.25],
+	['select', 's', { choices: ['a', 'b'] }, 'a', 'a', 'b', 'b'],
+	['lines', { l: 's' }, {}, ['a', ' b'], 'a\n b', 'c\n\n d ', ['c', 'd']],
+	['lines', { l: 'i' }, {}, [1, 2], '1\n2', '3\n-4', [3, -4]],
+	['icon', { l: 's' }, {}, ['M0 0', 'M1 1'], 'M0 0\nM1 1', '<svg><path d="M2 2"/></svg>', ['M2 2']],
+	['colour', 's', {}, '#ABCDEF', '#ABCDEF', 'teal', 'teal'],
+];
+
+INPUTS.forEach(([control, node, more, value, shown, typed, saved]) => {
+	test(`form control ${control}: ${JSON.stringify(value)} is shown, kept and changed`, () =>
+		withField(node, { control, ...more }, (form, input) => {
+			// Arrange
+			form.load({ x: value });
+			eq([input.value, fileOf(form)], [shown, { x: value }]);
+			// Act
+			type(input, typed);
+			// Assert
+			eq(fileOf(form), { x: saved });
+			type(input, '');
+			eq(fileOf(form), {});
+		}));
+
+	test(`form control ${control}: the input has its path as name and a visible label`, () =>
+		withField(node, { control, required: true, ...more }, (_form, input) => {
+			eq([input.name, input.labels.length, input.labels[0].textContent], ['x', 1, 'x (required)']);
+			ok(input.required, 'not required');
+		}));
+});
+
+test('form control text: suggestions and the limit of the length', () =>
+	withField(
+		's',
+		{ control: 'text', maxLength: 5, suggest: 'categories' },
+		(form, input) => {
+			form.load({ x: 'a' });
+			eq(input.maxLength, 5);
+			eq(
+				[...input.list.options].map((option) => option.value),
+				['a', 'b'],
+			);
+		},
+		{ suggestions: { categories: (file) => [file.x, 'b'].filter(Boolean) } },
+	));
+test('form control text: a date has the input of the browser', () =>
+	withField('s', { control: 'text', format: 'date' }, (form, input) => {
+		form.load({ x: '2026-05-01' });
+		eq([input.type, input.value], ['date', '2026-05-01']);
+		type(input, '2026-05-02');
+		eq(fileOf(form), { x: '2026-05-02' });
+	}));
+
+test('form control text: what is no time is shown as it stands in the file', () =>
+	withField('s', { control: 'text', format: 'time' }, (form, input) => {
+		form.load({ x: '24:00' });
+		eq([input.type, input.value, fileOf(form)], ['text', '24:00', { x: '24:00' }]);
+		form.load({ x: '19:30' });
+		eq([input.type, input.value], ['time', '19:30']);
+	}));
+
+test('form control number: the limits and the step follow from the schema', () =>
+	withField('f', { control: 'number', min: 1, max: 5 }, (_form, input) => {
+		eq([input.min, input.max, input.step], ['1', '5', 'any']);
+	}));
+
+test('form control number: a text in the file stays as it is', () =>
+	withField('i', { control: 'number' }, (form, input) => {
+		form.load({ x: 'many' });
+		eq([input.value, fileOf(form)], ['', { x: 'many' }]);
+	}));
+
+test('form control checkbox: shows the default and saves what differs from it', () =>
+	withField('b', { control: 'checkbox', default: true }, (form, input) => {
+		form.load({});
+		eq([input.checked, fileOf(form)], [true, {}]);
+		input.click();
+		eq(fileOf(form), { x: false });
+		input.click();
+		eq(fileOf(form), {});
+	}));
+
+test('form control checkbox: an explicit default stays in the file', () =>
+	withField('b', { control: 'checkbox' }, (form, input) => {
+		form.load({ x: false });
+		eq([input.checked, input.labels[0].textContent, fileOf(form)], [false, 'x', { x: false }]);
+	}));
+
+test('form control select: the default is offered as the empty choice', () =>
+	withField('s', { control: 'select', choices: ['a', 'b'], default: 'a' }, (_form, input) => {
+		eq(
+			[...input.options].map((option) => option.text),
+			['Default (a)', 'a', 'b'],
+		);
+	}));
+
+test('form control select: a value that is no choice is kept and offered', () =>
+	withField('s', { control: 'select', choices: ['a'] }, (form, input) => {
+		form.load({ x: 'old' });
+		eq([input.value, fileOf(form)], ['old', { x: 'old' }]);
+		form.load({ x: 'a' });
+		eq(
+			[...input.options].map((option) => option.value),
+			['', 'a'],
+		);
+	}));
+
+test('form control choices: keeps the order of the file until it is changed', () =>
+	withField({ l: 's' }, { control: 'choices', choices: ['a', 'b', 'c'] }, (form) => {
+		form.load({ x: ['c', 'a', 'z'] });
+		eq(fileOf(form), { x: ['c', 'a', 'z'] });
+		const boxes = [...form.element.querySelectorAll('input')];
+		eq(
+			boxes.map((box) => [box.labels[0].textContent, box.checked]),
+			[
+				['a', true],
+				['b', false],
+				['c', true],
+				['z', true],
+			],
+		);
+		boxes[1].click();
+		eq(fileOf(form), { x: ['a', 'b', 'c', 'z'] });
+	}));
+
+test('form control lines: what is no whole number is reported', () =>
+	withField({ l: 'i' }, { control: 'lines' }, async (form, input) => {
+		type(input, '1\ntwo');
+		eq(
+			form.problems().map(({ text }) => text),
+			['Enter whole numbers for “x”, one per line.'],
+		);
+	}));
+
+test('form control icon: previews the paths', () =>
+	withField({ l: 's' }, { control: 'icon' }, (form) => {
+		form.load({ x: ['M0 0', 'M1 1'] });
+		eq(form.element.querySelectorAll('.cfg-icon-preview path').length, 2);
+	}));
+
+test('form control colour: the picker and the text follow each other', () =>
+	withField('s', { control: 'colour' }, (form, input) => {
+		const picker = form.element.querySelector('input[type="color"]');
+		type(input, '#aabbcc');
+		eq(picker.value, '#aabbcc');
+		type(picker, '#112233');
+		eq([input.value, fileOf(form)], ['#112233', { x: '#112233' }]);
+	}));
+
+const AREA = { control: 'object', fields: { lat: { control: 'number' }, lng: { control: 'number' } } };
+const AREA_NODE = { o: { lat: 'f', lng: 'f' } };
+
+test('form control object: a group with a legend; without values it is left out', () =>
+	withField(AREA_NODE, AREA, (form) => {
+		form.load({ x: { lat: 1, more: 2 } });
+		eq(form.element.querySelector('fieldset legend').textContent, 'x');
+		eq(form.find('x.lng').name, 'x.lng');
+		type(form.find('x.lng'), '3');
+		eq(fileOf(form), { x: { lat: 1, lng: 3, more: 2 } });
+		form.load({});
+		eq(fileOf(form), {});
+	}));
+
+const ROWS = {
+	control: 'list',
+	item: { fields: { id: { control: 'text', required: true, unique: true }, note: { control: 'text' } } },
+};
+const ROWS_NODE = { l: { o: { id: 's', note: 's' } } };
+
+test('form control list: entries are added, edited and moved and keep unknown keys', () =>
+	withField(ROWS_NODE, ROWS, (form) => {
+		form.load({ x: [{ id: 'a', extra: 1 }, { id: 'b' }] });
+		const id = form.element.querySelector('[name="x.*.id"]');
+		// add
+		type(id, 'c');
+		press(form.element, 'Add entry');
+		eq(fileOf(form).x, [{ id: 'a', extra: 1 }, { id: 'b' }, { id: 'c' }]);
+		eq(id.value, '');
+		// edit
+		press(form.element, 'Edit “a”');
+		eq(id.value, 'a');
+		type(id, 'd');
+		press(form.element, 'Save changes');
+		// move
+		press(form.element, 'Move “d” down');
+		eq(fileOf(form).x, [{ id: 'b' }, { id: 'd', extra: 1 }, { id: 'c' }]);
+		eq(document.activeElement.getAttribute('aria-label'), 'Move “d” down');
+	}));
+
+test('form control list: an entry with a problem is not saved', () =>
+	withField(ROWS_NODE, ROWS, (form) => {
+		form.load({ x: [{ id: 'a' }] });
+		const id = form.element.querySelector('[name="x.*.id"]');
+		eq(errorsOf(form.element), []);
+		press(form.element, 'Add entry');
+		eq(errorsOf(form.element), ['Fill in “x.*.id”.']);
+		eq([id.getAttribute('aria-invalid'), document.activeElement === id], ['true', true]);
+		type(id, 'a');
+		form.update();
+		eq(errorsOf(form.element), ['There is already an entry “a”.']);
+		press(form.element, 'Add entry');
+		eq(fileOf(form).x, [{ id: 'a' }]);
+		press(form.element, 'Edit “a”');
+		eq(errorsOf(form.element), []);
+	}));
+
+test('form control list: Enter in an input saves the entry', () =>
+	withField(ROWS_NODE, ROWS, (form) => {
+		const id = form.element.querySelector('[name="x.*.id"]');
+		type(id, 'a');
+		id.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+		eq(fileOf(form), { x: [{ id: 'a' }] });
+	}));
+
+test('form control list: the page gives columns and hears of new names', async () => {
+	const renames = [];
+	const lists = {
+		x: {
+			columns: [{ label: 'Name', render: ({ value }) => value.id }],
+			renamed: (from, to, form) => {
+				renames.push([from, to, form.at('x').get().length]);
+				return 'Noted.';
+			},
+		},
+	};
+	await withField(
+		ROWS_NODE,
+		ROWS,
+		(form) => {
+			form.load({ x: [{ id: 'a' }] });
+			press(form.element, 'Edit “a”');
+			type(form.element.querySelector('[name="x.*.id"]'), 'b');
+			press(form.element, 'Save changes');
+			eq(renames, [['a', 'b', 1]]);
+			eq(form.element.querySelector('.cfg-message').textContent, 'Saved “b”. Noted.');
+			eq(form.element.querySelector('th').textContent, 'Name');
+		},
+		{ lists },
+	);
+});
+
+const NESTED = { control: 'list', item: { fields: { id: { control: 'text' }, rows: ROWS } } };
+
+test('form control list: a list in an entry has to be finished first', () =>
+	withField({ l: { o: { id: 's', rows: ROWS_NODE } } }, NESTED, (form) => {
+		type(form.element.querySelector('[name="x.*.id"]'), 'outer');
+		type(form.element.querySelector('[name="x.*.rows.*.id"]'), 'inner');
+		const [inner, outer] = [...form.element.querySelectorAll('button')].filter((b) => b.textContent === 'Add entry');
+		outer.click();
+		eq(fileOf(form), {});
+		inner.click();
+		outer.click();
+		eq(fileOf(form), { x: [{ id: 'outer', rows: [{ id: 'inner' }] }] });
+	}));
+
+test('form control map: texts by name, renamed without losing their place', () =>
+	withField({ m: 's' }, { control: 'map', value: { control: 'text' } }, (form) => {
+		form.load({ x: { a: '1', b: '2' } });
+		press(form.element, 'Edit “a”');
+		type(form.element.querySelector('[name="x.key"]'), 'c');
+		type(form.element.querySelector('[name="x.*"]'), '3');
+		press(form.element, 'Save changes');
+		eq(JSON.stringify(fileOf(form)), '{"x":{"c":"3","b":"2"}}');
+	}));
+
+test('form control map: a name is needed and stands once', () =>
+	withField({ m: 's' }, { control: 'map', value: { control: 'text' } }, (form) => {
+		form.load({ x: { a: '1' } });
+		const name = form.element.querySelector('[name="x.key"]');
+		type(form.element.querySelector('[name="x.*"]'), '2');
+		press(form.element, 'Add entry');
+		eq(errorsOf(form.element), ['Fill in “x.key”.']);
+		type(name, 'a');
+		press(form.element, 'Add entry');
+		eq(errorsOf(form.element), ['There is already an entry “a”.']);
+		eq(fileOf(form), { x: { a: '1' } });
+	}));
+
+test('form control map: objects with a short form', () =>
+	withField(
+		{ m: { c: { selector: 's', all: 'b' } } },
+		{
+			control: 'map',
+			value: {
+				control: 'object',
+				short: 'selector',
+				fields: { selector: { control: 'text' }, all: { control: 'checkbox' } },
+			},
+		},
+		(form) => {
+			form.load({ x: { title: 'h1' } });
+			press(form.element, 'Edit “title”');
+			eq(form.element.querySelector('[name="x.*.selector"]').value, 'h1');
+			form.element.querySelector('[name="x.*.all"]').click();
+			press(form.element, 'Save changes');
+			eq(fileOf(form), { x: { title: { selector: 'h1', all: true } } });
+		},
+	));
+
+/* a widget for two keys, as a page would write it */
+function pairWidget(fields, { changed }) {
+	const element = document.createElement('div');
+	/** @type {[string, HTMLInputElement][]} */
+	const inputs = Object.keys(fields).map((key) => {
+		const input = Object.assign(document.createElement('input'), { ariaLabel: key });
+		element.append(input);
+		return [key, input];
+	});
+	return {
+		element,
+		get: () => Object.fromEntries(inputs.map(([key, input]) => [key, input.value]).filter(([, value]) => value)),
+		set(values) {
+			for (const [key, input] of inputs) input.value = values[key] || '';
+			changed();
+		},
+		find: (rest) => inputs.find(([key]) => key === rest)?.[1] || null,
+	};
+}
+
+test('form control custom: a widget for two keys', () => {
+	const custom = { control: 'custom', widget: 'pair' };
+	return withForm(
+		schemaOf({ a: 's', b: 's' }, { a: { ...custom, required: true }, b: custom }),
+		{ widgets: { pair: pairWidget } },
+		(form) => {
+			eq(form.element.querySelectorAll('fieldset').length, 1);
+			form.load({ b: '2' }, { reveal: true });
+			eq(errorsOf(form.element), ['Fill in “a”.']);
+			eq(form.find('b').ariaLabel, 'b');
+			type(form.find('a'), '1');
+			eq([fileOf(form), errorsOf(form.element).length], [{ a: '1', b: '2' }, 1]);
+			form.update();
+			eq(errorsOf(form.element), []);
+		},
+	);
+});
+
+test('form control custom: an unknown widget fails when the form is built', async () => {
+	let message = '';
+	try {
+		await withField('s', { control: 'custom', widget: 'gone' }, settle);
+	} catch (e) {
+		message = e.message;
+	}
+	eq(message, 'x: the page registers no widget “gone”');
+});

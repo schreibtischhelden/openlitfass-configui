@@ -27,6 +27,8 @@ function currentPage() {
 
 async function setUpKind(main, page) {
 	const [kind, shell] = await Promise.all([KINDS[page](), import('./pageshell.js')]);
+	// a page built from the schema loads it first
+	await kind.spec.prepare?.();
 	shell.setUp(main, kind.spec, page);
 }
 

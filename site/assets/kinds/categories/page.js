@@ -1,64 +1,59 @@
-/* openLitfass config: the page of categories.json. */
-import { datalist, decorate, getValue, readObject, setValue, writeObject } from '../../formfields.js';
-import { iconField, iconPreview } from '../../iconfield.js';
+/* openLitfass config: the page of categories.json: what the form built from
+   the schema cannot know about categories. */
+import { schemaPage } from '../../form/page.js';
+import { iconPreview } from '../../iconfield.js';
 import { removeNote, renameElsewhere, usedIn } from '../../instancerefs.js';
-import { listEditor } from '../../listeditor.js';
 import * as WS from '../../workspace.js';
-import { CATEGORIES_TOP, CATEGORY } from './fields.js';
-import { categoriesProblems, membersOf } from './rules.js';
+import { categoriesRules, membersOf } from './rules.js';
 
-const spec = {
-	file: 'categories.json',
-	keys: () => ['fallback', 'categories'],
-	init: (ctx) => {
-		decorate(ctx.main, CATEGORIES_TOP);
-		const columns = [
-			{ label: 'Icon', render: (c) => iconPreview(c.icon) },
-			{ label: 'Name', render: (c) => c.name },
-			{ label: 'Group', render: (c) => c.group || '' },
-			{ label: 'Family-friendly', render: (c) => (c.familyFriendly ? 'yes' : '') },
-		];
-		if (WS.active()) columns.push({ label: 'Used in', render: (c) => usedIn(WS.categoryRefs(), c.name) });
-		ctx.list = listEditor(ctx, {
-			anchor: 'category_name',
-			descs: CATEGORY,
-			key: 'name',
-			empty: 'No categories yet. Add the first one above.',
-			columns: columns,
-			check: (c) => (c.group && c.group === c.name ? 'A category cannot be its own group.' : ''),
-			onChange: (items) =>
-				datalist(
-					'cfg-categories',
-					items.map((c) => c.name),
-				),
-			onRename: (from, to, items) => {
-				items.forEach((c) => {
-					if (c.group === from) c.group = to;
-				});
-				if (getValue(ctx.main, 'fallback_category') === from) setValue(ctx.main, 'fallback_category', to);
-				return renameElsewhere('category', from, to, WS.categoryRefs(), WS.renameCategory);
+const COLUMNS = [
+	{ label: 'Icon', render: ({ value }) => iconPreview(value.icon) },
+	{ label: 'Name', render: ({ value }) => value.name },
+	{ label: 'Group', render: ({ value }) => value.group || '' },
+	{ label: 'Family-friendly', render: ({ value }) => (value.familyFriendly ? 'yes' : '') },
+];
+const USED_IN = { label: 'Used in', render: ({ value }) => usedIn(WS.categoryRefs(), value.name) };
+
+const entriesOf = (form) =>
+	form
+		.at('categories')
+		.get()
+		.map(({ value }) => value);
+
+/* the new name goes to the groups and the fallback of this file, and to the
+   other files of the loaded instance */
+function renamed(from, to, form) {
+	for (const category of entriesOf(form)) {
+		if (category.group === from) category.group = to;
+	}
+	const fallback = form.at('fallback');
+	if (fallback.get() === from) fallback.set(to);
+	return renameElsewhere('category', from, to, WS.categoryRefs(), WS.renameCategory);
+}
+
+function noteOnRemoval({ value }, form) {
+	const groups = membersOf(entriesOf(form), value.name);
+	return [
+		groups.length ? `It is the group of ${groups.join(', ')}.` : '',
+		removeNote(WS.categoryRefs(), value.name, 'Events with this category then get the fallback icon.'),
+	]
+		.filter(Boolean)
+		.join('\n');
+}
+
+const spec = schemaPage({
+	kind: 'categories',
+	rules: categoriesRules,
+	suggestions: { categories: (file) => file.categories.map(({ name }) => name).filter(Boolean) },
+	lists: {
+		categories: {
+			get columns() {
+				return WS.active() ? [...COLUMNS, USED_IN] : COLUMNS;
 			},
-			removeNote: (c) => {
-				const groups = membersOf(ctx.list.items(), c.name);
-				const notes = [];
-				if (groups.length) notes.push(`It is the group of ${groups.join(', ')}.`);
-				notes.push(removeNote(WS.categoryRefs(), c.name, 'Events with this category then get the fallback icon.'));
-				return notes.filter(Boolean).join('\n');
-			},
-		});
-		iconField(ctx.main, 'icon', 'category_name');
+			renamed,
+			removeNote: noteOnRemoval,
+		},
 	},
-	build: (ctx) => {
-		const obj = readObject(ctx.main, CATEGORIES_TOP);
-		obj.categories = ctx.list.items();
-		if (!('fallback' in obj)) obj.fallback = '';
-		return { fallback: obj.fallback, categories: obj.categories };
-	},
-	load: (ctx, obj) => {
-		writeObject(ctx.main, CATEGORIES_TOP, obj);
-		ctx.list.set(obj.categories);
-	},
-	validate: (obj) => categoriesProblems(obj),
-};
+});
 
 export { spec };

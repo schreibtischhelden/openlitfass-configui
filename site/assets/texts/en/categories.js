@@ -2,4 +2,33 @@
    docs/schema.md. */
 
 /** @type {import('../t.js').Texts} */
-export const categories = {};
+export const categories = {
+	'categories.section.categories.title': 'Categories',
+	'categories.section.categories.intro': 'Add the categories in the order they should appear in the filter panel.',
+	'categories.section.categories.empty': 'The categories of the filter panel',
+	'categories.section.fallback.title': 'Fallback',
+	'categories.section.fallback.empty': 'For events without a category',
+
+	'categories.categories.label': 'Categories',
+	'categories.categories.add': 'Add category',
+	'categories.categories.empty': 'No categories yet. Add the first one above.',
+	'categories.categories.error.required': 'Add at least one category.',
+
+	'categories.categories.*.name.label': 'Category name',
+	'categories.categories.*.name.hint': 'As it appears in events and in the filter.',
+	'categories.categories.*.name.example': 'Kultur',
+	'categories.categories.*.icon.label': 'Icon',
+	'categories.categories.*.icon.hint':
+		'SVG path data, one path per line, drawn in a 24 × 24 box. Or paste a whole <svg>.',
+	'categories.categories.*.icon.example': 'M12 21a9 9 0 0 1 0 -18…',
+	'categories.categories.*.icon.error.required': 'Pick an icon or paste its path data.',
+	'categories.categories.*.group.label': 'Group',
+	'categories.categories.*.group.hint': 'Optional: another category this one belongs to (one level deep).',
+	'categories.categories.*.familyFriendly.label': 'Family-friendly',
+	'categories.categories.*.familyFriendly.hint': 'Every event that has this category is marked as family-friendly.',
+
+	'categories.fallback.label': 'Fallback category',
+	'categories.fallback.hint': 'For events without a category. Must be one of the categories above.',
+	'categories.fallback.example': 'Unkategorisiert',
+	'categories.fallback.error.required': 'The fallback category is required.',
+};

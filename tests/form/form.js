@@ -1,0 +1,194 @@
+/* The form as a whole (site/assets/form/form.js): sections, conditions, when
+   problems are shown, and what the page asks it. */
+import { resolve } from '../../site/assets/schema/resolve.js';
+import { eq, test } from '../sourcetest/harness.js';
+import { errorsOf, schemaOf, settle, type, withForm } from './helpers.js';
+
+const SECTIONS = [
+	{ id: 'main', open: true },
+	{ id: 'web', when: { key: 'type', in: ['web'] } },
+];
+const schema = schemaOf(
+	{ type: 's', name: 's', url: 's', port: 'i', old: 's' },
+	{
+		type: { section: 'main', control: 'select', choices: ['web', 'file'], default: 'file' },
+		name: { section: 'main', control: 'text', required: true },
+		old: { section: 'main', control: 'text', deprecated: true },
+		url: { section: 'web', control: 'text', required: true },
+		port: { section: 'web', control: 'number', when: { key: 'url', in: ['x'] } },
+	},
+	{ sections: SECTIONS },
+);
+const shown = (form) =>
+	[...form.element.querySelectorAll('input, select')]
+		.filter((input) => !input.closest('[hidden]'))
+		.map((input) => input.name);
+
+test('form: sections stand in their order with a heading', () =>
+	withForm(schema, {}, (form) => {
+		eq(
+			[...form.element.querySelectorAll('section')].map((s) => [s.dataset.section, s.querySelector('h2').textContent]),
+			[
+				['main', 'main'],
+				['web', 'web'],
+			],
+		);
+	}));
+
+test('form: conditions show and hide sections and fields', () =>
+	withForm(schema, {}, (form) => {
+		form.load({});
+		eq(shown(form), ['type', 'name']);
+		form.load({ type: 'web' });
+		eq(shown(form), ['type', 'name', 'url']);
+		type(form.find('url'), 'x');
+		form.update();
+		eq(shown(form), ['type', 'name', 'url', 'port']);
+	}));
+
+test('form: a deprecated field shows only when the file has it', () =>
+	withForm(schema, {}, (form) => {
+		form.load({ old: 'x' });
+		eq(shown(form), ['type', 'name', 'old']);
+	}));
+
+test('form: a field a condition hides is left out and noted', () =>
+	withForm(schema, {}, (form) => {
+		form.load({ type: 'file', name: 'n', url: 'x' });
+		eq(form.content(), { file: { type: 'file', name: 'n' }, leftOut: ['url'] });
+		eq(form.notes().length, 1);
+	}));
+
+test('form: a section says whether it holds values and problems', () =>
+	withForm(schema, {}, (form) => {
+		const states = () => form.sections.map(({ state }) => [state.hidden, state.filled, state.problems]);
+		form.load({});
+		eq(states(), [
+			[false, false, 1],
+			[true, false, 0],
+		]);
+		form.load({ type: 'web', name: 'n' });
+		eq(states(), [
+			[false, true, 0],
+			[false, false, 1],
+		]);
+		eq(form.section('web').element.dataset.problems, '1');
+	}));
+
+test('form: an untouched form shows no problems, a loaded file shows them at once', () =>
+	withForm(schema, {}, (form) => {
+		form.load({});
+		eq([errorsOf(form.element), form.problems().length], [[], 1]);
+		eq(form.find('name').getAttribute('aria-invalid'), 'false');
+		form.load({ type: 'web' }, { reveal: true });
+		eq(errorsOf(form.element), ['Fill in “name”.', 'Fill in “url”.']);
+	}));
+
+test('form: a field shows its problem once it was left, and loses it while typing', () =>
+	withForm(schema, {}, async (form) => {
+		const name = form.find('name');
+		form.load({});
+		// only passed through
+		name.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+		await settle();
+		eq(errorsOf(form.element), []);
+		// changed and left empty
+		type(name, 'n');
+		type(name, '');
+		name.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+		await settle();
+		eq(errorsOf(form.element), ['Fill in “name”.']);
+		const described = document.getElementById(name.getAttribute('aria-describedby'));
+		eq([name.getAttribute('aria-invalid'), described.textContent], ['true', 'Fill in “name”.']);
+		type(name, 'n');
+		form.update();
+		eq([errorsOf(form.element), name.getAttribute('aria-invalid')], [[], 'false']);
+	}));
+
+test('form: a problem waits for the mouse button, so that the click is not lost', () =>
+	withForm(schema, {}, async (form) => {
+		const name = form.find('name');
+		form.load({});
+		type(name, '');
+		form.element.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+		name.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+		await settle();
+		eq(errorsOf(form.element), []);
+		window.dispatchEvent(new PointerEvent('pointerup'));
+		await settle();
+		eq(errorsOf(form.element), ['Fill in “name”.']);
+	}));
+
+const LIST = schemaOf(
+	{ rows: { l: { o: { id: 's', to: 's' } } } },
+	{ rows: { control: 'list', item: { fields: { id: { control: 'text' }, to: { control: 'text' } } } } },
+);
+const rules = ({ rows = [] }) =>
+	rows.flatMap(({ to }, i) => (to === 'gone' ? [{ path: `rows[${i}].to`, text: 'There is no “gone”.' }] : []));
+
+test('form: the problem of an entry stands in its row and leads to its field', () =>
+	withForm(LIST, { rules }, (form) => {
+		form.load({ rows: [{ id: 'a' }, { id: 'b', to: 'gone' }] });
+		const [problem] = form.problems();
+		eq([problem.path, problem.text], ['rows[1].to', '“b”: There is no “gone”.']);
+		eq(errorsOf(form.element.querySelectorAll('tbody tr')[1]), ['There is no “gone”.']);
+		eq(problem.field.getAttribute('aria-label'), 'Edit “b”');
+		const input = problem.reveal();
+		eq([input.name, input.value, input.getAttribute('aria-invalid')], ['rows.*.to', 'gone', 'true']);
+	}));
+
+test('form: a rule that does not block lets the entry be saved', () =>
+	withForm(LIST, { rules }, (form) => {
+		type(form.element.querySelector('[name="rows.*.to"]'), 'gone');
+		form.element.querySelector('.cfg-primary').click();
+		eq(form.content().file, { rows: [{ to: 'gone' }] });
+	}));
+
+test('form: extra fields come first in their section and are not in the file', () => {
+	const extras = { file_name: { section: 'main', control: 'text', required: true, pattern: '[a-z]+' } };
+	const seen = [];
+	const options = {
+		extras,
+		rules: (_file, more) => {
+			seen.push(more.file_name);
+			return [];
+		},
+	};
+	return withForm(schema, options, (form) => {
+		form.load({ name: 'n' });
+		eq(shown(form)[0], 'file_name');
+		eq(
+			form.problems().map(({ path }) => path),
+			['file_name'],
+		);
+		form.setExtras({ file_name: 'a1' });
+		eq(
+			form.problems().map(({ path }) => path),
+			['file_name'],
+		);
+		form.setExtras({ file_name: 'a' });
+		eq([form.problems(), form.extras(), form.content().file], [[], { file_name: 'a' }, { name: 'n' }]);
+		eq(seen.at(-1), 'a');
+	});
+});
+
+test('form: a file that is a map', () => {
+	const lists = resolve(
+		'lists',
+		{ m: { l: 's' } },
+		{
+			migrated: true,
+			sections: [{ id: 'all' }],
+			root: { section: 'all', control: 'map', value: { control: 'lines' } },
+		},
+	);
+	return withForm(lists, { rules: () => [{ path: 'b', text: 'Wrong.' }] }, (form) => {
+		form.load({ a: ['1'], b: ['2'] });
+		eq(form.content().file, { a: ['1'], b: ['2'] });
+		eq(
+			form.problems().map(({ field, text }) => [field.getAttribute('aria-label'), text]),
+			[['Edit “b”', '“b”: Wrong.']],
+		);
+		eq(form.at('').get().length, 2);
+	});
+});
