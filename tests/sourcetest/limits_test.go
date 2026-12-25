@@ -66,7 +66,7 @@ func TestConfigUIParitySourceLimits(t *testing.T) {
 func TestConfigUIParitySourceBatch(t *testing.T) {
 	l := configUILimits(t)["forEach.batch"]
 	requests := func(batch int) int {
-		cfg := &config.Source{URL: "https://example.org/", ForEach: &config.ForEach{Var: "ids", Param: "id", Batch: batch}}
+		cfg := &config.Source{URL: "https://example.test/", ForEach: &config.ForEach{Var: "ids", Param: "id", Batch: batch}}
 		urls, err := mainURLs(cfg, map[string][]string{"ids": {"1", "2", "3"}})
 		if err != nil {
 			t.Fatal(err)
@@ -96,7 +96,7 @@ func TestConfigUIParitySourceChoices(t *testing.T) {
 		t.Error("type: no choices")
 	}
 	for _, typ := range limits["type"].Choices {
-		if newTypedSource(config.Source{Type: typ, URL: "https://example.org/", ItemSelector: "li"}, Run{}) == nil {
+		if newTypedSource(config.Source{Type: typ, URL: "https://example.test/", ItemSelector: "li"}, Run{}) == nil {
 			t.Errorf("type %q: the core does not know it", typ)
 		}
 	}

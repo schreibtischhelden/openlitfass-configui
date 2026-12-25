@@ -101,6 +101,6 @@ test('compose: secrets are files or come from .env, never inline', () => {
 test('compose: Traefik publishes no site port and needs a hostname', () => {
 	const got = build(inputs.traefik);
 	lacks(got.compose, ':8080"');
-	has(got.run, "--label 'traefik.http.routers.openlitfass.rule=Host(`calendar.example.org`)'");
+	has(got.run, "--label 'traefik.http.routers.openlitfass.rule=Host(`calendar.example.test`)'");
 	eq(build({ proxy: 'traefik' }).problems.length, 1);
 });

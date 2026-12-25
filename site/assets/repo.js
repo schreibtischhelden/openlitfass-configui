@@ -151,7 +151,7 @@ async function analyse(presetId, input, branch) {
 	if (!repo?.project.split('/').every((s) => SEGMENT.test(s))) {
 		throw new Error(
 			'That address does not point to a repository. Example: ' +
-				plugin.example.replace('{server}', target.preset.server || 'https://git.example.org'),
+				plugin.example.replace('{server}', target.preset.server || 'https://git.musterstadt.example'),
 		);
 	}
 	repo.server = target.server;

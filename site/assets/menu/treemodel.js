@@ -18,7 +18,7 @@ const FILE_PAGES = {
 
 const isPageFile = (path) => /^site\/[^/]+\.(md|html)$/i.test(path);
 
-/* sources/kino-toni.json -> kino-toni */
+/* sources/beispiel-buehne.json -> beispiel-buehne */
 const stemOf = (path) => path.slice(path.indexOf('/') + 1).replace(/\.json$/i, '');
 
 /* the address of the form with a file of a folder; without a file the form of
