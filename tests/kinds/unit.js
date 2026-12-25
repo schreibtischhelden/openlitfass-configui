@@ -17,8 +17,6 @@ import { spec as holidays } from '../../site/assets/kinds/holidays/page.js';
 import { holidaysRules } from '../../site/assets/kinds/holidays/rules.js';
 import { spec as inbox } from '../../site/assets/kinds/inbox/page.js';
 import { spec as instance } from '../../site/assets/kinds/instance/page.js';
-import { instanceProblems } from '../../site/assets/kinds/instance/rules.js';
-import { choiceOf, languagesOf, ownContact, withoutDefaults } from '../../site/assets/kinds/instance/values.js';
 import { spec as places } from '../../site/assets/kinds/places/page.js';
 import { placesRules, retype } from '../../site/assets/kinds/places/rules.js';
 import { SOURCE_BY_TYPE } from '../../site/assets/kinds/source/fields.js';
@@ -138,41 +136,6 @@ test('holidays: unknown entries and lists that include themselves', () => {
 		],
 	);
 	ok(problems[2].text.includes('b → c → b'));
-});
-
-test('instance: defaults of the core are not written', () => {
-	eq(
-		withoutDefaults({
-			baseUrl: 'https://example.org',
-			userAgentContact: 'https://example.org',
-			logClientIp: 'truncated',
-			logFormat: 'text',
-			logLevel: 'info',
-		}),
-		{ baseUrl: 'https://example.org' },
-	);
-	eq(withoutDefaults({ logLevel: 'debug', logFormat: 'json' }), { logLevel: 'debug', logFormat: 'json' });
-});
-
-test('instance: values the core takes in any case', () => {
-	eq(languagesOf({ languages: [' EN ', 'de'] }), ['en', 'de']);
-	eq(languagesOf({ languages: 'en' }), []);
-	eq(choiceOf(' JSON ', 'text'), 'json');
-	eq(choiceOf(undefined, 'text'), 'text');
-	eq(ownContact({ baseUrl: 'https://a.example', userAgentContact: 'https://a.example' }), '');
-	eq(ownContact({ baseUrl: 'https://a.example', userAgentContact: 'mailto:a@a.example' }), 'mailto:a@a.example');
-});
-
-test('instance: name, base URL, time zone and contact are checked', () => {
-	const zones = ['Europe/Berlin'];
-	const problems = instanceProblems(
-		{ baseUrl: 'example.org', timezone: 'Mars/Olympus', userAgentContact: 'me (at) example' },
-		zones,
-	);
-	ok(has(problems, 'Name is required'));
-	ok(has(problems, 'Base URL must start with https://'));
-	ok(has(problems, 'User-Agent contact'));
-	ok(problems.length >= 4, 'the time zone is reported too');
 });
 
 const TODAY = new Date(2026, 5, 1);

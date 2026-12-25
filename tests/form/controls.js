@@ -121,6 +121,26 @@ test('form control select: a value that is no choice is kept and offered', () =>
 		);
 	}));
 
+test('form control select and choices: with anyCase, a choice in another case is known and kept', async () => {
+	await withField('s', { control: 'select', choices: ['a', 'b'], anyCase: true }, (form, input) => {
+		form.load({ x: ' A' }, { reveal: true });
+		eq([input.value, input.options.length, fileOf(form), errorsOf(form.element)], ['a', 3, { x: ' A' }, []]);
+		type(input, 'b');
+		eq(fileOf(form), { x: 'b' });
+	});
+	await withField({ l: 's' }, { control: 'choices', choices: ['a', 'b'], anyCase: true }, (form) => {
+		form.load({ x: ['A '] });
+		const boxes = [...form.element.querySelectorAll('input')];
+		eq([boxes.map((box) => box.checked), fileOf(form)], [[true, false], { x: ['A '] }]);
+		boxes[1].click();
+		eq(fileOf(form), { x: ['a', 'b'] });
+	});
+	await withField('s', { control: 'select', choices: ['a'] }, (form) => {
+		form.load({ x: 'A' }, { reveal: true });
+		eq(errorsOf(form.element).length, 1);
+	});
+});
+
 test('form control choices: keeps the order of the file until it is changed', () =>
 	withField({ l: 's' }, { control: 'choices', choices: ['a', 'b', 'c'] }, (form) => {
 		form.load({ x: ['c', 'a', 'z'] });
