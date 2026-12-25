@@ -65,6 +65,24 @@ function sortedPaths(files) {
 	return Object.keys(files).sort((a, b) => (rank(a) < rank(b) ? -1 : rank(a) > rank(b) ? 1 : 0));
 }
 
+/**
+ * The files no page of the config UI can remove: HTML without its Markdown,
+ * custom-script.js, a file that is no JSON object and, with an older format,
+ * theme.css, whose page is then read-only.
+ *
+ * @param {Record<string, string>} files by path
+ * @param {boolean} older whether the instance has an older format
+ * @returns {string[]} their paths, in the order they are listed
+ */
+function pagelessFiles(files, older) {
+	return sortedPaths(files).filter((path) => {
+		if (ROOT_FILES.includes(path) || FOLDERS.some((folder) => path.startsWith(folder))) return !parse(files[path]);
+		if (isPage(path)) return false;
+		if (isHtmlPage(path)) return files[path.replace(/\.html$/i, '.md')] === undefined;
+		return path !== THEME || older;
+	});
+}
+
 /* where a file belongs in the instance, or '' if it is not a config file */
 function classify(path, text) {
 	const rel = path.replace(/\\/g, '/').replace(/^\/+/, '');
@@ -102,6 +120,7 @@ export {
 	isPage,
 	isText,
 	PAGES_DIR,
+	pagelessFiles,
 	pageName,
 	parse,
 	parsed,
