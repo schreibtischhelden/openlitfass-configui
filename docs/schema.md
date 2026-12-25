@@ -418,3 +418,8 @@ conditions and when a message is shown.
 `tests/schema/values.js` checks each rule of loading and saving. With a core
 checkout, every config file of the core's `example-instance/` must also come out
 unchanged: with an input for every key and, for a migrated kind, with its schema.
+
+With a docs checkout as second argument, `scripts/test.sh` also checks the
+field reference of docs.openlitfass.org against the schema (`tests/docs/`, see
+[the README](../README.md#the-field-reference-of-the-docs)). A kind marked
+`migrated` is checked for `required`, the defaults and the variables too.
