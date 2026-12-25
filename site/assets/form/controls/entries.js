@@ -1,12 +1,13 @@
-/* What lists and maps share: the entries in a table and one form for one
-   entry at a time, on top of assets/listeditor.js. The values are rows as in
-   schema/values.js; a row keeps its `from` when it is edited or moved. */
-import { button, el } from '../../elements.js';
+/* What lists and maps share: the entries as rows and one form for one entry
+   at a time (form/rows.js). The values are rows as in schema/values.js; a row
+   keeps its `from` when it is edited or moved. */
+import { el } from '../../elements.js';
 import { iconPreview } from '../../iconfield.js';
-import { listEditor } from '../../listeditor.js';
 import { isBlank } from '../../schema/values.js';
 import { t } from '../../texts/t.js';
 import { idOf } from '../frame.js';
+import { createRows } from '../rows.js';
+import { openAround } from '../sections.js';
 import { choiceLabel, hintOf, labelOf, textOf } from '../wording.js';
 
 /** @typedef {import('../../schema/resolve.js').Field} Field */
@@ -28,11 +29,12 @@ import { choiceLabel, hintOf, labelOf, textOf } from '../wording.js';
  * @property {(row: Row) => string} nameOf
  * @property {(row: Row, others: Row[]) => Shown[]} problems What only the other entries can tell.
  * @property {(rest: string, rows: Row[]) => { index: number, rest: string } | null} into
- * @property {Control} control The fields of an entry as one control.
+ * @property {Control & { arrange?: () => void }} control The fields of an entry as one control.
  */
 
 const NEW = Object.freeze({ key: undefined, value: undefined });
 const MAX_COLUMNS = 4;
+const MAX_LENGTH = 40;
 const COLUMN_CONTROLS = ['text', 'number', 'select', 'checkbox', 'icon', 'colour'];
 
 /**
@@ -56,6 +58,23 @@ const columnsOf = (fields) =>
 		.slice(0, MAX_COLUMNS)
 		.map(({ field, pick }) => ({ label: labelOf(field), render: (row) => cell(field, pick(row)) }));
 
+/* what a row says besides the name: the pictures of the columns without
+   words, and the first other column that has a value */
+function rowSummary(columns, row, name) {
+	const pictures = [];
+	let value = '';
+	for (const column of columns) {
+		const shown = column.render(row);
+		const text = String(typeof shown === 'string' ? shown : (shown?.textContent ?? '')).trim();
+		if (!text) {
+			if (shown instanceof Node) pictures.push(shown);
+		} else if (!value && text !== name) {
+			value = `${column.label}: ${text}`;
+		}
+	}
+	return { pictures, value: value.length > MAX_LENGTH ? `${value.slice(0, MAX_LENGTH - 1)}…` : value };
+}
+
 /* Enter in an input saves the entry, as in a form; an entry in an entry
    saves only itself */
 function onEnter(element, submit) {
@@ -75,7 +94,7 @@ class Draft {
 	/** whether a problem keeps the entry from being saved */
 	blocked = false;
 
-	/** @param {Parts} parts @param {ReturnType<typeof listEditor>} editor */
+	/** @param {Parts} parts @param {ReturnType<typeof createRows>} editor */
 	constructor(parts, editor) {
 		this.parts = parts;
 		this.editor = editor;
@@ -129,41 +148,40 @@ function refusal(draft, ctx) {
 	parts.scope.revealed = true;
 	ctx.update();
 	if (!draft.blocked) return '';
-	/** @type {HTMLElement | null} */ (parts.element.querySelector('[aria-invalid="true"]'))?.focus();
+	const invalid = /** @type {HTMLElement | null} */ (parts.element.querySelector('[aria-invalid="true"]'));
+	openAround(invalid);
+	invalid?.focus();
 	return t('form.list.notSaved');
 }
 
-/* the list editor with the hooks the page has for this list */
-function editorOf(field, ctx, parts, { element, submit, onChange, onOpen, onClose, check }) {
+/* the rows with the hooks the page has for this list */
+function rowsOf(field, ctx, parts, { onChange, onNew, onOpen, onClose, check }) {
 	const hooks = ctx.lists[field.path] || {};
-	return listEditor(
-		{ touched: false, refresh: onChange },
-		{
-			id: idOf(field.path),
-			key: null,
-			nameOf: parts.nameOf,
-			empty: textOf(field, 'empty') || t('form.list.empty'),
-			columns: hooks.columns || columnsOf(parts.fields),
-			entry: {
-				element,
-				submit,
-				read: (previous) => ({ ...previous, ...parts.read() }),
-				write: parts.write,
-				clear: () => parts.write(NEW),
-			},
-			check,
-			onEdit(row) {
-				hooks.opened?.(row, ctx.form);
-				onOpen();
-			},
-			onReset() {
-				hooks.closed?.(ctx.form);
-				onClose();
-			},
-			onRename: hooks.renamed && ((from, to) => hooks.renamed(from, to, ctx.form)),
-			removeNote: hooks.removeNote && ((row) => hooks.removeNote(row, ctx.form)),
+	const columns = () => hooks.columns || columnsOf(parts.fields);
+	return createRows({
+		id: idOf(field.path),
+		entry: parts.element,
+		read: (previous) => ({ ...previous, ...parts.read() }),
+		write: parts.write,
+		clear: () => parts.write(NEW),
+		nameOf: parts.nameOf,
+		summaryOf: (row) => rowSummary(columns(), row, parts.nameOf(row)),
+		empty: textOf(field, 'empty') || t('form.list.empty'),
+		addText: textOf(field, 'add') || t('form.list.add'),
+		check,
+		changed: onChange,
+		opened: onNew,
+		edited(row) {
+			hooks.opened?.(row, ctx.form);
+			onOpen();
 		},
-	);
+		closed() {
+			hooks.closed?.(ctx.form);
+			onClose();
+		},
+		renamed: hooks.renamed && ((from, to) => hooks.renamed(from, to, ctx.form)),
+		removeNote: hooks.removeNote && ((row) => hooks.removeNote(row, ctx.form)),
+	});
 }
 
 /* label, hint, the form of an entry and the line for problems of the list */
@@ -203,23 +221,21 @@ function byEntry(items, rows, parts) {
  * @returns {Control}
  */
 export function entries(field, ctx, scope, parts) {
-	const addText = textOf(field, 'add') || t('form.list.add');
-	const submit = button(addText, () => editor.submit(), 'cfg-button cfg-primary');
-	const actions = el('div', { class: 'cfg-actions' }, [submit]);
-	const element = el('div', { class: 'cfg-form cfg-entry' }, [parts.element, actions]);
-	const { box, show: showOwn } = boxOf(field, element);
 	let changed = false;
-	const editor = editorOf(field, ctx, parts, {
-		element,
-		submit,
+	const editor = rowsOf(field, ctx, parts, {
 		check: () => refusal(draft, ctx),
 		onChange() {
 			changed = true;
 			ctx.changed();
 		},
+		onNew() {
+			ctx.update();
+			parts.control.arrange?.();
+		},
 		onOpen() {
 			parts.scope.revealed = true;
 			ctx.update();
+			parts.control.arrange?.();
 		},
 		onClose() {
 			draft.tried = false;
@@ -227,8 +243,9 @@ export function entries(field, ctx, scope, parts) {
 			ctx.update();
 		},
 	});
+	const { box, show: showOwn } = boxOf(field, editor.element);
 	const draft = new Draft(parts, editor);
-	onEnter(element, editor.submit);
+	onEnter(editor.panel, editor.submit);
 
 	return {
 		element: box,

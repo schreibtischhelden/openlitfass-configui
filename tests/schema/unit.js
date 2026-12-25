@@ -164,6 +164,11 @@ const MISTAKES = [
 		'steps.*.url: unknown section “main”',
 	],
 	[
+		'a field of an entry outside the sections of the entry',
+		withItem({ fields: { url, note: { ...note, section: undefined } } }),
+		'steps.*.note: unknown section “undefined”',
+	],
+	[
 		'a section below an entry that is in one',
 		{ area: { ...area, fields: { ...area.fields, lat: { ...area.fields.lat, section: 'main' } } } },
 		'area.lat: unknown section “main”',

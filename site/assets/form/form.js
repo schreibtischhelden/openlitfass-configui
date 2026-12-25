@@ -2,14 +2,15 @@
    form of a page"). It holds the values, shows and hides fields by their
    conditions and shows each problem at its field. It knows nothing of files,
    drafts or the loaded instance: that is form/page.js. */
-import { el } from '../elements.js';
+import { button, el } from '../elements.js';
 import { datalist } from '../formfields.js';
 import { toFile, toForm } from '../schema/values.js';
 import { t } from '../texts/t.js';
 import { checkFile, checkKeys, placeOf } from './checks.js';
 import { CONTROLS } from './controls.js';
 import { createKeys } from './keys.js';
-import { createSection } from './sections.js';
+import { createSection, openAround } from './sections.js';
+import { summaryOf } from './summary.js';
 
 /** @typedef {import('../schema/resolve.js').Field} Field */
 /** @typedef {import('../schema/resolve.js').Entry} Entry */
@@ -191,10 +192,18 @@ function createRoot(schema, ctx, scope) {
 		sections,
 		show(saved, drafted) {
 			control.show(saved, drafted);
-			sections[0]?.update({ filled: control.get().length > 0, problems: saved.length });
+			const value = control.get();
+			const holds = sections[0]
+				? summaryOf(sections[0].section, [{ field: schema.root, value, filled: value.length > 0 }])
+				: '';
+			sections[0]?.update({ filled: value.length > 0, problems: saved.length, holds });
 		},
 		extras: () => ({}),
 		setExtras: () => {},
+		arrange() {
+			for (const { element, section, state } of sections)
+				element.open = section.open || state.problems > 0 || !!schema.root.required;
+		},
 	};
 }
 
@@ -227,6 +236,7 @@ class SchemaForm {
 		this.#root = schema.root.fields
 			? createKeys(schema.root.fields, schema.sections, this.#ctx, this.#scope, layout)
 			: createRoot(schema, this.#ctx, this.#scope);
+		if (this.#root.sections.length > 1) this.element.append(this.#sectionTools());
 		this.element.append(this.#root.element);
 		for (const type of ['input', 'change']) {
 			this.element.addEventListener(type, () => {
@@ -234,6 +244,20 @@ class SchemaForm {
 			});
 		}
 		this.update();
+		this.#root.arrange();
+	}
+
+	/* opens or closes every section at once, those of the open entries as well */
+	#sectionTools() {
+		const all = (open) => () => {
+			for (const section of this.element.querySelectorAll('details.cfg-section')) {
+				/** @type {HTMLDetailsElement} */ (section).open = open;
+			}
+		};
+		return el('div', { class: 'cfg-section-tools' }, [
+			button(t('form.section.openAll'), all(true)),
+			button(t('form.section.closeAll'), all(false)),
+		]);
 	}
 
 	/** @returns {Context} */
@@ -325,6 +349,7 @@ class SchemaForm {
 			this.#isLoading = false;
 		}
 		this.update();
+		this.#root.arrange();
 	}
 
 	/** @returns {{ file: any, leftOut: string[] }} the content of the file, see `toFile` */
@@ -370,13 +395,15 @@ class SchemaForm {
 	}
 
 	/**
-	 * The input for a path. For an entry that is not open it is its “Edit”
-	 * button, unless `open` opens the entry.
+	 * The input for a path. For an entry that is not open it is its row,
+	 * unless `open` opens the entry and the sections around the input.
 	 *
 	 * @param {string} path
 	 */
 	find(path, open = false) {
-		return this.#root.find(path, open);
+		const found = this.#root.find(path, open);
+		if (open) openAround(found);
+		return found;
 	}
 
 	/** The values of the extra fields. */

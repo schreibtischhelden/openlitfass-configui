@@ -2,7 +2,7 @@
    problems are shown, and what the page asks it. */
 import { resolve } from '../../site/assets/schema/resolve.js';
 import { eq, test } from '../sourcetest/harness.js';
-import { errorsOf, schemaOf, settle, type, withForm } from './helpers.js';
+import { errorsOf, press, schemaOf, settle, type, withForm } from './helpers.js';
 
 const SECTIONS = [
 	{ id: 'main', open: true },
@@ -27,7 +27,7 @@ const shown = (form) =>
 test('form: sections stand in their order with a heading', () =>
 	withForm(schema, {}, (form) => {
 		eq(
-			[...form.element.querySelectorAll('section')].map((s) => [s.dataset.section, s.querySelector('h2').textContent]),
+			[...form.element.querySelectorAll('details')].map((s) => [s.dataset.section, s.querySelector('h2').textContent]),
 			[
 				['main', 'main'],
 				['web', 'web'],
@@ -131,8 +131,8 @@ test('form: the problem of an entry stands in its row and leads to its field', (
 		form.load({ rows: [{ id: 'a' }, { id: 'b', to: 'gone' }] });
 		const [problem] = form.problems();
 		eq([problem.path, problem.text], ['rows[1].to', '“b”: There is no “gone”.']);
-		eq(errorsOf(form.element.querySelectorAll('tbody tr')[1]), ['There is no “gone”.']);
-		eq(problem.field.getAttribute('aria-label'), 'Edit “b”');
+		eq(errorsOf(form.element.querySelectorAll('.cfg-rows > li')[1]), ['There is no “gone”.']);
+		eq(problem.field.querySelector('.cfg-row-name').textContent, 'b');
 		const input = problem.reveal();
 		eq([input.name, input.value, input.getAttribute('aria-invalid')], ['rows.*.to', 'gone', 'true']);
 	}));
@@ -186,9 +186,50 @@ test('form: a file that is a map', () => {
 		form.load({ a: ['1'], b: ['2'] });
 		eq(form.content().file, { a: ['1'], b: ['2'] });
 		eq(
-			form.problems().map(({ field, text }) => [field.getAttribute('aria-label'), text]),
-			[['Edit “b”', '“b”: Wrong.']],
+			form.problems().map(({ field, text }) => [field.querySelector('.cfg-row-name').textContent, text]),
+			[['b', '“b”: Wrong.']],
 		);
 		eq(form.at('').get().length, 2);
 	});
 });
+
+const FOLDS = schemaOf(
+	{ name: 's', days: 'i', note: 's', flag: 'b' },
+	{
+		name: { section: 'needed', control: 'text', required: true },
+		days: { section: 'days', control: 'number', default: 30 },
+		note: { section: 'note', control: 'text' },
+		flag: { section: 'marked', control: 'checkbox' },
+	},
+	{ sections: [{ id: 'needed' }, { id: 'days' }, { id: 'note' }, { id: 'marked', open: true }] },
+);
+const opened = (form) => form.sections.filter(({ element }) => element.open).map(({ id }) => id);
+const holds = (form, id) => form.section(id).element.querySelector('.cfg-section-holds').textContent;
+
+test('form sections: open are those marked so, with a required field or a problem', () =>
+	withForm(FOLDS, { rules: (file) => (file.note === 'bad' ? [{ path: 'note', text: 'Bad.' }] : []) }, (form) => {
+		eq(opened(form), ['needed', 'marked']);
+		form.load({ name: 'n', note: 'x' }, { reveal: true });
+		eq(opened(form), ['needed', 'marked']);
+		form.load({ name: 'n', note: 'bad' }, { reveal: true });
+		eq(opened(form), ['needed', 'note', 'marked']);
+		eq(form.section('note').element.querySelector('.cfg-section-problems').textContent, '1 problem');
+	}));
+
+test('form sections: the summary says what a section holds', () =>
+	withForm(FOLDS, {}, (form) => {
+		form.load({ name: 'n' });
+		eq([holds(form, 'days'), holds(form, 'note')], ['Defaults', 'Empty']);
+		form.load({ name: 'n', days: 120, note: 'x' });
+		eq([holds(form, 'days'), holds(form, 'note')], ['1 value · days 120', '1 value · note x']);
+	}));
+
+test('form sections: open all, close all, and a found field opens its section', () =>
+	withForm(FOLDS, {}, (form) => {
+		press(form.element, 'Open all');
+		eq(opened(form), ['needed', 'days', 'note', 'marked']);
+		press(form.element, 'Close all');
+		eq(opened(form), []);
+		form.find('note', true);
+		eq(opened(form), ['note']);
+	}));
