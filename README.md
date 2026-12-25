@@ -36,6 +36,7 @@ site/
     instancefiles.js   the paths of an instance: where a file belongs
     references.js      categories, places and day lists named across files
     daylists.js        the day lists of holidays.json
+    instanceschema.js  the schema an instance is edited and checked with
     instancecheck.js   the problems of a loaded instance
     corecheck.js       what the core refuses in the files of an instance
     schema/            keys, types and form fields of the instance files, see docs/schema.md
@@ -272,6 +273,11 @@ format, append a step to `STEPS` in `site/assets/migrations.js` and a case
 to `tests/migrations/cases.json`; the parity tests fail while the core asks
 for a version without a step. Steps are never removed, so that an instance
 can jump several versions. Publish the config UI together with that release.
+
+Loading an instance in an older format asks whether to update it or to keep
+the format. A kept instance is edited and checked with the schema of its
+format ([docs/schema.md](docs/schema.md#which-version-is-used)), and the page
+of the colours is read-only.
 
 ## Publishing
 

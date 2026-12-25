@@ -1,8 +1,9 @@
 /* openLitfass config: the start page: the warning for an instance in an
-   older format: the update it offers and what it changes. */
+   older format: the update it offers and what it changes. Whether to update
+   is asked on loading (formatdialog.js). */
 import { button, el } from '../elements.js';
 import * as WS from '../workspace.js';
-import { changesByPath } from './loadreport.js';
+import { changesByPath, updatedText } from './loadreport.js';
 
 /* every change of the update, the version itself included */
 function allChanges(plan) {
@@ -17,7 +18,7 @@ function changeList(plan) {
 	const byPath = changesByPath(changes);
 	return el(
 		'details',
-		{},
+		{ class: 'cfg-changes' },
 		[el('summary', { text: `Show the ${changes.length}${changes.length === 1 ? ' change' : ' changes'}` })].concat(
 			Object.keys(byPath).flatMap((path) => [
 				el('h4', {}, [el('code', { text: path })]),
@@ -31,10 +32,20 @@ function changeList(plan) {
 	);
 }
 
+/* a theme that is added after the update keeps its old names */
+function themeMissingNote(plan) {
+	if (!plan.themeMissing) return [];
+	return [
+		el('p', {
+			text: `${WS.THEME} is not loaded. If your instance has this file, add it first; otherwise its colours are not updated.`,
+		}),
+	];
+}
+
 function update(ws, plan) {
 	try {
 		const changed = WS.migrate();
-		ws.status.textContent = `Updated to ${plan.to}. Changed: ${changed.join(', ')}. Download the ZIP and put the files into your instance.`;
+		ws.status.textContent = updatedText(plan.to, changed);
 	} catch (e) {
 		ws.status.textContent = e.message;
 	}
@@ -43,9 +54,9 @@ function update(ws, plan) {
 	ws.content.querySelector('[data-cfg-action="download"]')?.focus();
 }
 
-function keep(ws, plan) {
+function keep(ws) {
 	WS.keepFormat();
-	ws.status.textContent = `The instance keeps the format of openLitfass ${plan.from}.`;
+	ws.status.textContent = `The instance keeps its format: ${WS.schema().label}.`;
 	ws.render();
 	ws.content.querySelector('[data-cfg-action="update"]')?.focus();
 }
@@ -54,27 +65,21 @@ function actions(ws, plan, kept) {
 	const main = button(`Update to ${plan.to}`, () => update(ws, plan), `cfg-button${kept ? '' : ' cfg-primary'}`);
 	main.dataset.cfgAction = 'update';
 	if (kept) return [main];
-	const stay = button(`Keep ${plan.from}`, () => keep(ws, plan));
+	const stay = button('Keep the format', () => keep(ws));
 	stay.dataset.cfgAction = 'keep';
 	return [main, stay];
 }
 
 function migrationPanel(ws, plan) {
 	const panel = el('section', { class: 'cfg-update', 'aria-labelledby': 'cfg-update-head' }, [
-		el('h3', { id: 'cfg-update-head', text: `This instance uses the format of openLitfass ${plan.from}` }),
+		el('h3', { id: 'cfg-update-head', text: `This instance has an older format: ${WS.schema().label}` }),
 		el('p', {
-			text: `openLitfass ${plan.to} does not start with it. The update changes the files in this browser only; they then need openLitfass ${plan.to} or newer.`,
+			text: `openLitfass ${plan.to} does not start with it. The forms and the saved files keep the older format until you update. The update changes the files in this browser only; they then need openLitfass ${plan.to} or newer.`,
 		}),
+		...themeMissingNote(plan),
 	]);
-	if (plan.themeMissing) {
-		panel.append(
-			el('p', {
-				text: `${WS.THEME} is not loaded. If your instance has this file, add it first; otherwise its colours are not updated.`,
-			}),
-		);
-	}
 	panel.append(el('p', { class: 'cfg-actions' }, actions(ws, plan, WS.formatKept())), changeList(plan));
 	return panel;
 }
 
-export { migrationPanel };
+export { changeList, migrationPanel, themeMissingNote };

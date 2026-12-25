@@ -13,6 +13,7 @@ import './run.js';
 import '../instance/unit.js';
 import './requests.js';
 import '../migrations/unit.js';
+import '../migrations/choice.js';
 import '../compose/unit.js';
 import '../fields/fields.js';
 import '../corecheck/unit.js';

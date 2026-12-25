@@ -8,9 +8,9 @@ import { describeProblem } from './problemtext.js';
 
 const NOTHING =
 	'Nothing found that openLitfass would refuse, and the categories and places used by the sources and inbox events all exist.';
-/* an instance in an older format is not checked field by field */
-const NOTHING_YET =
-	'Fields and values are checked once the instance is updated. The categories and places used by the sources and inbox events all exist.';
+/* the schema of an older format did not load */
+const UNCHECKED =
+	'The fields and values could not be checked, because a part of this page did not load. Reload the page. The categories and places used by the sources and inbox events all exist.';
 
 /* what openLitfass would refuse in the loaded instance */
 function instanceProblems(presets) {
@@ -32,10 +32,9 @@ function entry(problem, files) {
 	);
 }
 
-/* outdated: the instance waits for an update */
-function problemNodes(ws, outdated) {
+function problemNodes(ws) {
 	const list = instanceProblems(ws.corePresets);
-	if (!list.length) return [el('p', { class: 'cfg-ok', text: outdated ? NOTHING_YET : NOTHING })];
+	if (!list.length) return [el('p', { class: 'cfg-ok', text: WS.schemaCore() ? NOTHING : UNCHECKED })];
 	const files = WS.files();
 	return [
 		el('h3', {

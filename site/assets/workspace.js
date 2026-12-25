@@ -9,7 +9,8 @@
 
    This module holds that state. What it knows about the files comes from
    instancefiles.js (paths), references.js (names across files),
-   daylists.js (holidays.json) and instancecheck.js (problems). */
+   daylists.js (holidays.json), instanceschema.js (the schema of their
+   format) and instancecheck.js (problems). */
 import { dayListProblems, dayLists } from './daylists.js';
 import { parseDay } from './days.js';
 import * as CHECK from './instancecheck.js';
@@ -31,9 +32,11 @@ import {
 	THEME,
 	THEME_PATH,
 } from './instancefiles.js';
+import { schemaOf } from './instanceschema.js';
 import * as MIGRATIONS from './migrations.js';
 import * as ORIG from './originals.js';
 import * as REFS from './references.js';
+import { CURRENT, coreOf, load } from './schema/versions.js';
 
 const KEY = 'ol-config-workspace';
 const listeners = [];
@@ -52,7 +55,10 @@ function read() {
    importing the module does nothing */
 function restore() {
 	state = read();
+	fetchSchema();
 }
+
+const notify = () => listeners.forEach((fn) => fn());
 
 function persist() {
 	try {
@@ -61,7 +67,8 @@ function persist() {
 	} catch {
 		throw new Error('The browser storage is full or blocked; the instance cannot be kept.');
 	}
-	listeners.forEach((fn) => fn());
+	fetchSchema();
+	notify();
 }
 
 const current = () => (state ? state.files : {});
@@ -117,9 +124,10 @@ function loadZip() {
 }
 
 /* entries: [{ path, file }] (path relative to what was picked or dropped)
-   or [{ path, read }]; origin: where a replacing import came from */
+   or [{ path, read }]. Returns the files the instance would have with them
+   and a report. */
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing code, not restructured in #112
-async function importEntries(entries, replace, origin) {
+async function readEntries(entries, replace) {
 	// only the paths first: a picked instance folder also holds data/,
 	// public/ and .git/, which are never read
 	const candidates = [];
@@ -159,11 +167,32 @@ async function importEntries(entries, replace, origin) {
 		// a file that is loaded again is as loaded
 		delete originals[target];
 	}
+	return { files: files, originals: originals, report: report };
+}
+
+/* whether the user already chose to keep the format of these files */
+const keptBefore = (files, replace) =>
+	!replace && formatKept() && files['instance.json'] === state.files['instance.json'];
+
+/* Loads entries (see readEntries); origin: where a replacing import came
+   from. choose is asked about an instance in an older format before anything
+   is changed: it gets what the update changes and returns 'update', 'keep' or
+   null for loading nothing. The report then has `cancelled`, or `updated`:
+   the paths the update changed. */
+async function importEntries(entries, replace, origin, choose) {
+	const { files, originals, report } = await readEntries(entries, replace);
 	if (!report.added.length && !report.replaced.length) return report;
+	const kept = keptBefore(files, replace);
+	const due = choose && !kept ? planOf(files) : null;
+	const choice = due ? await choose(due) : null;
+	if (due && !choice) return Object.assign(report, { cancelled: true });
 	const from = replace || !state ? origin : state.origin;
 	state = { files: files, originals: originals, loaded: new Date().toISOString() };
 	if (from) state.origin = from;
+	if (kept || choice === 'keep') state.kept = true;
 	persist();
+	if (choice === 'update') report.updated = migrate();
+	await schemaReady();
 	return report;
 }
 
@@ -301,11 +330,13 @@ function rename(refs, from, to, skip) {
 
 /* ---------- format of the instance (assets/migrations.js) ---------- */
 
-/* what a migration would change, or null if none is due */
-function migration() {
-	const config = get('instance.json');
-	return config ? MIGRATIONS.plan(state.files, config) : null;
+function planOf(files) {
+	const config = parsed(files, 'instance.json');
+	return config ? MIGRATIONS.plan(files, config) : null;
 }
+
+/* what a migration would change, or null if none is due */
+const migration = () => planOf(current());
 
 /* carries out what migration() describes; returns the changed paths */
 function migrate() {
@@ -318,20 +349,24 @@ function migrate() {
 	Object.keys(files)
 		.filter((path) => files[path] !== before[path])
 		.forEach((path) => ORIG.remember(state, path));
+	const kept = state.kept;
 	state.files = files;
+	delete state.kept;
 	try {
 		persist();
 	} catch (e) {
 		// all or nothing: no instance with only some of its files migrated
 		state.files = before;
 		state.originals = originals;
+		if (kept) state.kept = true;
 		throw e;
 	}
 	return paths().filter((path) => files[path] !== before[path]);
 }
 
 /* the user keeps the older format: the start page then only offers the
-   update. The choice goes with the loaded files; loading more drops it. */
+   update. The choice goes with the loaded files; another instance.json
+   drops it. */
 function keepFormat() {
 	if (!state) return;
 	state.kept = true;
@@ -340,13 +375,31 @@ function keepFormat() {
 
 const formatKept = () => !!state?.kept;
 
-/* the format the instance says it has, '' without instance.json or with a
-   value that is no text */
-function schemaVersion() {
-	const config = get('instance.json');
-	if (!config) return '';
-	const { version } = MIGRATIONS.status(config);
-	return typeof version === 'string' ? version : '';
+/* the schema the forms and the check use, { id, label } */
+const schema = () => schemaOf(current());
+
+/* whether that is the schema of an older format */
+const isOlder = () => schema().id !== CURRENT;
+
+/* its generated part for the field check of corecheck.js, undefined until it
+   is loaded */
+const schemaCore = () => coreOf(schema().id);
+
+/* resolves when the schema is loaded; if that fails, the fields stay
+   unchecked and schemaCore() has none */
+const schemaReady = () =>
+	load(schema().id).then(
+		() => {},
+		() => {},
+	);
+
+/* the schema of an older format is loaded on demand; who listens learns of
+   it, because the check can then say more */
+function fetchSchema() {
+	if (schemaCore()) return;
+	schemaReady().then(() => {
+		if (schemaCore()) notify();
+	});
 }
 
 /* a copy of the loaded files, for the start page to word their problems */
@@ -404,6 +457,7 @@ export {
 	importEntries,
 	instanceName,
 	isHtmlPage,
+	isOlder,
 	isPage,
 	keepFormat,
 	list,
@@ -428,7 +482,9 @@ export {
 	restore,
 	save,
 	saveText,
-	schemaVersion,
+	schema,
+	schemaCore,
+	schemaReady,
 	THEME,
 	text,
 	zip,

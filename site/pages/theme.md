@@ -8,7 +8,8 @@ colour of openLitfass, shown in grey, and is not written.
 
 The result is `site/css/theme.css`. Your own rules in that file stay as they
 are; the colours go into a marked block at its end. The names of the colours
-are those of openLitfass 0.16.0; older versions do not know all of them.
+are those of openLitfass 0.16.0; older versions do not know all of them. For
+an instance that keeps an older format, this page only shows the colours.
 The colour of the browser's address bar and of the app icon is set
 separately, as *Theme colour* in [Name and settings](?page=instance).
 
