@@ -76,7 +76,7 @@ test('core check: an unknown field is named by its path, with the name it resemb
 });
 
 test('core check: a name in another case is the field, as in encoding/json', () => {
-	eq(CORE.fieldIssues('instance', { Name: 'Kiez', BASEURL: 'https://kiez.example.org' }), []);
+	eq(CORE.fieldIssues('instance', { Name: 'Kiez', BASEURL: 'https://kiez.test' }), []);
 });
 
 test('core check: a value of the wrong type is named with the type it needs', () => {
@@ -111,13 +111,13 @@ test('core check: a source with a preset is checked as far as the presets are kn
 		params: { host: { required: true }, lang: { default: 'de' } },
 		source: { type: 'html', url: 'http://{host}/', authEnv: 'OL_AUTH_WIDGET' },
 	};
-	eq(CORE.source({ preset: 'widget', params: { host: 'example.org' } }, {}), []);
-	eq(lines(CORE.source({ preset: 'widget', params: { host: 'example.org' } }, { presets: { widget: preset } })), [
+	eq(CORE.source({ preset: 'widget', params: { host: 'example.test' } }, {}), []);
+	eq(lines(CORE.source({ preset: 'widget', params: { host: 'example.test' } }, { presets: { widget: preset } })), [
 		'authEnv auth-https',
 	]);
 	eq(
 		CORE.source(
-			{ preset: 'widget', params: { host: 'example.org' }, url: 'https://example.org/' },
+			{ preset: 'widget', params: { host: 'example.test' }, url: 'https://example.test/' },
 			{ presets: { widget: preset } },
 		),
 		[],
@@ -176,7 +176,7 @@ test('loaded instance: what stops the core is reported with file and field, and 
 			types: [{ name: 'Park', icon: ['M0 0'] }],
 			places: [{ id: 'park', name: 'Park', type: 'Park', hours: 'Mo-Fr 25:00-26:00' }],
 		},
-		'sources/verein.json': { type: 'ical', url: 'https://verein.example.org/termine.ics', auth_env: 'OL_AUTH_VEREIN' },
+		'sources/verein.json': { type: 'ical', url: 'https://verein.example.test/termine.ics', auth_env: 'OL_AUTH_VEREIN' },
 		'sources/vorlage.example.json': { anything: true },
 		'inbox/fest.json': { titel: 'Sommerfest', date: '2999-06-20' },
 	};

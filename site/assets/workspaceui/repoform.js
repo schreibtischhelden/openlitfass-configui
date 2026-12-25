@@ -8,7 +8,7 @@ const PLACEHOLDERS = {
 	github: 'https://github.com/owner/repository or owner/repository',
 	codeberg: 'https://codeberg.org/owner/repository or owner/repository',
 	gitlab: 'https://gitlab.com/group/project',
-	forgejo: 'https://git.example.org/owner/repository',
+	forgejo: 'https://git.musterstadt.example/owner/repository',
 };
 const TARGET_DELAY = 600;
 

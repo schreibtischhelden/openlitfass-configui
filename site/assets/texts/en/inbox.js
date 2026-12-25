@@ -47,7 +47,7 @@ export const inbox = {
 	'inbox.description.label': 'Description',
 	'inbox.description.example': 'Trödel, Bücher und Kuchen.',
 	'inbox.organizer.label': 'Organizer',
-	'inbox.organizer.example': 'Kiezinitiative',
+	'inbox.organizer.example': 'Nachbarschaftsinitiative',
 	'inbox.url.label': 'Link',
 	'inbox.url.example': 'https://flohmarkt.example/',
 	'inbox.image.label': 'Image',

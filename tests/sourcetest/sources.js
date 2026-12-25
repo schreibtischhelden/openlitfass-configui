@@ -89,7 +89,7 @@ test('goParseFloat: like strconv.ParseFloat, Inf and NaN as NaN', () => {
 test('parseGeo: like sources.parseGeo, also hex and every invalid form', () => {
 	// Arrange
 	const cases = [
-		['52.553;13.462', [52.553, 13.462]],
+		['51.163;10.447', [51.163, 10.447]],
 		[' 52.5 ; 13.4 ', [52.5, 13.4]],
 		['-90;180', [-90, 180]],
 		['90;-180', [90, -180]],
@@ -130,7 +130,7 @@ test('parseGeo: like sources.parseGeo, also hex and every invalid form', () => {
 test('run: iCalendar GEO gives the coordinates, an invalid GEO a note', () => {
 	// Arrange
 	const ics =
-		'BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:a\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Mit\r\nLOCATION:Kiez\r\nGEO:52.553;13.462\r\nEND:VEVENT\r\n' +
+		'BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:a\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Mit\r\nLOCATION:Kiez\r\nGEO:51.163;10.447\r\nEND:VEVENT\r\n' +
 		'BEGIN:VEVENT\r\nUID:b\r\nDTSTART:20310601T100000Z\r\nSUMMARY:Kaputt\r\nGEO:0;0\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n';
 	// Act
 	const r = ST.run({ type: 'ical' }, ics, { now: Date.UTC(2031, 0, 1) });
@@ -138,7 +138,7 @@ test('run: iCalendar GEO gives the coordinates, an invalid GEO a note', () => {
 	eq(
 		r.rows.map((row) => [row.event.location.lat, row.event.location.lng]),
 		[
-			[52.553, 13.462],
+			[51.163, 10.447],
 			[undefined, undefined],
 		],
 	);

@@ -60,7 +60,7 @@ func withDefaultURL(raw json.RawMessage) (json.RawMessage, error) {
 	if hasURL || hasPreset {
 		return raw, nil
 	}
-	m["url"] = json.RawMessage(`"https://example.org/"`)
+	m["url"] = json.RawMessage(`"https://example.test/"`)
 	return json.Marshal(m)
 }
 

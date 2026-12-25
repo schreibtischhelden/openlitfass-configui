@@ -130,7 +130,7 @@ test('schema choice: a kept instance is checked with the fields of its format', 
 	// Arrange
 	const files = Object.assign({}, OLD, {
 		'instance.json': '{"name":"Kiez","language":"de","languages":["en"]}',
-		'sources/a.json': '{"type":"ical","url":"https://example.org/a.ics","hours":"Mo-Fr 10:00-18:00"}',
+		'sources/a.json': '{"type":"ical","url":"https://example.test/a.ics","hours":"Mo-Fr 10:00-18:00"}',
 	});
 	const details = () => WS.check().map((p) => [p.path, p.field]);
 	// Act
