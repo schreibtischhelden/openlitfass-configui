@@ -212,6 +212,18 @@ test('form: a file that is a map', () => {
 	});
 });
 
+test('form: the page sets keys without an input, depending on the loaded file', () => {
+	const schema = schemaOf({ v: 's', x: 's' }, { v: { input: false, why: 'set by the page' }, x: { control: 'text' } });
+	const fixed = (loaded) => (loaded?.x ? {} : { v: '2' });
+	return withForm(schema, { fixed }, (form) => {
+		eq(form.content().file, { v: '2' });
+		form.load({ v: '1', x: 'a' });
+		eq(form.content().file, { v: '1', x: 'a' });
+		form.load({});
+		eq(form.content().file, { v: '2' });
+	});
+});
+
 const FOLDS = schemaOf(
 	{ name: 's', days: 'i', note: 's', flag: 'b' },
 	{

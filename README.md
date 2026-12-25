@@ -112,7 +112,7 @@ scripts/
   test.sh              tests of the source test mode (headless Chrome, Go)
 tests/sourcetest/      unit tests per module of the test mode, parity cases and the Go harness
 tests/migrations/      instances before and after each migration step
-tests/instance/        parity of the instance.json limits and languages with the core
+tests/instance/        the instance.json form; parity of its limits and languages in the schema with the core
 tests/fields/          every field of the core has an input in a form
 tests/form/            the form builder: every control, checks, sections, conditions
 tests/forms/           unit tests of what all forms share: field values, list entries, the file of a page

@@ -1,6 +1,7 @@
 /* A list of texts as one checkbox per choice. Values of the file that are
    none of the choices get a checkbox too. */
 import { el } from '../../elements.js';
+import { choiceFor } from '../../schema/values.js';
 import { groupFrame, idOf } from '../frame.js';
 import { choiceLabel } from '../wording.js';
 
@@ -15,7 +16,7 @@ export function choices(field, ctx, scope) {
 	const checked = () => inputs.filter((/** @type {any} */ input) => input.checked).map((input) => input.dataset.value);
 
 	const build = (values) => {
-		const selected = Array.isArray(values) ? values.map(String) : [];
+		const selected = Array.isArray(values) ? values.map((value) => String(choiceFor(field, value) ?? value)) : [];
 		const offered = [...new Set([...field.choices.map(String), ...selected])];
 		inputs.length = 0;
 		boxes.replaceChildren(

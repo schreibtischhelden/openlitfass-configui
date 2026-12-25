@@ -99,6 +99,8 @@ import { summaryOf } from './summary.js';
  * @property {Record<string, ListHooks>} [lists]
  * @property {Record<string, (file: any) => string[]>} [suggestions] The values for `suggest`.
  * @property {Record<string, Entry>} [extras] Fields that are no keys of the file, such as its name.
+ * @property {(loaded: any) => Record<string, any>} [fixed] Values of keys without an input, for the content of the
+ *   loaded file, {} or undefined for a new one.
  * @property {() => void} [changed] The user changed an entry of a list or a widget.
  */
 
@@ -292,10 +294,17 @@ class SchemaForm {
 		return ctx;
 	}
 
+	/* the values of the fields and those the page sets itself */
+	#valuesOf() {
+		const values = this.#root.get();
+		const { fixed } = this.#options;
+		return fixed ? { ...values, ...fixed(this.#loaded) } : values;
+	}
+
 	#contentOf(drafts) {
 		this.#ctx.drafts = drafts;
 		try {
-			return toFile(this.#schema, this.#root.get(), this.#loaded);
+			return toFile(this.#schema, this.#valuesOf(), this.#loaded);
 		} finally {
 			this.#ctx.drafts = false;
 		}
