@@ -2,14 +2,35 @@
    file: where the file comes from and, with a loaded instance, which file
    of the instance the page edits. */
 import { downloadZip } from './downloads.js';
+import { forgetDraft } from './drafts.js';
 import { button, el } from './elements.js';
 import { addToInstance, bind, newFile, openFromInstance } from './pagestate.js';
 import * as WS from './workspace.js';
 
+function startOver(shell) {
+	const ctx = shell.ctx;
+	const wasBound = ctx.bound;
+	if (
+		!window.confirm(
+			`Clear all fields of this page?${wasBound ? ` ${wasBound} in the loaded instance stays as it is.` : ''}`,
+		)
+	)
+		return;
+	forgetDraft(shell.page);
+	newFile(shell);
+	shell.status.textContent = `All fields cleared.${wasBound ? ` ${wasBound} in the loaded instance is unchanged.` : ''}`;
+	renderBar(shell);
+}
+
+/* the two actions that replace what the form holds */
+function fileButtons(shell) {
+	return [button('Import a file…', () => shell.fileInput.click()), ' ', button('Start over', () => startOver(shell))];
+}
+
 function withoutInstance(shell) {
 	shell.top.append(
-		button('Import an existing file…', () => shell.fileInput.click()),
-		' or start with an empty form. Your input is kept in this browser until you start over. To check this file against the rest of your configuration, ',
+		...fileButtons(shell),
+		' Your input is kept in this browser until you start over. To check this file against the rest of your configuration, ',
 		el('a', { href: '.', text: 'load your instance on the start page' }),
 		'.',
 	);
@@ -97,6 +118,8 @@ function renderBar(shell) {
 	if (shell.multi) folderBar(shell, WS.instanceName());
 	else fileBar(shell, WS.instanceName());
 	top.append(
+		' ',
+		...fileButtons(shell),
 		' ',
 		button('Download all (ZIP)', () => downloadZip(shell.status)),
 		' ',

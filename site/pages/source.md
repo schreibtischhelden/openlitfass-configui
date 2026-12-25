@@ -354,9 +354,4 @@ publisher's login.
 File name* = ___
 :::
 
-## Result
-
-The `status` block that `fetch` writes into the file is left out; it is
-written again on the next run.
-
 <div data-cfg-output></div>

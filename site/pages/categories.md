@@ -27,6 +27,4 @@ Family-friendly = [] events in it are family-friendly
 Fallback category* = ___
 :::
 
-## Result
-
 <div data-cfg-output></div>

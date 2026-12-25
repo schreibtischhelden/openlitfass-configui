@@ -6,10 +6,11 @@
    with one, it edits site/<name>.md there and writes site/<name>.html. */
 import { downloadBlob } from '../downloads.js';
 import { binding, PAGES_PAGE } from '../drafts.js';
-import { button, el } from '../elements.js';
+import { el } from '../elements.js';
+import { resultBar } from '../resultbar.js';
 import * as WS from '../workspace.js';
 import { renderBar } from './bar.js';
-import { bind, changed, dropDraft, flush, nameOf, open, openDraft, report, show } from './pagedoc.js';
+import { changed, flush, nameOf, open, openDraft, report } from './pagedoc.js';
 import { instancePage, withoutHeadingIds } from './render.js';
 
 const PAGE_TOOLBAR = ['bold', 'italic', 'heading', '|', 'link', 'list', 'numbered', 'quote', '|', 'rule'];
@@ -30,18 +31,6 @@ function downloadMarkdown(pg) {
 	pg.status.textContent = `Downloaded ${nameOf(pg) || 'page'}.md; keep it next to the HTML in site/ to edit the page again.`;
 }
 
-function startOver(pg) {
-	const wasBound = pg.bound;
-	if (!window.confirm(`Clear the page?${wasBound ? ` ${wasBound} in the loaded instance stays as it is.` : ''}`))
-		return;
-	flush(pg);
-	dropDraft();
-	bind(pg, null);
-	show(pg, '', '');
-	pg.status.textContent = `The page was cleared.${wasBound ? ` ${wasBound} in the loaded instance is unchanged.` : ''}`;
-	renderBar(pg);
-}
-
 /* puts a chosen Markdown file into the editor */
 function importFile(pg) {
 	const file = pg.fileInput.files[0];
@@ -57,15 +46,17 @@ function importFile(pg) {
 	reader.readAsText(file);
 }
 
-function actions(pg) {
-	return el('div', { class: 'cfg-actions' }, [
-		button('Download HTML', () => downloadHtml(pg), 'cfg-button cfg-primary'),
-		button('Download Markdown', () => downloadMarkdown(pg)),
-		button('Import a file…', () => pg.fileInput.click()),
-		button('Start over', () => startOver(pg)),
-		pg.status,
-		pg.fileInput,
-	]);
+/* puts the result bar at the end of the page */
+function attachBar(box, pg) {
+	const mount = el('div');
+	box.append(mount);
+	pg.result = resultBar(mount, {
+		download: () => downloadHtml(pg),
+		downloadLabel: 'Download HTML',
+		actions: [['Download Markdown', () => downloadMarkdown(pg)]],
+	});
+	pg.status = pg.result.message;
+	pg.result.element.after(pg.fileInput);
 }
 
 /* the parts of the page and the state of the page being written */
@@ -84,8 +75,9 @@ function pageOf(box) {
 			placeholder: 'impressum',
 		}),
 		fileLabel: el('p', { class: 'cfg-hint' }),
-		warnings: el('ul', { class: 'cfg-warnings', hidden: '' }),
-		status: el('span', { class: 'cfg-status', role: 'status' }),
+		/* the bar and its message line, set by attachBar */
+		result: null,
+		status: null,
 		fileInput: el('input', { type: 'file', accept: '.md,.markdown,text/markdown,text/plain', hidden: '' }),
 	};
 	const form = el('form', { class: 'cfg-page-form', novalidate: '' }, [
@@ -96,7 +88,7 @@ function pageOf(box) {
 	form.addEventListener('submit', (event) => event.preventDefault());
 	const holder = el('div', { class: 'cfg-page-editor' });
 	box.classList.add('cfg-pages');
-	box.append(pg.bar, form, pg.warnings, holder);
+	box.append(pg.bar, form, holder);
 	pg.editor = window.MarkdownPages.editor(holder, {
 		toolbar: PAGE_TOOLBAR,
 		mode: 'split',
@@ -120,7 +112,7 @@ function setUpPages(box) {
 	pg.nameInput.addEventListener('input', () => changed(pg));
 	window.addEventListener('pagehide', () => flush(pg));
 	pg.fileInput.addEventListener('change', () => importFile(pg));
-	box.appendChild(actions(pg));
+	attachBar(box, pg);
 	const start = startPage();
 	if (start) open(pg, start);
 	else openDraft(pg);
