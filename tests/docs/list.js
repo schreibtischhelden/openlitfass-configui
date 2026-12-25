@@ -69,3 +69,14 @@ export const EXCEPTIONS = {
 		'places.*.hoursViews': 'output of the site build',
 	},
 };
+
+/* Pending: documented with core 0.16.0 (openlitfass-docs PR 121). That pull
+   request is merged at the release; until then the main branch of the docs
+   describes 0.15. null: the key has no row yet. A text: the docs still give
+   this default. The check fails as soon as the docs have caught up: empty
+   the group then. */
+/** @type {Record<string, Record<string, string | null>>} */
+export const PENDING = {
+	instance: { language: 'de', languages: null, schemaVersion: null },
+	source: { hours: null, 'mapping.dateRange': null, 'mapping.endDate': null, 'mapping.hours': null },
+};

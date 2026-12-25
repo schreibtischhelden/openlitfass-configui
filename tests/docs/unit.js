@@ -11,13 +11,20 @@ import { source } from '../../site/assets/schema/fields/source.js';
 import { eq, ok, test } from '../sourcetest/harness.js';
 import { docsProblems } from './check.js';
 import * as F from './fixture.js';
-import { EXCEPTIONS, TABLES } from './list.js';
+import { EXCEPTIONS, PENDING, TABLES } from './list.js';
 
 const ADDITIONS = { categories, holidays, inbox, instance, places, source };
 
 /* the problems of the fixture with its page changed */
-const problems = (from, to, additions = F.additions) =>
-	docsProblems({ page: F.page.replace(from, to) }, { fixture: { node: F.node, additions } }, F.specs, F.exceptions);
+const problems = (from, to, additions = F.additions, pending = {}) =>
+	docsProblems({ page: F.page.replace(from, to) }, { fixture: { node: F.node, additions } }, F.specs, F.exceptions, {
+		fixture: pending,
+	});
+
+const pendingNames = Object.entries(PENDING).flatMap(([kind, keys]) =>
+	Object.keys(keys).map((path) => `${kind}.${path}`),
+);
+const notice = pendingNames.length ? ` (pending until openlitfass-docs PR 121: ${pendingNames.join(', ')})` : '';
 
 test('docs: a page that fits the schema has no problems', () => {
 	eq(problems('', ''), []);
@@ -72,12 +79,25 @@ test('docs: an exception that is documented is reported', () => {
 	]);
 });
 
+test('docs: a pending key or default passes while the docs lack it', () => {
+	const row = '| `sitemap` | `false` | |\n';
+	eq(problems(row, '', F.additions, { sitemap: null }), []);
+	eq(problems('`1m`', '`2m`', F.additions, { delaySeconds: '2m' }), []);
+});
+
+test('docs: a pending entry that the docs have is reported', () => {
+	eq(problems('', '', F.additions, { sitemap: null, delaySeconds: '2m' }), [
+		'fixture: `sitemap` is documented now, remove it from PENDING',
+		'fixture: the docs no longer give `2m` for `delaySeconds`, remove it from PENDING',
+	]);
+});
+
 if (window.DOCS_PAGES) {
-	test('docs: the field reference names the keys of the schema', () => {
+	test(`docs: the field reference names the keys of the schema${notice}`, () => {
 		const kinds = Object.fromEntries(
 			Object.entries(ADDITIONS).map(([kind, additions]) => [kind, { node: CORE_SCHEMA[kind], additions }]),
 		);
-		const found = docsProblems(window.DOCS_PAGES, kinds, TABLES, EXCEPTIONS);
+		const found = docsProblems(window.DOCS_PAGES, kinds, TABLES, EXCEPTIONS, PENDING);
 		ok(!found.length, found.join('\n'));
 	});
 }

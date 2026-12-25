@@ -244,6 +244,10 @@ The workflow `docs.yml` runs it against the `main` branch of the docs. It is
 not required for merging: a new field of the core must not block the config UI
 until the docs name it.
 
+A difference that waits for the docs of a core release goes into `PENDING` in
+`tests/docs/list.js`: it passes, and the test names it, until the docs have it;
+then the check fails and the entry is removed.
+
 ## Migrations
 
 `schemaVersion` in `instance.json` names the core version whose format the
