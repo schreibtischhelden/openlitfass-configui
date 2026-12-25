@@ -2,8 +2,9 @@
 # Tests of the source test mode (site/assets/sourcetest.js) in headless
 # Chrome: the unit tests and, given an openlitfass checkout, the parity
 # tests. These run the cases of tests/sourcetest/cases.json through the
-# core's Go code (tests/sourcetest/parity_test.go, copied into the
-# checkout for the run) and check that the test mode gives the same events.
+# core's Go code (tests/sourcetest/parity_test.go, in a copy of the core's
+# backend/ in a temporary directory; the core checkout stays as it is) and
+# check that the test mode gives the same events.
 # The same run checks the migrated instances of tests/migrations/cases.json
 # with the core. The check of a loaded instance (site/assets/corecheck.js) is held to the core
 # too: its verdicts to the core's loaders (tests/corecheck), its field list,
@@ -68,17 +69,21 @@ if [ -n "${1:-}" ]; then
     echo "test.sh: $1 is not an openlitfass checkout" >&2
     exit 1
   fi
-  harness="$core/backend/internal/sources/zz_configui_parity_test.go"
+  # The Go harness runs in a copy of backend/: two runs against one core
+  # checkout do not get in each other's way, and the checkout stays clean.
+  work=$(mktemp -d)
+  trap 'rm -rf "$work"' EXIT
+  cp -R "$core/backend" "$work/backend"
+  harness="$work/backend/internal/sources/zz_configui_parity_test.go"
   cp tests/sourcetest/parity_test.go "$harness"
-  harness2="$core/backend/internal/settings/zz_configui_instance_test.go"
+  harness2="$work/backend/internal/settings/zz_configui_instance_test.go"
   cp tests/instance/parity_test.go "$harness2"
-  harness7="$core/backend/internal/settings/zz_configui_compose_test.go"
+  harness7="$work/backend/internal/settings/zz_configui_compose_test.go"
   cp tests/compose/parity_test.go "$harness7"
-  harness8="$core/backend/internal/instance/zz_configui_migrations_test.go"
+  harness8="$work/backend/internal/instance/zz_configui_migrations_test.go"
   # the check of a loaded instance (tests/corecheck)
-  harness9="$core/backend/internal/sources/zz_configui_corecheck_test.go"
-  harness10="$core/backend/internal/sources/zz_configui_limits_test.go"
-  trap 'rm -f "$harness10" "$harness" "$harness2" "$harness7" "$harness8" "$harness9"' EXIT
+  harness9="$work/backend/internal/sources/zz_configui_corecheck_test.go"
+  harness10="$work/backend/internal/sources/zz_configui_limits_test.go"
   cp tests/corecheck/verdict_test.go "$harness9"
   cp tests/migrations/parity_test.go "$harness8"
   cp tests/sourcetest/limits_test.go "$harness10"
@@ -92,15 +97,15 @@ if [ -n "${1:-}" ]; then
   run5="go test -count=1 -run ^TestConfigUIMigrations\$ ./internal/instance/"
   run6="go test -count=1 -run ^TestConfigUICoreCheck\$ ./internal/sources/"
   if command -v go >/dev/null 2>&1; then
-    (cd "$core/backend" && CONFIGUI_SOURCE_LIMITS="$root/$out/source-limits.json" CONFIGUI_CASES="$root/tests/sourcetest/cases.json" CONFIGUI_EXPECTED="$root/$out/expected.json" $run)
-    (cd "$core/backend" && CONFIGUI_LIMITS="$root/$out/limits.json" CONFIGUI_LANGUAGES="$root/tests/instance/languages.json" $run2)
-    (cd "$core/backend" && CONFIGUI_VARIABLES="$root/tests/compose/variables.json" $run4)
-    (cd "$core/backend" && CONFIGUI_MIGRATIONS="$root/tests/migrations/cases.json" $run5)
-    (cd "$core/backend" && CONFIGUI_CORECHECK="$root/tests/corecheck/cases.json" $run6)
+    (cd "$work/backend" && CONFIGUI_SOURCE_LIMITS="$root/$out/source-limits.json" CONFIGUI_CASES="$root/tests/sourcetest/cases.json" CONFIGUI_EXPECTED="$root/$out/expected.json" $run)
+    (cd "$work/backend" && CONFIGUI_LIMITS="$root/$out/limits.json" CONFIGUI_LANGUAGES="$root/tests/instance/languages.json" $run2)
+    (cd "$work/backend" && CONFIGUI_VARIABLES="$root/tests/compose/variables.json" $run4)
+    (cd "$work/backend" && CONFIGUI_MIGRATIONS="$root/tests/migrations/cases.json" $run5)
+    (cd "$work/backend" && CONFIGUI_CORECHECK="$root/tests/corecheck/cases.json" $run6)
   else
     version=$(sed -n 's/^go \([0-9]*\.[0-9]*\).*/\1/p' "$core/backend/go.mod")
     MSYS_NO_PATHCONV=1 docker run --rm \
-      -v "$(winpath "$core/backend"):/core" -v "$(winpath "$root/tests/sourcetest"):/tests" -v "$(winpath "$root/tests/instance"):/instance" -v "$(winpath "$root/tests/migrations"):/migrations" -v "$(winpath "$root/tests/compose"):/compose" -v "$(winpath "$root/tests/corecheck"):/corecheck" -w /core \
+      -v "$(winpath "$work/backend"):/core" -v "$(winpath "$root/tests/sourcetest"):/tests" -v "$(winpath "$root/tests/instance"):/instance" -v "$(winpath "$root/tests/migrations"):/migrations" -v "$(winpath "$root/tests/compose"):/compose" -v "$(winpath "$root/tests/corecheck"):/corecheck" -w /core \
       -e CONFIGUI_SOURCE_LIMITS=/tests/out/source-limits.json -e CONFIGUI_CASES=/tests/cases.json -e CONFIGUI_EXPECTED=/tests/out/expected.json -e CONFIGUI_LIMITS=/tests/out/limits.json -e CONFIGUI_LANGUAGES=/instance/languages.json \
       -e CONFIGUI_MIGRATIONS=/migrations/cases.json \
       -e CONFIGUI_VARIABLES=/compose/variables.json \
