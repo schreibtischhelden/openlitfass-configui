@@ -9,6 +9,7 @@ import { form } from './en/form.js';
 import { holidays } from './en/holidays.js';
 import { inbox } from './en/inbox.js';
 import { instance } from './en/instance.js';
+import { legal } from './en/legal.js';
 import { places } from './en/places.js';
 import { source } from './en/source.js';
 
@@ -22,6 +23,7 @@ export const texts = {
 	...holidays,
 	...inbox,
 	...instance,
+	...legal,
 	...places,
 	...source,
 };
