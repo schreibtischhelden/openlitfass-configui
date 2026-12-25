@@ -39,7 +39,7 @@ export const places = {
 	'places.places.*.name.label': 'Place name',
 	'places.places.*.name.example': 'Beispiel-Bühne',
 	'places.places.*.id.label': 'ID',
-	'places.places.*.id.hint': 'Lower-case letters, digits and hyphens; part of the URL. Filled in from the name.',
+	'places.places.*.id.hint': 'Part of the URL, filled in from the name: lower-case letters, digits and hyphens.',
 	'places.places.*.id.example': 'beispiel-buehne',
 	'places.places.*.id.error.pattern':
 		'Enter the “ID” in lower-case letters and digits, with single hyphens between them.',
@@ -63,13 +63,13 @@ export const places = {
 	'places.places.*.season.example': 'April bis Oktober',
 	'places.places.*.hours.label': 'Hours OSM',
 	'places.places.*.hours.hint':
-		'Opening hours in OpenStreetMap syntax: weekdays (Mo-Fr, Sa,Su, PH), times (09:00-18:00), seasons (Apr-Sep …) and exceptions (Dec 24-26 off), rules separated by “;”. The place page shows them as a week with “open now”. The core checks them when it builds the site; see Places in the docs. The free-text fields above stay as notes.',
+		'OpenStreetMap opening_hours syntax: weekdays, times, seasons and exceptions, with rules separated by “;”.',
 	'places.places.*.hours.example': 'Mo-Fr 10:00-18:00; Sa 10:00-14:00; PH off',
 
 	'places.places.*.section.matching.title': 'Matching events',
 	'places.places.*.section.matching.empty': 'How events find this place',
 	'places.places.*.match.label': 'Match terms',
-	'places.places.*.match.hint': 'Terms that link events by their location, one per line. Default: the name.',
+	'places.places.*.match.hint': 'Terms that link events by their location, one per line; without any, the name counts.',
 	'places.places.*.match.example': 'Beispiel-Bühne',
 	'places.places.*.refs.label': 'Refs',
 	'places.places.*.refs.hint': 'Identifiers in other directories, one per line; must be unique.',
@@ -79,7 +79,7 @@ export const places = {
 	'places.places.*.section.origin.empty': 'Sources of the address, the hours and other details',
 	'places.places.*.origin.label': 'Sources of details',
 	'places.places.*.origin.hint':
-		'Shown under the detail on the place page as “Quelle: …”. Only for details that have a value.',
+		'Shown under the detail on the place page as “Quelle: …”, only for details that have a value.',
 	'places.places.*.origin.add': 'Add source',
 	'places.places.*.origin.empty': 'No sources yet.',
 	'places.places.*.origin.key.label': 'Detail',
@@ -107,6 +107,6 @@ export const places = {
 
 	'places.publicHolidays.label': 'Public holidays',
 	'places.publicHolidays.hint':
-		'The day list in holidays.json that PH in the hours stands for. Needed as soon as a place uses PH.',
+		'The day list in holidays.json that PH in the hours stands for, needed as soon as a place uses PH.',
 	'places.publicHolidays.example': 'feiertage',
 };
