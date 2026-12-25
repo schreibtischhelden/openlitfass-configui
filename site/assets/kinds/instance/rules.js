@@ -5,7 +5,9 @@ import { messageOf } from '../../messages.js';
 import * as MIGRATIONS from '../../migrations.js';
 import { RE } from '../../patterns.js';
 import { instance } from '../../schema/fields/instance.js';
+import { isBlank } from '../../schema/values.js';
 import { CURRENT } from '../../schema/versions.js';
+import { mapProblems } from './map.js';
 
 /** @typedef {import('../../form/checks.js').Problem} Problem */
 
@@ -78,6 +80,21 @@ function languagesProblems({ language, languages }) {
 	return codes.flatMap((code, i) => furtherLanguageProblems(code, i, codes, base));
 }
 
+/* A side that is missing counts as 0 in the core, which is hardly ever meant.
+   The first missing one is named only when another is there. */
+/** @param {Record<string, any>} file @returns {Problem[]} */
+function mapRules(file) {
+	const sides = Object.keys(instance.fields.mapArea.fields);
+	const missing = sides.filter((side) => isBlank(file.mapArea?.[side]));
+	const isPartial = missing.length > 0 && missing.length < sides.length;
+	const causes = mapProblems(isPartial ? { ...file, mapArea: undefined } : file);
+	const incomplete = { path: `mapArea.${missing[0]}`, code: 'map-area-incomplete' };
+	return [
+		...causes.map(({ path, code }) => ({ path, text: words(path, code) })),
+		...(isPartial ? [{ path: incomplete.path, text: words(incomplete.path, incomplete.code), group: true }] : []),
+	];
+}
+
 /**
  * @param {Record<string, any>} file
  * @param {Record<string, any>} [_extras]
@@ -104,9 +121,10 @@ function instanceRules(file, _extras, { schema = CURRENT, zones = timeZones() } 
 				? ['Enter the “User-Agent contact” as a URL (https://…) or mailto: address, without spaces or brackets.']
 				: [],
 	};
-	return Object.entries(found)
+	const problems = Object.entries(found)
 		.filter(([path]) => !isOtherType(path, file[path]))
 		.flatMap(([path, texts]) => texts.map((text) => ({ path, text })));
+	return [...problems, ...mapRules(file)];
 }
 
 export { instanceRules };

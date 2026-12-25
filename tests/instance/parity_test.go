@@ -14,6 +14,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
 	"reflect"
 	"slices"
 	"strings"
@@ -44,6 +45,7 @@ func inMinutes(d time.Duration) any { return int(d / time.Minute) }
 var configUIValues = map[string]func(settings.Settings) any{
 	"language":                   func(s settings.Settings) any { return s.Language.Value },
 	"languages":                  func(s settings.Settings) any { return s.Languages.Value },
+	"mapTiles":                   func(s settings.Settings) any { return s.MapTiles.Value },
 	"staticPages":                func(s settings.Settings) any { return s.StaticPages.Value },
 	"sitemap":                    func(s settings.Settings) any { return s.Sitemap.Value },
 	"embed":                      func(s settings.Settings) any { return s.Embed.Value },
@@ -79,6 +81,43 @@ var configUIPlain = map[string]any{
 	"timezone":    model.DefaultTimezone,
 	"showVersion": instance.Config{}.ShowVersion,
 	"fuzzyMerge":  instance.Config{}.FuzzyMerge,
+	"mapMaxZoom":  highestZoom(instance.Config{}),
+}
+
+func highestZoom(c instance.Config) int {
+	_, highest := c.MapZoom()
+	return highest
+}
+
+// configUILoaded are the numbers that instance.Load checks: no settings, and
+// so without a variable.
+var configUILoaded = map[string]func(instance.Config) *int{
+	"mapMinZoom": func(c instance.Config) *int { return c.MapMinZoom },
+	"mapMaxZoom": func(c instance.Config) *int { return c.MapMaxZoom },
+}
+
+// numberIn returns the value the core has for the number key of doc, a file
+// with nothing else in it.
+func numberIn(t *testing.T, key string, n int) (any, error) {
+	t.Helper()
+	loaded, ok := configUILoaded[key]
+	if !ok {
+		s, err := resolveFile(t, fmt.Sprintf(`{"%s": %d}`, key, n))
+		if err != nil {
+			return nil, err
+		}
+		return configUIValues[key](s), nil
+	}
+	dir := t.TempDir()
+	doc := fmt.Sprintf(`{"schemaVersion": %q, "name": "Kiez", "%s": %d}`, instance.MinSchemaVersion, key, n)
+	if err := os.WriteFile(filepath.Join(dir, "instance.json"), []byte(doc), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	inst, err := instance.Load(dir)
+	if err != nil {
+		return nil, err
+	}
+	return *loaded(inst.Config), nil
 }
 
 func resolveFile(t *testing.T, doc string) (settings.Settings, error) {
@@ -136,29 +175,28 @@ func limitProblems(t *testing.T, e configUIEntry) []string {
 	if e.Type != "i" {
 		return nil
 	}
-	value := configUIValues[e.Key]
-	if e.Min == nil || e.Max == nil || value == nil {
-		return []string{"a number needs min, max and a value in configUIValues"}
+	if e.Min == nil || e.Max == nil || configUIValues[e.Key] == nil && configUILoaded[e.Key] == nil {
+		return []string{"a number needs min, max and a value in configUIValues or configUILoaded"}
 	}
 	var p []string
 	for _, v := range []int{*e.Min, *e.Max} {
-		s, err := resolveFile(t, fmt.Sprintf(`{"%s": %d}`, e.Key, v))
+		got, err := numberIn(t, e.Key, v)
 		if err != nil {
 			p = append(p, fmt.Sprintf("%d rejected: %v", v, err))
-		} else if got := value(s); got != v {
+		} else if got != v {
 			p = append(p, fmt.Sprintf("%d resolves to %v", v, got))
 		}
 	}
 	below := *e.Min - 1
 	if e.ZeroUnset && below == 0 {
-		s, err := resolveFile(t, fmt.Sprintf(`{"%s": 0}`, e.Key))
-		if err != nil || !same(value(s), e.Default) {
+		got, err := numberIn(t, e.Key, 0)
+		if err != nil || !same(got, e.Default) {
 			p = append(p, fmt.Sprintf("0 does not count as not set: %v", err))
 		}
 		below = -1
 	}
 	for _, v := range []int{below, *e.Max + 1} {
-		if _, err := resolveFile(t, fmt.Sprintf(`{"%s": %d}`, e.Key, v)); err == nil || !strings.Contains(err.Error(), e.Key) {
+		if _, err := numberIn(t, e.Key, v); err == nil || !strings.Contains(err.Error(), e.Key) {
 			p = append(p, fmt.Sprintf("%d: error = %v, want one naming %s", v, err, e.Key))
 		}
 	}
@@ -202,6 +240,8 @@ func pair(e configUIEntry) (doc, env string) {
 		return `{"language": "de"}`, "en"
 	case e.Key == "languages":
 		return `{"language": "fr", "languages": ["de"]}`, "en"
+	case e.Key == "mapTiles":
+		return `{"mapTiles": "tiles/{z}/{x}/{y}.webp"}`, "https://tiles.example/{z}/{x}/{y}.png"
 	case e.Type == "b":
 		return fmt.Sprintf(`{"%s": true}`, e.Key), "false"
 	case e.Type == "i":
