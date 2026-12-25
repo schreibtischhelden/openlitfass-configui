@@ -31,11 +31,10 @@ function loadNodes(ws) {
 }
 
 function head(paths, origin) {
-	const schema = WS.schemaVersion();
 	const count = `${paths.length}${paths.length === 1 ? ' file' : ' files'} loaded in this browser`;
 	const nodes = [
 		el('h2', { tabindex: '-1', text: WS.instanceName() }),
-		el('p', { class: 'cfg-muted', text: schema ? `${count} · schema ${schema}` : count }),
+		el('p', { class: 'cfg-muted', text: `${count} · Schema: ${WS.schema().label}` }),
 	];
 	if (origin) {
 		nodes.push(
@@ -70,7 +69,7 @@ function instanceNodes(ws) {
 	const plan = WS.migration();
 	const nodes = head(paths, origin);
 	if (plan) nodes.push(migrationPanel(ws, plan));
-	return nodes.concat(problemNodes(ws, !!plan), instanceActions(ws, origin, !!plan && !WS.formatKept()));
+	return nodes.concat(problemNodes(ws), instanceActions(ws, origin, !!plan && !WS.formatKept()));
 }
 
 /* puts the focus back where it was, if the page was built again under it */

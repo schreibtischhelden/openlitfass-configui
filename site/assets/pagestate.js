@@ -123,7 +123,8 @@ function show(shell, obj) {
 	const text = fileText(obj);
 	shell.code.textContent = text;
 	if (spec.changed) spec.changed(obj, ctx);
-	const problems = (spec.validate ? spec.validate(obj, ctx) : []).concat(unknownFieldProblems(shell.page, obj));
+	const core = ctx.version ? ctx.version.core : WS.schemaCore();
+	const problems = (spec.validate ? spec.validate(obj, ctx) : []).concat(unknownFieldProblems(shell.page, obj, core));
 	const taken = saveToInstance(shell, obj);
 	if (taken) problems.unshift({ text: taken, field: field(main, 'file_name') });
 	const untouched = !ctx.touched && !ctx.bound && text === shell.emptyText;

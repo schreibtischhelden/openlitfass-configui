@@ -33,6 +33,17 @@ const PARTS = {
 	'0.16.0': async () => ({ core: CURRENT_SCHEMA, overrides: {} }),
 };
 
+/** The generated parts that are there, by version. */
+const cores = new Map([[CURRENT, CURRENT_SCHEMA]]);
+
+/**
+ * The generated part of a version, for code that cannot wait: undefined until
+ * load() has fetched it.
+ *
+ * @param {string} version An id of VERSIONS.
+ */
+export const coreOf = (version) => cores.get(version);
+
 /**
  * The schema of a version of the format: `core` is its generated part, which
  * the field check of corecheck.js takes, and `schema(kind)` the resolved
@@ -44,6 +55,7 @@ export async function load(version) {
 	const entry = VERSIONS.find((v) => v.id === version);
 	if (!entry) throw new RangeError(`no schema of the version ${version}`);
 	const { core, overrides } = await PARTS[entry.id]();
+	cores.set(entry.id, core);
 	return {
 		...entry,
 		core,
