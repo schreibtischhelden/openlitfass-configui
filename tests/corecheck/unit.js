@@ -6,7 +6,7 @@
 import * as CORE from '../../site/assets/corecheck.js';
 import { logChoices, SERVE_LIMITS as serveLimits } from '../../site/assets/kinds/instance/fields.js';
 import { LATEST } from '../../site/assets/migrations.js';
-import { HoursError, parseHours } from '../../site/assets/openinghours.js';
+import { HoursError, hoursProblem, parseHours } from '../../site/assets/openinghours.js';
 import * as WS from '../../site/assets/workspace.js';
 import { eq, ok, test } from '../sourcetest/harness.js';
 
@@ -220,19 +220,43 @@ test('loaded instance: a missing day list of an inbox event is reported once', a
 	ok(problems[0].text.indexOf('karneval') >= 0, problems[0].text);
 });
 
-test('loaded instance: an instance in an older format is migrated first, not checked', async () => {
+test('loaded instance: an instance in an older format is checked before it is migrated', async () => {
 	await WS.importEntries(
-		entries({ 'instance.json': { name: 'Kiez', fuzzy_merge: true }, 'inbox/fest.json': { titel: 'x' } }),
+		entries({
+			'instance.json': { name: 'Kiez', fuzzy_merge: true },
+			'inbox/fest.json': { titel: 'x', title: 'Fest', date: '2031-05-01' },
+		}),
 		true,
 	);
 	const problems = WS.check();
 	const due = !!WS.migration();
 	WS.clear();
-	eq([problems, due], [[], true]);
+	eq(
+		[problems.map((p) => p.detail), due],
+		[
+			['unknown field “fuzzy_merge” (did you mean “fuzzyMerge”?)', 'unknown field “titel” (did you mean “title”?)'],
+			true,
+		],
+	);
 });
 
-test('core check: the day lists of holidays.json are not checked here', () => {
-	eq(CORE.fields('holidays', { ferien: 'not a list' }), []);
+test('loaded instance: one in a format newer than the config UI knows is not checked', async () => {
+	await WS.importEntries(
+		entries({ 'instance.json': { schemaVersion: '99.0.0', name: 'Kiez', fuzzy_merge: true } }),
+		true,
+	);
+	const problems = WS.check();
+	WS.clear();
+	eq(
+		problems.map((p) => p.type),
+		['format-newer'],
+	);
+});
+
+test('core check: the day lists of holidays.json are checked by their types', () => {
+	eq(CORE.fields('holidays', { ferien: ['05-01'] }), []);
+	eq(CORE.fields('holidays', { ferien: 'not a list' }), ['“ferien” must be a list']);
+	eq(CORE.file('holidays.json', { ferien: 'not a list' }), []);
 });
 
 test('loaded instance: sources with a preset are checked with the presets of the core', async () => {
@@ -257,4 +281,10 @@ test('loaded instance: sources with a preset are checked with the presets of the
 		'sources/a.json makes openLitfass skip this source: the preset “widget” needs the parameter host.',
 		'sources/b.json makes openLitfass skip this source: unknown preset “gone”.',
 	]);
+});
+
+test('corecheck: why opening hours cannot be read, nothing if they can', () => {
+	eq(hoursProblem('Mo-Fr 10:00-18:00; Dec 24-26 off; PH off'), '');
+	eq(hoursProblem('Su[1] 10:00-12:00'), '“Su[1] 10:00-12:00”: the n-th weekday of a month (Su[1]) is not supported');
+	eq(hoursProblem(' '), 'no rules');
 });

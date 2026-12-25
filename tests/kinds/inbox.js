@@ -174,6 +174,8 @@ test('inbox: the period shows with weekdays only', () =>
 		eq(isShown(), true);
 		type(form.find('repeat.from'), '2027-01-01');
 		eq(fileOf(form).repeat, { weekdays: ['mo'], from: '2027-01-01', dates: ['12-06'] });
+		type(form.find('repeat.dates'), '12-06, easter+1');
+		eq(fileOf(form).repeat.dates, ['12-06', 'easter+1']);
 	}));
 
 test('inbox: keys without an input and unknown ones survive a change', () => {

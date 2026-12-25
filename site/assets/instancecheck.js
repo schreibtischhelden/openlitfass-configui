@@ -1,14 +1,17 @@
 /* openLitfass config: the problems of a loaded instance, for the start
    page: files that are no JSON, the format version, what the core refuses
-   (assets/corecheck.js) and references across files. files: { path: text }.
+   (assets/corecheck.js, with the field names and types of the schema of the
+   instance) and references across files. files: { path: text }.
    A problem is { path, type, text } and, by its type, what the start page
    words it from (workspaceui/problemtext.js): kind, detail, where, value.
    Pure functions, no DOM. */
 import * as CORE from './corecheck.js';
 import { dayListProblems, dayLists } from './daylists.js';
 import { isText, parsed, sortedPaths, THEME } from './instancefiles.js';
+import { schemaOf } from './instanceschema.js';
 import * as MIGRATIONS from './migrations.js';
 import * as REFS from './references.js';
+import { coreOf } from './schema/versions.js';
 
 function formatProblems(files) {
 	const config = parsed(files, 'instance.json');
@@ -63,14 +66,23 @@ function formatProblems(files) {
 		: [];
 }
 
-/* what the core refuses in the files. An instance in another format is left
-   alone: the core reports only the format then, and the migration may still
-   change the files. presets: the presets of the core by name, if known. */
-function coreProblems(files, presets) {
+/* whether the fields can be checked: not in a format this config UI does not
+   know, where the core reports only the format, nor before the schema of an
+   older format is loaded */
+function checkable(files) {
 	const config = parsed(files, 'instance.json');
-	if (config && MIGRATIONS.status(config).state !== 'current') return [];
+	const state = config ? MIGRATIONS.status(config).state : 'current';
+	return (state === 'current' || state === 'outdated') && !!coreOf(schemaOf(files).id);
+}
+
+/* what the core refuses in the files. presets: the presets of the core by
+   name, if known. */
+function coreProblems(files, presets) {
+	if (!checkable(files)) return [];
+	const schema = coreOf(schemaOf(files).id);
 	const holidays = parsed(files, 'holidays.json');
 	const ctx = {
+		schema: schema,
 		presets: presets || undefined,
 		lists: holidays ? dayLists(holidays) : null,
 		listsBroken: files['holidays.json'] !== undefined && (!holidays || dayListProblems(holidays).length > 0),
@@ -81,7 +93,7 @@ function coreProblems(files, presets) {
 		const obj = kind ? parsed(files, path) : null;
 		if (!obj) return;
 		// day lists that do not exist are reported with the other references
-		const fileCtx = kind === 'inbox' ? {} : ctx;
+		const fileCtx = kind === 'inbox' ? { schema: schema } : ctx;
 		CORE.file(path, obj, fileCtx).forEach((text) =>
 			problems.push({
 				path: path,
@@ -141,7 +153,8 @@ function holidayProblems(files) {
 	const own = found.map((text) => ({ path: 'holidays.json', type: 'holidays', detail: text, text: text }));
 	const lists = REFS.dayListNames(files) || [];
 	const missing = REFS.dayListRefs(files)
-		.filter((r) => lists.indexOf(r.value) < 0)
+		// the field check reports the day list places.json names
+		.filter((r) => r.path !== 'places.json' && lists.indexOf(r.value) < 0)
 		.map((r) => ({
 			path: r.path,
 			type: 'daylist',

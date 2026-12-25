@@ -11,6 +11,8 @@
 const INSTANCE = 'instance.json';
 const THEME = 'site/css/theme.css';
 const UNVERSIONED = '0.15.0';
+/* the schema of the instances without a version (assets/schema/versions.js) */
+const UNVERSIONED_SCHEMA = 'none';
 
 /* 0.16.0: the state colours of the theme have English names */
 const TOKENS_0_16 = {
@@ -122,4 +124,10 @@ function outdatedTokens(theme, version) {
 
 const versions = STEPS.map((s) => s.version);
 
-export { compare, LATEST, outdatedTokens, plan, status, THEME, versions };
+/* the id of the schema for a version of the format: the last step that is
+   not newer; the format only changes with a step */
+function schemaId(version) {
+	return versions.filter((v) => compare(v, version) <= 0).pop() || UNVERSIONED_SCHEMA;
+}
+
+export { compare, LATEST, outdatedTokens, plan, schemaId, status, THEME, versions };

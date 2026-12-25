@@ -139,6 +139,14 @@ test('form control choices: keeps the order of the file until it is changed', ()
 		eq(fileOf(form), { x: ['a', 'b', 'c', 'z'] });
 	}));
 
+test('form control lines: with commas, entries are shown and read comma-separated', () =>
+	withField({ l: 's' }, { control: 'lines', commas: true }, async (form, input) => {
+		form.load({ x: ['a', 'b'] });
+		eq(input.value, 'a, b');
+		type(input, 'c, d,, e\nf ');
+		eq(form.content().file, { x: ['c', 'd', 'e', 'f'] });
+	}));
+
 test('form control lines: what is no whole number is reported', () =>
 	withField({ l: 'i' }, { control: 'lines' }, async (form, input) => {
 		type(input, '1\ntwo');
@@ -260,6 +268,16 @@ test('form control list: the page gives columns and hears of new names', async (
 		{ lists },
 	);
 });
+
+test('form control list: the page can change rows and write the table again', () =>
+	withField(ROWS_NODE, ROWS, (form) => {
+		form.load({ x: [{ id: 'a' }] });
+		const list = form.at('x');
+		list.get()[0].value.note = 'new';
+		list.render();
+		ok(list.element.textContent.includes('new'));
+		eq(fileOf(form).x, [{ id: 'a', note: 'new' }]);
+	}));
 
 const NESTED = { control: 'list', item: { fields: { id: { control: 'text' }, rows: ROWS } } };
 

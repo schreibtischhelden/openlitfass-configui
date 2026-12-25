@@ -22,8 +22,8 @@ const FITS = {
 	map: (type) => !!type.m,
 	custom: () => true,
 };
-const SECTION_TEXTS = ['title', 'intro', 'empty'];
-const SUGGESTIONS = ['categories', 'places', 'dayLists', 'timezones'];
+const SECTION_TEXTS = ['title', 'intro', 'docs', 'docsPage', 'empty'];
+const SUGGESTIONS = ['categories', 'places', 'dayLists', 'placeTypes', 'timezones'];
 
 function controlProblems(field, { widgets }) {
 	const fits = Object.hasOwn(FITS, field.control) ? FITS[field.control] : null;

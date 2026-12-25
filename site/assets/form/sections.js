@@ -21,6 +21,17 @@ export function openAround(node) {
 	for (let box = node?.closest('details'); box; box = box.parentElement?.closest('details')) box.open = true;
 }
 
+const DOCS = 'https://docs.openlitfass.org/?page=';
+
+/* the introduction and, after it, the link to the docs that goes with it */
+function introOf(section) {
+	const intro = textOf(section, 'intro');
+	if (!intro) return [];
+	const [label, page] = [textOf(section, 'docs'), textOf(section, 'docsPage')];
+	const link = label && page ? [' ', el('a', { href: DOCS + page, text: label })] : [];
+	return [el('p', { class: 'cfg-section-intro' }, [intro, ...link])];
+}
+
 const problemCount = (count) => {
 	if (!count) return '';
 	return count === 1 ? t('form.section.problem') : t('form.section.problems', { count });
@@ -32,7 +43,6 @@ const problemCount = (count) => {
  */
 export function createSection(section, { level, prefix }) {
 	const id = `${prefix}${section.id}`;
-	const intro = textOf(section, 'intro');
 	const heading = el(`h${level}`, { id, text: textOf(section, 'title') || section.id });
 	const holds = el('span', { class: 'cfg-section-holds' });
 	const problems = el('span', { class: 'cfg-section-problems', hidden: '' });
@@ -41,7 +51,7 @@ export function createSection(section, { level, prefix }) {
 	const element = /** @type {HTMLDetailsElement} */ (
 		el('details', { class: 'cfg-section', 'data-section': section.id, 'aria-labelledby': id }, [
 			summary,
-			...(intro ? [el('p', { class: 'cfg-section-intro', text: intro })] : []),
+			...introOf(section),
 			body,
 		])
 	);
