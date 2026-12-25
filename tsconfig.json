@@ -21,6 +21,7 @@
 		"site/assets/hosts/*.js",
 		"site/assets/schema/**/*.js",
 		"site/assets/texts/**/*.js",
+		"site/assets/sourcetest/**/*.js",
 		"site/assets/kinds/**/*.js",
 		"site/assets/legal/*.js",
 		"site/assets/sitepages/*.js",
