@@ -157,6 +157,71 @@ const key = textKey(field.textKeys, 'hint'); // '' if there is none
 if (key) hint.textContent = t(key);
 ```
 
+## Values: loading and saving
+
+`site/assets/schema/values.js` turns the content of a file into the values of
+its form and back. It works on the resolved schema of any kind; no page uses it
+yet.
+
+```js
+const values = toForm(schema, loaded); // loaded: the parsed file, or undefined for a new one
+const { file, leftOut } = toFile(schema, values, loaded);
+const paths = unknown(schema, loaded); // ['area.zoom', 'steps[1].wait']
+```
+
+| Function | Returns |
+|---|---|
+| `toForm(schema, obj)` | the values of the keys with an input; a key the file does not have is missing |
+| `toFile(schema, values, loaded)` | `file`: the content to save; `leftOut`: the paths of the keys of the loaded file that a condition hides |
+| `unknown(schema, obj)` | the paths of the keys the schema does not know, also below keys without an input |
+| `applies(when, own, file)` | whether all conditions of a field or section hold; `own` (the object it is in) and `file` are `{ fields, values }` |
+
+None of them changes its arguments. A page that shows and hides fields uses
+`applies`, so that it hides what `toFile` leaves out.
+
+### The shape of the values
+
+| In the schema | Value |
+|---|---|
+| object with fixed keys | an object |
+| list of objects | rows: `{ value, from }` |
+| map, also with `control: 'custom'` | rows: `{ key, value, from }` |
+| anything else | as in the file |
+
+`from` is the index or the name of the element in the loaded file. It stays
+with the row when the user moves, renames or edits it, so that the element keeps
+its unknown keys; a new row has none. A file that is a map has rows as its
+values. With `short`, the plain text is the value of that key.
+
+The form returns a value the user did not change exactly as it got it, not
+trimmed or sorted. Without a value, a key is missing, `undefined`, `null`, `''`,
+`NaN` or an empty list or object.
+
+### What is written
+
+The first rule that fits decides, for each key at every level:
+
+1. A key the schema does not know stays as loaded.
+2. `keep: 'file'`: as loaded, whatever the form says.
+3. Another key without an input or without an entry: as loaded, unless `values`
+   holds a value for it (`schemaVersion`).
+4. A field hidden by its own condition or that of its section is not written. If
+   the loaded file has the key, its path is in `leftOut`.
+5. A value the user did not change is written as loaded, also an explicit
+   default such as `"staticPages": false`, or a value whose type does not fit.
+6. A required key is always written, without a value as `''`, `[]`, `{}`, `false`
+   or `null` (number).
+7. An optional key is written when it has a value other than its default. A
+   checkbox without `default` has the default `false`.
+
+Elements of lists and maps are always written; a row of a map without a name is
+not. A changed value of a type with `short` is written as a plain text when
+only that key is set. A key in another case (`Name`) is the same key, as in the
+core, and gets the spelling of the schema.
+
+Keys are in the order of `keyOrder`, unknown ones follow in their loaded order.
+A condition whose key has no value looks at the default of that key.
+
 ## Tests
 
 `tests/schema/` checks, for every migrated kind, that each key has an entry
@@ -164,3 +229,7 @@ with an input or a reason, that no entry lacks its key in the core, that
 controls fit the types, that labels, sections and widgets exist and that every
 text of a section belongs to one. With a core checkout,
 `scripts/test.sh` also compares the generated part with a fresh one.
+
+`tests/schema/values.js` checks each rule of loading and saving. With a core
+checkout, every config file of the core's `example-instance/` must also come out
+unchanged: with an input for every key and, for a migrated kind, with its schema.
