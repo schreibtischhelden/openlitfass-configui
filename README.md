@@ -22,7 +22,7 @@ site/
   README.md            start page
   pages/<name>.md      one page per config file, reachable as ?page=<name>
   header.md            sidebar: logo, navigation
-  menu.json            menu entries; the current page also lists its sections
+  menu.json            menu entries, grouped by task
   footer.md            footer
   404.md               shown for an unknown ?page=
   index.html           page shell with the Content Security Policy
@@ -30,13 +30,20 @@ site/
   assets/
     setup.js           renderer options, saved theme, mark on rendered regions (classic script)
     main.js            entry module: wires the modules below to the renderer
-    shell.js           navigation, menu toggle, theme switch
+    shell.js           menu toggle, theme switch, page title and group line
     migrations.js      migrations: one step per core version with a new format
-    workspace.js       the loaded instance: read, check, rename, ZIP
+    workspace.js       the loaded instance: read, keep, rename, ZIP
+    instancefiles.js   the paths of an instance: where a file belongs
+    references.js      categories, places and day lists named across files
+    daylists.js        the day lists of holidays.json
+    instancecheck.js   the problems of a loaded instance
     corecheck.js       what the core refuses in the files of an instance
     coreschema.js      the fields of the core and their types (generated)
+    openinghours.js    opening_hours as the core reads it
+    days.js            dates and day patterns as the core reads them
     repo.js            load from a git repository: presets, plugin loader
     hosts/<type>.js    one plugin per hosting API (github, forgejo, gitlab)
+    hosts/folders.js   the folder walk forgejo and gitlab share
     pages.js           which modules a page needs; imports them on that page only
     kinds/<kind>/      one folder per kind of config file (instance, categories,
                        places, holidays, inbox, source):
@@ -55,19 +62,23 @@ site/
     pagefile.js        … keys beside the form, import, start file (no DOM)
     drafts.js          what the pages keep in localStorage
     instancerefs.js    categories, places and day lists of the loaded instance
-    references.js      references between the files of an instance (no DOM)
+    missingrefs.js     references that point nowhere, files that use a name (no DOM)
     workspaceui/       the start page: load, check and download the instance
     sitepages/         the Pages page: editor, HTML frame and check of site/<name>.html
     legal/             the Legal page: imprint and privacy policy from a few fields
     composegen.js      compose generator: compose.yaml, .env and docker run
+    composeform.js     the Compose page: form, draft, results
     openlitfass/       the openLitfass release it pins (kept up by Dependabot)
     configui.css       layout and colours
     img/               icons
     lib/               JSZip (loaded only for ZIP files), with its licence
     iconpicker.js      icon picker with German search words
-    theme.js           colour roles, contrast, reading and writing theme.css
-    themeform.js       the Theme page: inputs, preview, contrast table
-    sourcetest.js      test mode of the source page: the core's evaluation in JS
+    theme.js           reading and writing theme.css, contrast of its pairs
+    themetokens.js     the colour tokens, roles and pairs of the core
+    colour.js          reading, mixing and comparing colours
+    themeform.js       the page Colours and logo: inputs, contrast table
+    themepreview.js    its preview of the calendar
+    sourcetest.js      test mode of the page Sources: the core's evaluation in JS
     icons/             Tabler Icons index (outline, no brands), with its licence
 scripts/
   assemble.sh          renderer + site/ → finished site
@@ -85,6 +96,8 @@ tests/kinds/           unit tests of the kinds of files: rules and values of eac
 tests/pages/           unit tests of the Pages, Legal and start page logic
 tests/corecheck/       what the core refuses in a loaded instance: cases and the Go harness
 tests/theme/           colours of the theme form; parity with the core's tokens.css
+tests/tokens/          design tokens of the stylesheet; parity with the core's tokens.css
+tests/workspace/       pure parts of the loaded instance, git host listings
 package.json           pins the markdown-pages.js release and the check tools (not an npm package)
 biome.json             formatter and linter
 tsconfig*.json         type check of the JavaScript
@@ -179,7 +192,7 @@ the reason.
 
 The colours are compared in the same way: a colour token that the core's
 `web/css/tokens.css` gains, drops or changes makes the tests fail until
-`site/assets/theme.js` follows (its header says what to add).
+`site/assets/themetokens.js` follows (its header says what to add).
 
 The check of a loaded instance (`site/assets/corecheck.js`) reports what the
 core refuses: fields it does not know, values of the wrong type and values

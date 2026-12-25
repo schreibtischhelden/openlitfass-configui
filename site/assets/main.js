@@ -10,12 +10,15 @@
    marks every rendered region with data-cfg-rendered; the regions marked
    by the time this module runs are set up at once. */
 import { setUpPage } from './pages.js';
-import { enhanceSidebar, setUpMenu } from './shell.js';
+import { enhanceSidebar, setUpHeading, setUpMenu } from './shell.js';
 import { restore } from './workspace.js';
 
 const REGIONS = {
 	header: enhanceSidebar,
-	main: setUpPage,
+	main: (main) => {
+		setUpHeading(main);
+		setUpPage(main);
+	},
 };
 
 restore();

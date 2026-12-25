@@ -1,4 +1,6 @@
-# holidays.json
+# Holidays
+
+File `holidays.json`
 
 Optional: named day lists, such as public or school holidays, that inbox
 events use in *Additional dates* and *Except* (for example “every Saturday

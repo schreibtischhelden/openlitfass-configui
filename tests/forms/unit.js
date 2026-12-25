@@ -1,7 +1,7 @@
 /* Unit tests of what every form shares: the value of a field in the form
    and in the file (descriptors.js), the entries of a list editor
    (listitems.js), the file a page edits (pagefile.js) and the references
-   between the files (references.js). */
+   between the files (missingrefs.js). */
 import { formValue, putValue, topKeys } from '../../site/assets/descriptors.js';
 import { clash, keepUnknownKeys, move, objectsOf } from '../../site/assets/listitems.js';
 import {
@@ -12,7 +12,7 @@ import {
 	startFile,
 	withExtras,
 } from '../../site/assets/pagefile.js';
-import { categoryNamesOf, filesUsing, missingRefs, placeKeysOf } from '../../site/assets/references.js';
+import { categoryNamesOf, filesUsing, missingRefs, placeKeysOf } from '../../site/assets/missingrefs.js';
 import { eq, ok, test } from '../sourcetest/harness.js';
 
 const put = (d, raw) => {

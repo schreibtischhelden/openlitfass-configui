@@ -1,6 +1,6 @@
 /* openLitfass config: inbox/<name>.json: what the form reports about a
    file. No DOM. */
-import { parseDay } from '../../corecheck.js';
+import { parseDay } from '../../days.js';
 import { fileNameProblems } from '../../pagefile.js';
 import { RE } from '../../patterns.js';
 import { DAY_LIST_NAME } from './fields.js';

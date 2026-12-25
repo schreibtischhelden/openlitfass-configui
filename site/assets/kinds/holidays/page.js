@@ -1,5 +1,5 @@
 /* openLitfass config: the page of holidays.json. */
-import { parseDay } from '../../corecheck.js';
+import { parseDay } from '../../days.js';
 import { el } from '../../elements.js';
 import { removeNote, renameElsewhere, usedIn } from '../../instancerefs.js';
 import { listEditor } from '../../listeditor.js';

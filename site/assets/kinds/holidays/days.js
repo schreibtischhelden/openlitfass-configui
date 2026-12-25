@@ -1,6 +1,6 @@
 /* openLitfass config: holidays.json: the day lists of a file and the days a
    list stands for in a year. No DOM. */
-import { parseDay } from '../../corecheck.js';
+import { parseDay } from '../../days.js';
 
 function easterSunday(year) {
 	const a = year % 19,

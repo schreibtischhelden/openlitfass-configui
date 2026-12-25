@@ -4,7 +4,7 @@
 import { draftOf } from './drafts.js';
 import { el } from './elements.js';
 import { datalist } from './formfields.js';
-import { categoryNamesOf, filesUsing, missingRefs, placeKeysOf } from './references.js';
+import { categoryNamesOf, filesUsing, missingRefs, placeKeysOf } from './missingrefs.js';
 import * as WS from './workspace.js';
 
 function knownCategories() {

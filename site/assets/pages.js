@@ -18,7 +18,7 @@ const PARTS = {
 	'[data-cfg-pages]': async (_main, box) => (await import('./sitepages/editor.js')).setUpPages(box),
 	'[data-cfg-legal]': async (main, box) => (await import('./legal/page.js')).setUpLegal(main, box),
 	'[data-cfg-theme]': async (main) => (await import('./themeform.js')).setUpThemePage(main),
-	'[data-cfg-compose]': async (main) => (await import('./composegen.js')).setUpComposePage(main),
+	'[data-cfg-compose]': async (main) => (await import('./composeform.js')).setUpComposePage(main),
 };
 
 function currentPage() {
