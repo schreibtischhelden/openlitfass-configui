@@ -53,10 +53,14 @@
 			'--color-text': '#232323',
 			'--color-text-muted': '#6b6b6b',
 			'--color-border': '#e4e2db',
+			'--color-surface-ended': 'color-mix(in srgb, var(--color-bg) 97%, #000000)',
+			'--color-text-ended': 'var(--color-text-muted)',
+			'--color-disabled': 'color-mix(in srgb, var(--color-text-muted) 80%, var(--color-surface))',
 			'--color-primary': 'var(--color-primary-500)',
 			'--color-primary-mid': 'var(--color-primary-700)',
 			'--color-primary-light': 'var(--color-primary-50)',
 			'--color-accent': 'var(--color-accent-500)',
+			'--color-accent-text': 'color-mix(in srgb, var(--color-accent-500) 90%, #000000)',
 			'--color-primary-text': 'var(--accent-primary)',
 			'--color-on-primary': '#ffffff',
 			'--color-on-accent': '#ffffff',
@@ -87,6 +91,10 @@
 			'--color-text': 'var(--text-primary)',
 			'--color-text-muted': 'var(--text-secondary)',
 			'--color-border': 'var(--border-color)',
+			'--color-surface-ended': 'color-mix(in srgb, var(--color-bg) 75%, #000000)',
+			'--color-disabled': 'color-mix(in srgb, var(--color-text-muted) 65%, var(--color-surface))',
+			'--color-accent-text': 'color-mix(in srgb, var(--color-accent-500) 60%, #ffffff)',
+			'--color-map-pin-outline': 'var(--color-primary-900)',
 			'--color-danger-surface': '#3a1d1a',
 			'--color-on-danger-surface': '#f5dfdd',
 		},
@@ -101,8 +109,9 @@
 			{ token: '--accent-primary', label: 'Buttons and selection', hint: 'Fill of main buttons, selected chips and map pins.' },
 			{ token: '--accent-primary-text', label: 'Text on buttons and selection' },
 			{ token: '--color-primary-text', label: 'Links, times and headings', hint: 'Follows the buttons unless set.' },
-			{ token: '--color-accent-500', label: 'Accent', hint: 'Category labels, saved star, number of filters. Choose one that differs from the state colours.' },
+			{ token: '--color-accent-500', label: 'Accent', hint: 'Fills: number of filters and notices. Choose one that differs from the state colours.' },
 			{ token: '--color-on-accent', label: 'Text on the accent' },
+			{ token: '--color-accent-text', label: 'Accent as text', hint: 'Category labels, saved star, active filter button. Follows the accent unless set.' },
 		] },
 		{ group: 'Page and text', items: [
 			{ token: '--color-bg', label: 'Page background' },
@@ -111,16 +120,17 @@
 			{ token: '--color-text-muted', label: 'Secondary text', hint: 'Place, price, footer.' },
 			{ token: '--color-border', label: 'Borders', hint: 'Decorative: no minimum contrast.' },
 			{ token: '--focus-ring', label: 'Keyboard focus', hint: 'Outline of the element that has the focus.' },
+			{ token: '--color-disabled', label: 'Disabled controls', hint: 'Text, icon and border of a control that cannot be used at the moment.' },
 		] },
 		{ group: 'States', items: [
 			{ token: '--color-success-500', label: 'Running' , hint: 'Badge and left edge; running cards are tinted with it.' },
 			{ token: '--color-success-text-on-500', label: 'Text on “running”' },
-			{ token: '--color-warning-500', label: 'Sold out' },
-			{ token: '--color-warning-text-on-500', label: 'Text on “sold out”' },
-			{ token: '--color-danger-500', label: 'Cancelled' },
-			{ token: '--color-danger-text-on-500', label: 'Text on “cancelled”' },
+			{ token: '--color-danger-500', label: 'Cancelled and sold out' },
+			{ token: '--color-danger-text-on-500', label: 'Text on “cancelled” and “sold out”' },
 			{ token: '--color-danger-surface', label: 'Notice of a cancelled event', hint: 'Background of the notice on the event’s page.' },
 			{ token: '--color-on-danger-surface', label: 'Text of that notice' },
+			{ token: '--color-surface-ended', label: 'Card of an ended event', hint: 'Follows the page background unless set.' },
+			{ token: '--color-text-ended', label: 'Text of an ended event', hint: 'Follows the secondary text unless set.' },
 		] },
 		{ group: 'Search, map and shadows', items: [
 			{ token: '--color-search-bg', label: 'Search field' },
@@ -138,6 +148,7 @@
 	   token, the others are used by no stylesheet directly */
 	const PALETTE = 'palette step: only the default of other roles';
 	const UNUSED = 'not used by the core’s stylesheets';
+	const LATER = 'kept for “few places”, which the core does not show yet';
 	const NOT_OFFERED = {
 		'--color-accent': { via: '--color-accent-500', why: 'the embed’s accent parameter sets --color-accent-500, so the form does too' },
 		'--color-primary-50': { why: PALETTE },
@@ -154,6 +165,8 @@
 		'--color-info-500': { why: PALETTE },
 		'--color-success-100': { why: UNUSED },
 		'--color-warning-100': { why: UNUSED },
+		'--color-warning-500': { why: LATER },
+		'--color-warning-text-on-500': { why: LATER },
 		'--color-info-100': { why: UNUSED },
 		'--color-info-text-on-500': { why: UNUSED },
 		'--focus-ring-text': { why: UNUSED },
@@ -182,21 +195,23 @@
 		{ fg: '--color-on-primary', on: ['--color-primary'], min: TEXT },
 		{ fg: '--accent-primary-text', on: ['--accent-primary'], min: TEXT },
 		{ fg: '--color-primary-text', on: ['--color-bg', '--color-surface', 'running'], min: TEXT },
-		{ fg: '--color-accent-500', on: ['--color-bg', '--color-surface', 'running'], min: TEXT },
+		{ fg: '--color-accent-text', on: ['--color-bg', '--color-surface', 'running', '--color-surface-ended'], min: TEXT },
 		{ fg: '--color-on-accent', on: ['--color-accent-500'], min: TEXT },
 		{ fg: '--color-text', on: ['--color-bg', '--color-surface', 'running', 'included'], min: TEXT },
 		{ fg: '--color-text-muted', on: ['--color-bg', '--color-surface', 'running'], min: TEXT },
+		{ fg: '--color-text-ended', on: ['--color-surface-ended'], min: TEXT },
 		{ fg: '--color-success-text-on-500', on: ['--color-success-500'], min: TEXT },
-		{ fg: '--color-warning-text-on-500', on: ['--color-warning-500'], min: TEXT },
 		{ fg: '--color-danger-text-on-500', on: ['--color-danger-500'], min: TEXT },
 		{ fg: '--color-on-danger-surface', on: ['--color-danger-surface'], min: TEXT },
 		{ fg: '--color-search-text', on: ['search'], min: TEXT },
 		{ fg: '--accent-primary', on: ['--color-bg', '--color-surface'], min: COMPONENT },
 		{ fg: '--focus-ring', on: ['--color-bg', '--color-surface'], min: COMPONENT },
-		{ fg: '--color-map-pin-outline', on: ['--accent-primary'], min: COMPONENT },
+		{ fg: '--color-map-pin-outline', on: ['--accent-primary', '--color-accent-500'], min: COMPONENT },
+		// WCAG asks nothing of a disabled control; it should stay visible all the same
+		{ fg: '--color-disabled', on: ['--color-bg', '--color-surface'], min: COMPONENT },
 	];
 
-	const STATES = ['--color-danger-500', '--color-warning-500', '--color-success-500'];
+	const STATES = ['--color-danger-500', '--color-success-500'];
 	/* distance in OKLab below which two colours are easily confused */
 	const CLOSE = 0.1;
 
@@ -259,6 +274,32 @@
 	};
 
 	const luminance = (c) => 0.2126 * linear(c.r) + 0.7152 * linear(c.g) + 0.0722 * linear(c.b);
+
+	/* color-mix(in srgb, a p%, b q%), premultiplied as CSS does; a share that
+	   is not written is null */
+	function mix(a, p, b, q) {
+		if (p === null) p = q === null ? 50 : Math.max(0, 100 - q);
+		if (q === null) q = Math.max(0, 100 - p);
+		if (!(p + q > 0)) return null;
+		const x = (p / (p + q)) * a.a;
+		const y = (q / (p + q)) * b.a;
+		const alpha = x + y;
+		const part = (k) => (alpha ? (a[k] * x + b[k] * y) / alpha : 0);
+		return { r: part('r'), g: part('g'), b: part('b'), a: alpha * Math.min(1, (p + q) / 100) };
+	}
+
+	/* "a, f(b, c)" → ["a", "f(b, c)"] */
+	function splitArguments(text) {
+		const parts = [''];
+		let depth = 0;
+		for (const char of text) {
+			if (char === '(') depth++;
+			if (char === ')') depth--;
+			if (char === ',' && !depth) parts.push('');
+			else parts[parts.length - 1] += char;
+		}
+		return parts.map((part) => part.trim());
+	}
 
 	/* WCAG contrast ratio of two colours; bg has to be opaque */
 	function contrast(fg, bg) {
@@ -413,9 +454,21 @@
 			const tokens = Object.assign({}, known.tokens[mode]);
 			Object.keys(values.light).forEach((name) => { if (mode === 'light' || !known.ownDark(name)) tokens[name] = values.light[name]; });
 			if (mode === 'dark') Object.assign(tokens, values.dark);
+			// one side of a color-mix(): "colour" or "colour 40%"
+			const side = (text, seen) => {
+				const share = /^([\s\S]*?)\s+([\d.]+)%$/.exec(text);
+				const colour = resolve(share ? share[1] : text, seen);
+				return colour && { colour: colour, share: share ? Number(share[2]) : null };
+			};
 			const resolve = (value, seen) => {
-				const ref = /^var\(\s*(--[\w-]+)\s*(?:,([\s\S]*))?\)$/.exec(String(value).trim());
-				if (!ref) return parse(value);
+				const text = String(value).trim();
+				const mixed = /^color-mix\(\s*in\s+srgb\s*,([\s\S]*)\)$/i.exec(text);
+				if (mixed && /var\(/i.test(text)) {
+					const sides = splitArguments(mixed[1]).map((part) => side(part, seen));
+					return sides.length === 2 && sides[0] && sides[1] ? mix(sides[0].colour, sides[0].share, sides[1].colour, sides[1].share) : null;
+				}
+				const ref = /^var\(\s*(--[\w-]+)\s*(?:,([\s\S]*))?\)$/.exec(text);
+				if (!ref) return parse(text);
 				if (ref[1] in tokens && seen.indexOf(ref[1]) < 0) return resolve(tokens[ref[1]], seen.concat([ref[1]]));
 				return ref[2] ? resolve(ref[2], seen) : null;
 			};

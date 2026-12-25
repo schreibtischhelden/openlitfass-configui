@@ -47,15 +47,17 @@
 					span('olp-count', '2'),
 				]),
 				el('div', { class: 'olp-day', text: 'Saturday, 9 May' }),
+				eventCard('olp-ended', '11:00', ['ended', 'Ended'], 'Family', 'Puppet matinee', 'Library · free', true),
 				eventCard('', '19:30', null, 'Concert', 'An evening of chamber music', 'Town hall · €12', true),
 				eventCard('olp-running', '18:00', ['success', 'Running'], 'Market', 'Night market', 'Old square · free', false),
-				eventCard('', '20:00', ['warning', 'Sold out'], 'Theatre', 'The open window', 'Small stage · €18', false),
+				eventCard('', '20:00', ['danger', 'Sold out'], 'Theatre', 'The open window', 'Small stage · €18', false),
 				eventCard('olp-cancelled', '21:00', ['danger', 'Cancelled'], 'Film', 'Open-air cinema', 'City park · €8', false),
 				el('div', { class: 'olp-notice', text: 'This event has been cancelled.' }),
 				el('div', { class: 'olp-buttons' }, [
 					span('olp-button olp-button-main', 'Save event'),
 					span('olp-button olp-focus', 'Share'),
 					span('olp-link', 'Event page'),
+					span('olp-button olp-disabled', 'Previous'),
 				]),
 				el('div', { class: 'olp-extras' }, [
 					span('olp-pin', ''),
