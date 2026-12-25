@@ -1,4 +1,5 @@
 /.renderer/
 /.preview/
+/.docs/
 /tests/sourcetest/out/
 /node_modules/

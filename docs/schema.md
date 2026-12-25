@@ -154,3 +154,8 @@ if (key) hint.textContent = t(key);
 with an input or a reason, that no entry lacks its key in the core, that
 controls fit the types, and that labels, sections and widgets exist. With a core checkout,
 `scripts/test.sh` also compares the generated part with a fresh one.
+
+With a docs checkout as second argument, `scripts/test.sh` also checks the
+field reference of docs.openlitfass.org against the schema (`tests/docs/`, see
+[the README](../README.md#the-field-reference-of-the-docs)). A kind marked
+`migrated` is checked for `required`, the defaults and the variables too.

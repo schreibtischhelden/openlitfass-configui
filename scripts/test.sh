@@ -12,6 +12,8 @@
 # the generated part of the schema (site/assets/schema/core/), to the core's
 # structs (scripts/schema.sh, tests/schema).
 #
+# The field reference of the documentation is held to the schema (tests/docs).
+#
 # The stylesheet of the config UI is held to the core's design tokens
 # (tests/tokens).
 #
@@ -21,6 +23,10 @@
 #
 #   scripts/test.sh                  unit tests
 #   scripts/test.sh ../openlitfass   unit and parity tests
+#   scripts/test.sh ../openlitfass ../openlitfass-docs
+#                                    and the check of the docs
+#   scripts/test.sh "" ../openlitfass-docs
+#                                    unit tests and the check of the docs
 #
 # Needs Chrome or Chromium (CHROME=<path> to choose one) and, for the
 # parity tests, Go; without Go, the official Go image in Docker.
@@ -127,6 +133,25 @@ if [ -n "${1:-}" ]; then
       printf '`;\n'
     done
   } > "$out/pages.js"
+fi
+
+# the pages of a docs checkout, for the check of their field reference
+# (tests/docs)
+if [ -n "${2:-}" ]; then
+  if [ ! -d "$2/site/pages" ]; then
+    echo "test.sh: $2 is not an openlitfass-docs checkout" >&2
+    exit 1
+  fi
+  {
+    printf 'window.DOCS_PAGES = {};\n'
+    for page in "$2"/site/pages/*.md; do
+      printf 'window.DOCS_PAGES["%s"] = `' "$(basename "$page" .md)"
+      sed -e 's/\\/\\\\/g' -e 's/`/\\`/g' -e 's/\$/\\$/g' "$page"
+      printf '`;\n'
+    done
+  } > "$out/docs.js"
+else
+  echo "test.sh: no docs checkout, the field reference of the docs is not checked" >&2
 fi
 
 # the stylesheet of the config UI (tests/tokens)

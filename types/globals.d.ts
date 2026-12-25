@@ -17,6 +17,7 @@ interface Window {
 	COMPOSE_VARIABLES?: any;
 	CONFIG_PAGES?: Record<string, string>;
 	CORECHECK_CASES?: any[];
+	DOCS_PAGES?: Record<string, string>;
 	CORE_FIELDS?: Record<string, string[]>;
 	CORE_PRESETS?: Record<string, any>;
 	CORE_SCHEMA?: Record<string, any>;

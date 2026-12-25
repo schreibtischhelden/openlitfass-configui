@@ -75,6 +75,7 @@ tests/instance/        parity of the instance.json limits and languages with the
 tests/fields/          every field of the core has an input in a form
 tests/corecheck/       what the core refuses in a loaded instance: cases and the Go harness
 tests/schema/          the schema: resolving, completeness, parity with the core's structs
+tests/docs/            the field reference of docs.openlitfass.org against the schema
 tests/theme/           colours of the theme form; parity with the core's tokens.css
 tests/tokens/          design tokens of the stylesheet; parity with the core's tokens.css
 tests/workspace/       pure parts of the loaded instance, git host listings
@@ -85,6 +86,7 @@ types/                 globals the type check does not know
 .github/
   dependabot.yml       updates that pin and the actions
   workflows/pages.yml  check on pull requests, publish from main
+  workflows/docs.yml   field reference of the docs against the schema
   workflows/dependabot-automerge.yml
 ```
 
@@ -174,6 +176,28 @@ change, the tests fail until `scripts/schema.sh ../openlitfass` has written
 it again ([docs/schema.md](docs/schema.md)). Every case in `tests/corecheck/cases.json` is an instance that the
 core's loaders and the check must both accept or both refuse; a new rule in
 the core gets a case there and the rule in `corecheck.js`.
+
+### The field reference of the docs
+
+```sh
+scripts/test.sh ../openlitfass ../openlitfass-docs
+```
+
+also reads the tables of the documentation pages and compares them with the
+schema ([docs/schema.md](docs/schema.md)). `tests/docs/list.js` names the
+table that documents each kind of file and object, and the keys that have no
+row, each with its reason.
+
+- Checked: every key of an object with a table of its own is named, and no row
+  names a key the schema does not have. For a kind marked `migrated`, also
+  `required`, the default and the `OL_` variable, where a table has a
+  column for them.
+- Not checked: keys described in prose, such as `{ "lat": …, "lng": … }`,
+  objects without a table, and whether a sentence is right.
+
+The workflow `docs.yml` runs it against the `main` branch of the docs. It is
+not required for merging: a new field of the core must not block the config UI
+until the docs name it.
 
 ## Migrations
 
