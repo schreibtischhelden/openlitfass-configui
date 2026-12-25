@@ -44,6 +44,34 @@
 		eq([pair.light.ok, pair.dark.ok], [false, true]);
 	});
 
+	test('theme: a mix of roles is computed as the browser does', () => {
+		const rest = ':root { --color-on-accent: color-mix(in srgb, var(--color-accent-500) 25%, #000000); --color-on-primary: color-mix(in srgb, var(--color-accent-500), var(--color-neutral-0, red) 50%); --color-text: color-mix(in srgb, var(--color-nothing) 50%, #000); --focus-ring: color-mix(in srgb, var(--color-accent-500) 50%, rgb(0 0 0 / 0)); }';
+		const set = Theme.colours(rest + '\n:root { --color-accent-500: #c86400; }', none()).light;
+		eq(hex(set['--color-on-accent']), '#321900');
+		eq(hex(set['--color-on-primary']), '#e4b280');
+		eq(set['--color-text'], null);
+		eq(hex(set['--focus-ring']), '#c8640080');
+	});
+
+	test('theme: the accent as text and the ended card follow their colours', () => {
+		// Arrange
+		const values = none();
+		const before = Theme.colours('', values);
+		values.light['--color-accent-500'] = '#5B3FA0';
+		values.light['--color-bg'] = '#ffffff';
+		// Act
+		const after = Theme.colours('', values);
+		// Assert
+		eq([hex(before.light['--color-accent-text']), hex(after.light['--color-accent-text'])], ['#a24b26', '#523990']);
+		eq([hex(before.dark['--color-accent-text']), hex(after.dark['--color-accent-text'])], ['#d2987f', '#9d8cc6']);
+		eq(hex(after.light['--color-surface-ended']), '#f7f7f7');
+	});
+
+	test('theme: every text and component pair of the default theme passes', () => {
+		const low = Theme.pairs(Theme.colours('', none())).filter((pair) => !pair.light.ok || !pair.dark.ok).map((pair) => pair.fg + ' on ' + pair.on);
+		eq(low, []);
+	});
+
 	test('theme: an accent near a state colour is reported', () => {
 		const at = (accent) => {
 			const values = none();
@@ -149,8 +177,10 @@
 		const found = Theme.read(window.CORE_TOKENS);
 		const value = (mode, name) => (found[mode][name] || found.light[name] || {}).value;
 		const isColour = (name, seen) => {
-			const ref = /^var\((--[\w-]+)\)$/.exec(value('light', name) || '');
-			return ref ? seen.indexOf(ref[1]) < 0 && isColour(ref[1], seen.concat([ref[1]])) : !!Theme.parse(value('light', name));
+			const text = value('light', name) || '';
+			const ref = /^var\((--[\w-]+)\)$/.exec(text);
+			if (ref) return seen.indexOf(ref[1]) < 0 && isColour(ref[1], seen.concat([ref[1]]));
+			return /^color-mix\(/.test(text) || !!Theme.parse(text);
 		};
 		const result = none();
 		Object.keys(found.light).filter((name) => isColour(name, [name])).forEach((name) => { result.light[name] = value('light', name); });
