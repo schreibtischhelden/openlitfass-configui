@@ -2,7 +2,7 @@
    problems are shown, and what the page asks it. */
 import { resolve } from '../../site/assets/schema/resolve.js';
 import { eq, ok, test } from '../sourcetest/harness.js';
-import { errorsOf, press, schemaOf, settle, type, withForm } from './helpers.js';
+import { errorsOf, openRow, press, schemaOf, settle, type, withForm } from './helpers.js';
 
 const SECTIONS = [
 	{ id: 'main', open: true },
@@ -27,7 +27,7 @@ const shown = (form) =>
 test('form: sections stand in their order with a heading', () =>
 	withForm(schema, {}, (form) => {
 		eq(
-			[...form.element.querySelectorAll('section')].map((s) => [s.dataset.section, s.querySelector('h2').textContent]),
+			[...form.element.querySelectorAll('details')].map((s) => [s.dataset.section, s.querySelector('h2').textContent]),
 			[
 				['main', 'main'],
 				['web', 'web'],
@@ -81,7 +81,7 @@ test('form: an untouched form shows no problems, a loaded file shows them at onc
 		eq([errorsOf(form.element), form.problems().length], [[], 1]);
 		eq(form.find('name').getAttribute('aria-invalid'), 'false');
 		form.load({ type: 'web' }, { reveal: true });
-		eq(errorsOf(form.element), ['Fill in “name”.', 'Fill in “url”.']);
+		eq(errorsOf(form.element), ['Enter “name”.', 'Enter “url”.']);
 	}));
 
 test('form: a field shows its problem once it was left, and loses it while typing', () =>
@@ -97,9 +97,9 @@ test('form: a field shows its problem once it was left, and loses it while typin
 		type(name, '');
 		name.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
 		await settle();
-		eq(errorsOf(form.element), ['Fill in “name”.']);
+		eq(errorsOf(form.element), ['Enter “name”.']);
 		const described = document.getElementById(name.getAttribute('aria-describedby'));
-		eq([name.getAttribute('aria-invalid'), described.textContent], ['true', 'Fill in “name”.']);
+		eq([name.getAttribute('aria-invalid'), described.textContent], ['true', 'Enter “name”.']);
 		type(name, 'n');
 		form.update();
 		eq([errorsOf(form.element), name.getAttribute('aria-invalid')], [[], 'false']);
@@ -116,7 +116,7 @@ test('form: a problem waits for the mouse button, so that the click is not lost'
 		eq(errorsOf(form.element), []);
 		window.dispatchEvent(new PointerEvent('pointerup'));
 		await settle();
-		eq(errorsOf(form.element), ['Fill in “name”.']);
+		eq(errorsOf(form.element), ['Enter “name”.']);
 	}));
 
 const LIST = schemaOf(
@@ -131,8 +131,8 @@ test('form: the problem of an entry stands in its row and leads to its field', (
 		form.load({ rows: [{ id: 'a' }, { id: 'b', to: 'gone' }] });
 		const [problem] = form.problems();
 		eq([problem.path, problem.text], ['rows[1].to', '“b”: There is no “gone”.']);
-		eq(errorsOf(form.element.querySelectorAll('tbody tr')[1]), ['There is no “gone”.']);
-		eq(problem.field.getAttribute('aria-label'), 'Edit “b”');
+		eq(errorsOf(form.element.querySelectorAll('.cfg-rows > li')[1]), ['There is no “gone”.']);
+		eq(problem.field.querySelector('.cfg-row-name').textContent, 'b');
 		const input = problem.reveal();
 		eq([input.name, input.value, input.getAttribute('aria-invalid')], ['rows.*.to', 'gone', 'true']);
 	}));
@@ -185,7 +185,7 @@ test('form: a rule about the name of an entry of a map is shown at the name', ()
 	const rules = () => [{ path: 'b', text: 'Wrong.', ofName: true }];
 	return withForm(lists, { rules }, (form) => {
 		form.load({ b: ['2'] });
-		press(form.element, 'Edit “b”');
+		openRow(form.element, 'b');
 		eq(form.element.querySelector('[name="key"]').getAttribute('aria-invalid'), 'true');
 		ok(form.element.querySelector('[name="*"]').getAttribute('aria-invalid') !== 'true');
 	});
@@ -205,9 +205,107 @@ test('form: a file that is a map', () => {
 		form.load({ a: ['1'], b: ['2'] });
 		eq(form.content().file, { a: ['1'], b: ['2'] });
 		eq(
-			form.problems().map(({ field, text }) => [field.getAttribute('aria-label'), text]),
-			[['Edit “b”', '“b”: Wrong.']],
+			form.problems().map(({ field, text }) => [field.querySelector('.cfg-row-name').textContent, text]),
+			[['b', '“b”: Wrong.']],
 		);
 		eq(form.at('').get().length, 2);
+	});
+});
+
+const FOLDS = schemaOf(
+	{ name: 's', days: 'i', note: 's', flag: 'b' },
+	{
+		name: { section: 'needed', control: 'text', required: true },
+		days: { section: 'days', control: 'number', default: 30 },
+		note: { section: 'note', control: 'text' },
+		flag: { section: 'marked', control: 'checkbox' },
+	},
+	{ sections: [{ id: 'needed' }, { id: 'days' }, { id: 'note' }, { id: 'marked', open: true }] },
+);
+const opened = (form) => form.sections.filter(({ element }) => element.open).map(({ id }) => id);
+const holds = (form, id) => form.section(id).element.querySelector('.cfg-section-holds').textContent;
+
+test('form sections: open are those marked so, with a required field or a problem', () =>
+	withForm(FOLDS, { rules: (file) => (file.note === 'bad' ? [{ path: 'note', text: 'Bad.' }] : []) }, (form) => {
+		eq(opened(form), ['needed', 'marked']);
+		form.load({ name: 'n', note: 'x' }, { reveal: true });
+		eq(opened(form), ['needed', 'marked']);
+		form.load({ name: 'n', note: 'bad' }, { reveal: true });
+		eq(opened(form), ['needed', 'note', 'marked']);
+		eq(form.section('note').element.querySelector('.cfg-section-problems').textContent, '1 problem');
+	}));
+
+test('form sections: the summary says what a section holds', () =>
+	withForm(FOLDS, {}, (form) => {
+		form.load({ name: 'n' });
+		eq([holds(form, 'days'), holds(form, 'note')], ['Defaults', 'Empty']);
+		form.load({ name: 'n', days: 120, note: 'x' });
+		eq([holds(form, 'days'), holds(form, 'note')], ['1 value · days 120', '1 value · note x']);
+	}));
+
+test('form sections: open all, close all, and a found field opens its section', () =>
+	withForm(FOLDS, {}, (form) => {
+		press(form.element, 'Open all');
+		eq(opened(form), ['needed', 'days', 'note', 'marked']);
+		press(form.element, 'Close all');
+		eq(opened(form), []);
+		form.find('note', true);
+		eq(opened(form), ['note']);
+	}));
+
+const AREA = schemaOf(
+	{ area: { o: { lat: 'f', radiusKm: 'f' } } },
+	{ area: { control: 'object', fields: { lat: { control: 'number' }, radiusKm: { control: 'number', min: 1 } } } },
+);
+const areaRules = ({ area }) =>
+	area?.lat !== undefined && area.radiusKm === undefined
+		? [{ path: 'area.radiusKm', text: 'Enter the radius, or clear the latitude.', group: true }]
+		: [];
+const described = (element) =>
+	(element.getAttribute('aria-describedby') || '')
+		.split(' ')
+		.map((id) => document.getElementById(id)?.textContent)
+		.filter(Boolean);
+
+test('form: the error of a group stands once at it, and only the field to change is invalid', () =>
+	withForm(AREA, { rules: areaRules }, (form) => {
+		const [lat, radius] = [form.find('area.lat'), form.find('area.radiusKm')];
+		const group = form.element.querySelector('fieldset');
+		form.load({ area: { lat: 1 } }, { reveal: true });
+		const text = 'Enter the radius, or clear the latitude.';
+		eq(errorsOf(form.element), [text]);
+		eq(group.querySelector('legend + .cfg-error').textContent, text);
+		eq([described(group), described(lat), described(radius)], [[text], [text], [text]]);
+		eq([lat.getAttribute('aria-invalid'), radius.getAttribute('aria-invalid')], [null, 'true']);
+		eq(form.problems()[0].field, radius);
+		type(radius, '2');
+		form.update();
+		eq([errorsOf(form.element), described(lat), radius.getAttribute('aria-invalid')], [[], [], 'false']);
+	}));
+
+test('form: reveal shows the problems of fields that were not left', () =>
+	withForm(schema, {}, (form) => {
+		form.load({});
+		eq(errorsOf(form.element), []);
+		form.reveal();
+		eq(errorsOf(form.element), ['Enter “name”.']);
+		form.load({});
+		eq(errorsOf(form.element), []);
+	}));
+
+test('form: what others find is shown unless the form reports that value itself', () => {
+	const unchecked = () => [
+		{ path: 'name', text: 'Twice.' },
+		{ path: 'more', text: 'Unknown.' },
+	];
+	return withForm(schema, { unchecked }, (form) => {
+		form.load({ name: 1 });
+		eq(
+			form.problems().map(({ path, text }) => [path, text]),
+			[
+				['name', 'Enter “name” as text.'],
+				['more', 'Unknown.'],
+			],
+		);
 	});
 });

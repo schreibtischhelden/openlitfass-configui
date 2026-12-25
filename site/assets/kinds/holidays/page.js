@@ -20,11 +20,12 @@ function daysPreview(entries) {
 	return el('span', { title: text.all.join('\n'), text: text.shown });
 }
 
+/* a closed row shows the name and the first value: the days of this year */
 /** @type {NonNullable<import('../../form/form.js').ListHooks['columns']>} */
 const COLUMNS = [
 	{ label: 'Name', render: ({ key }) => el('code', { text: key }) },
-	{ label: 'Days', render: ({ value }) => [value].flat().join(', ') },
 	{ label: `In ${YEAR}`, render: ({ value }) => daysPreview([value].flat()) },
+	{ label: 'Days', render: ({ value }) => [value].flat().join(', ') },
 ];
 /** @type {(typeof COLUMNS)[number]} */
 const USED_IN = { label: 'Used in', render: ({ key }) => usedIn(WS.dayListRefs(), key) };

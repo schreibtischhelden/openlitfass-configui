@@ -8,7 +8,7 @@ export const holidays = {
 
 	'holidays.label': 'Day lists',
 	'holidays.add': 'Add list',
-	'holidays.empty': 'No day lists yet. Add the first one above.',
+	'holidays.empty': 'No day lists yet.',
 
 	'holidays.key.label': 'List name',
 	'holidays.key.hint':
