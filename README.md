@@ -9,7 +9,7 @@ Like the [documentation](https://github.com/schreibtischhelden/openlitfass-docs)
 this repository holds only the content. The pages are Markdown with
 `:::form` blocks, rendered in the browser by
 [markdown-pages.js](https://github.com/schreibtischhelden/markdown-pages.js);
-`assets/configui.js` turns the forms into JSON files. Nothing is sent to a
+the modules in `assets/` turn the forms into JSON files. Nothing is sent to a
 server. The site loads its code only from itself; the only requests to
 other hosts are those of *Load from a git repository*, to the server the
 user names (hence `connect-src 'self' https:` in the Content Security
@@ -45,7 +45,28 @@ site/
     repo.js            load from a git repository: presets, plugin loader
     hosts/<type>.js    one plugin per hosting API (github, forgejo, gitlab)
     hosts/folders.js   the folder walk forgejo and gitlab share
-    configui.js        page specs: form fields ↔ JSON keys
+    pages.js           which modules a page needs; imports them on that page only
+    kinds/<kind>/      one folder per kind of config file (instance, categories,
+                       places, holidays, inbox, source):
+      fields.js        its field descriptors: form field ↔ JSON key (no DOM)
+      rules.js         what the form reports about a file (no DOM)
+      page.js          the page spec: build, load and validate with the forms
+    kinds/forms.js     the fields of all kinds, for the parity test with the core
+    descriptors.js     the value of a field in the form and in the file (no DOM)
+    formfields.js      reads and fills the inputs of a form by descriptor
+    listeditor.js      list editor: a form plus a table of entries
+    listitems.js       the entries of a list editor (no DOM)
+    pageshell.js       sets up a page that edits one file, from its spec
+    pagestate.js       … the file it is bound to and the object of the forms
+    pagebar.js         … the bar that chooses the file of the loaded instance
+    pageoutput.js      … the output: JSON, download, copy, import
+    pagefile.js        … keys beside the form, import, start file (no DOM)
+    drafts.js          what the pages keep in localStorage
+    instancerefs.js    categories, places and day lists of the loaded instance
+    missingrefs.js     references that point nowhere, files that use a name (no DOM)
+    workspaceui/       the start page: load, check and download the instance
+    sitepages/         the Pages page: editor, HTML frame and check of site/<name>.html
+    legal/             the Legal page: imprint and privacy policy from a few fields
     composegen.js      compose generator: compose.yaml, .env and docker run
     composeform.js     the Compose page: form, draft, results
     openlitfass/       the openLitfass release it pins (kept up by Dependabot)
@@ -58,7 +79,18 @@ site/
     colour.js          reading, mixing and comparing colours
     themeform.js       the page Colours and logo: inputs, contrast table
     themepreview.js    its preview of the calendar
-    sourcetest.js      test mode of the page Sources: the core's evaluation in JS
+    sourcetest.js      test mode of the page Sources: the entry module
+    sourcetest/        the core's evaluation in JS, one module per Go file or package:
+      run.js             a source config run against a sample
+      sources/           sources: HTML, JSON, RSS, iCalendar, filters
+      mapping/           mapping: paths, rules, price, date ranges, BuildEvent
+      config/            config: presets
+      model/             model: the event as the core writes it
+      htmlsel/           htmlsel: CSS selectors
+      textclean/         textclean: plain text and safe links
+      regexp/            regexp: RE2 syntax translated to RegExp
+      time/              time: layouts and time zones
+      strings.js, strconv.js, fmt.js, html.js   the Go functions of those names
     icons/             Tabler Icons index (outline, no brands), with its licence
 docs/schema.md         the schema: format, how to regenerate
 scripts/
@@ -69,10 +101,13 @@ scripts/
   check.sh             format, lint, types and tests: the check before a commit
   schema.sh            writes the generated part of the schema from the core
   test.sh              tests of the source test mode (headless Chrome, Go)
-tests/sourcetest/      unit tests, parity cases and the Go harness
+tests/sourcetest/      unit tests per module of the test mode, parity cases and the Go harness
 tests/migrations/      instances before and after each migration step
 tests/instance/        parity of the instance.json limits and languages with the core
 tests/fields/          every field of the core has an input in a form
+tests/forms/           unit tests of what all forms share: field values, list entries, the file of a page
+tests/kinds/           unit tests of the kinds of files: rules and values of each form
+tests/pages/           unit tests of the Pages, Legal and start page logic
 tests/corecheck/       what the core refuses in a loaded instance: cases and the Go harness
 tests/schema/          the schema: resolving, completeness, parity with the core's structs
 tests/docs/            the field reference of docs.openlitfass.org against the schema
@@ -98,9 +133,17 @@ modules, so `setup.js` marks each rendered region (`data-cfg-rendered`) and
 `main.js` sets up the regions that were rendered before it ran. A module does nothing when it is
 imported, so the tests import the same files. Two things stay classic
 scripts: the renderer, and `setup.js`, which has to run before the first
-paint. `index.html` lists the modules as `modulepreload` links, so that
-they load at once; add a new module there. The plugins in `assets/hosts/`
-are imported only when they are used.
+paint. `index.html` lists the modules every page needs as `modulepreload`
+links, so that they load at once; add such a module there. The modules of
+a single page are not listed: `assets/pages.js` imports them on that page
+only (`import()`), as `assets/repo.js` does with the plugins in
+`assets/hosts/`.
+
+A module is named after what it holds. Logic that needs no page (the value
+of a field in the file, what a form reports about a file) lives in modules
+without DOM code, marked “No DOM” in their header, and has unit tests. To
+change one page, change the files of its folder; to add a field, add its
+descriptor to `kinds/<kind>/fields.js` and the input to the Markdown page.
 
 ## Editing
 
@@ -151,8 +194,10 @@ in headless Chrome and the parity tests: the cases in
 mode must give the same events. Without an argument only the unit tests
 run. It needs Chrome or Chromium (`CHROME=<path>`) and Go, or Docker for the
 official Go image. The test files in `tests/` are ES modules that import
-the modules of `site/assets/`; `tests/sourcetest/run.html` loads them. When the core changes how it reads sources, change
-`sourcetest.js` to match; the check on pull requests fails until it does.
+the modules of `site/assets/`; `tests/sourcetest/run.html` loads them. When
+the core changes how it reads sources, change
+the module of `site/assets/sourcetest/` named after the Go file to match;
+the check on pull requests fails until it does.
 
 The compose generator (`site/assets/composegen.js`) is checked by the same
 run: its unit tests, `docker compose config` on the files in `tests/compose/`

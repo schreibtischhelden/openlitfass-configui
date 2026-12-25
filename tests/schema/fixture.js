@@ -51,8 +51,17 @@ export const additions = {
 		steps: {
 			section: 'main',
 			control: 'list',
-			keyOrder: ['note'],
-			item: { url: { control: 'text' }, note: { control: 'textarea', when: [{ key: 'url', in: ['x'] }] } },
+			item: {
+				keyOrder: ['note'],
+				sections: [
+					{ id: 'request', open: true },
+					{ id: 'notes', when: { key: 'url', in: ['x'] } },
+				],
+				fields: {
+					url: { section: 'request', control: 'text' },
+					note: { section: 'notes', control: 'textarea', when: [{ key: 'url', in: ['x'] }] },
+				},
+			},
 		},
 		labels: { section: 'main', control: 'map', key: { control: 'text' }, value: { control: 'text' } },
 		extract: {
@@ -81,6 +90,9 @@ const labelled = [
 export const texts = {
 	'fixture.section.main.title': 'Main',
 	'fixture.section.more.title': 'More',
+	'fixture.section.more.empty': 'Less common settings',
+	'fixture.steps.*.section.request.title': 'Request',
+	'fixture.steps.*.section.notes.title': 'Notes',
 	...Object.fromEntries(labelled.map((path) => [`fixture.${path}.label`, path])),
 };
 

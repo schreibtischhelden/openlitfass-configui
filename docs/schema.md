@@ -2,7 +2,8 @@
 
 The schema describes every key of the JSON files of an instance once: its
 type, its form control, its limits and its texts. The check of a loaded
-instance (`site/assets/corecheck.js`) reads the keys and types from it. The
+instance (`site/assets/corecheck.js`) reads the keys and types from it, except
+for `holidays`, which it does not check yet. The
 forms do not use it yet: each kind of file moves over with its page and is
 marked `migrated: true` then.
 
@@ -55,8 +56,10 @@ export const categories = {
 			control: 'list',
 			required: true,
 			item: {
-				name: { control: 'text', required: true, unique: true },
-				// icon, group, familyFriendly
+				fields: {
+					name: { control: 'text', required: true, unique: true },
+					// icon, group, familyFriendly
+				},
 			},
 		},
 		fallback: { section: 'fallback', control: 'text', required: true, suggest: 'categories' },
@@ -78,7 +81,7 @@ export const categories = {
 | Property | Meaning |
 |---|---|
 | `control` | see below |
-| `section` | id of the section; required for the keys of the file itself, entries below them are in the same one |
+| `section` | id of the section; required for the keys of the file itself and for those of an `item` with `sections`; entries below them are in the same one |
 | `required` | always written; an empty value is an error |
 | `unique` | in the `item` of a list: no two entries have the same value |
 | `min`, `max`, `maxLength`, `pattern`, `step` | limits |
@@ -87,9 +90,10 @@ export const categories = {
 | `suggest` | suggestions: `categories`, `places`, `dayLists` or `timezones` |
 | `when` | `{ key: 'type', in: ['json'] }`: shown only when that key, of the same object or of the file, has one of the values; in a list, all conditions must hold |
 | `env` | the `OL_` variable that overrides the key |
-| `fields`, `item` | the entries below an `object` or below each element of a `list` |
+| `fields` | with `control: 'object'`: the entries below it |
+| `item` | with `control: 'list'`: `{ fields, sections, keyOrder }` for each element; `sections` and `keyOrder` are optional and work as for the file |
 | `key`, `value` | the entry of the names (optional) and of the values of a `map` |
-| `keyOrder` | as above, for the keys in `fields` or `item` |
+| `keyOrder` | as above, for the keys in `fields` |
 | `short` | for a type that also takes a plain text: the key that is written as that text when it is the only one set |
 | `input: false` | no input; `why` gives the reason, `keep: 'file'` keeps the value of the loaded file |
 | `deprecated` | shown only when the loaded file has the key |
@@ -116,7 +120,8 @@ finds misspelt properties.
 `resolve(kind, CORE_SCHEMA[kind], additions)` returns
 `{ kind, migrated, file, sections, root, ignored }`. `root` describes the file
 itself. For a file with fixed keys its control is `object` and the keys are in
-`root.fields`. A description has the properties of its entry, with these
+`root.fields`. An `item` is a description too, with the control `object` and its
+`sections`. A description has the properties of its entry, with these
 differences:
 
 | Property | Meaning |
@@ -136,8 +141,12 @@ does not have; for the current format they are mistakes.
 The key of a text is the kind, the path and the part:
 `categories.categories.*.name.label`. Parts are `label` (required for every
 entry with an input), `hint` and `example`; a list or a widget can have more, such
-as `add`. Sections have `<kind>.section.<id>.title` (required) and `.intro`. The
-names of a map have the path `<map>.key`.
+as `add`. The names of a map have the path `<map>.key`.
+
+Sections have `<kind>.section.<id>.title` (required), `.intro` and `.empty`: what
+the section is for, shown while it is closed and holds no value. The sections of
+an `item` have the path of the element before them:
+`places.places.*.section.<id>.title`.
 
 Entries that share texts name a common key: with `text: 'source.rule'`, the
 hint of `mapping.title.path` is `source.mapping.title.path.hint` or, if there is
@@ -152,7 +161,8 @@ if (key) hint.textContent = t(key);
 
 `tests/schema/` checks, for every migrated kind, that each key has an entry
 with an input or a reason, that no entry lacks its key in the core, that
-controls fit the types, and that labels, sections and widgets exist. With a core checkout,
+controls fit the types, that labels, sections and widgets exist and that every
+text of a section belongs to one. With a core checkout,
 `scripts/test.sh` also compares the generated part with a fresh one.
 
 With a docs checkout as second argument, `scripts/test.sh` also checks the
