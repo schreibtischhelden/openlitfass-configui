@@ -72,6 +72,7 @@ tests/instance/        parity of the instance.json limits and languages with the
 tests/fields/          every field of the core has an input in a form
 tests/corecheck/       what the core refuses in a loaded instance: cases and the Go harness
 tests/theme/           colours of the theme form; parity with the core's tokens.css
+tests/tokens/          design tokens of the stylesheet; parity with the core's tokens.css
 tests/workspace/       pure parts of the loaded instance, git host listings
 package.json           pins the markdown-pages.js release and the check tools (not an npm package)
 biome.json             formatter and linter
