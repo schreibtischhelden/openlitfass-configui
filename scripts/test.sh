@@ -109,7 +109,7 @@ if [ -n "${1:-}" ]; then
     printf '   tests/sourcetest/out/coreschema.js and compares it with this file; copy\n'
     printf '   it here when the test says that they differ. The notation is described\n'
     printf '   in tests/corecheck/schema_walk_test.go. */\n'
-    printf 'window.OLCoreSchema = {\n'
+    printf 'export const CORE_SCHEMA = {\n'
     sep=''
     for kind in categories inbox instance places source; do
       printf "$sep\t\"%s\": " "$kind"
@@ -118,7 +118,7 @@ if [ -n "${1:-}" ]; then
     done
     printf '\n};\n'
   } > "$out/coreschema.js"
-  sed 's/^window\.OLCoreSchema = /window.CORE_SCHEMA = /' "$out/coreschema.js" > "$out/coreschema-fresh.js"
+  sed 's/^export const CORE_SCHEMA = /window.CORE_SCHEMA = /' "$out/coreschema.js" > "$out/coreschema-fresh.js"
   # the source presets of the core, as the site loads them (scripts/assemble.sh)
   {
     printf 'window.CORE_PRESETS = {\n'

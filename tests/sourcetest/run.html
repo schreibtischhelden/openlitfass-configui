@@ -5,38 +5,27 @@
 	<title>sourcetest.js tests</title>
 </head>
 <body>
-	<!-- Opened by scripts/test.sh in headless Chrome; also works when opened
-	     in a browser. out/ holds the parity data written by scripts/test.sh. -->
+	<!-- Opened by scripts/test.sh in headless Chrome. out/ holds the data
+	     written by scripts/test.sh, as classic scripts that set globals;
+	     they run before the module. runner.js imports the test files, which
+	     import the modules of site/assets/. Modules do not load from
+	     file:// in a browser opened by hand: serve the repository over HTTP,
+	     or start the browser with allow-file-access-from-files as
+	     scripts/test.sh does. -->
 	<pre id="log">running</pre>
-	<script src="../../site/assets/sourcetest.js"></script>
-	<script src="../../site/assets/migrations.js"></script>
-	<script src="../../site/assets/coreschema.js"></script>
-	<script src="../../site/assets/corecheck.js"></script>
-	<script src="../../site/assets/workspace.js"></script>
-	<script src="../../site/assets/configui.js"></script>
-	<script src="../../site/assets/theme.js"></script>
-	<script src="../../site/assets/composegen.js"></script>
 	<script src="out/compose.js"></script>
 	<script src="../compose/inputs.js"></script>
 	<script src="out/limits.js"></script>
 	<script src="out/languages.js"></script>
-	<script src="harness.js"></script>
-	<script src="unit.js"></script>
-	<script src="requests.js"></script>
 	<script src="out/migrations.js"></script>
-	<script src="../migrations/unit.js"></script>
-	<script src="../compose/unit.js"></script>
 	<script src="out/cases.js"></script>
 	<script src="out/expected.js"></script>
 	<script src="out/fields.js"></script>
 	<script src="out/pages.js"></script>
-	<script src="../fields/fields.js"></script>
 	<script src="out/corecheck.js"></script>
 	<script src="out/presets.js"></script>
 	<script src="out/coreschema-fresh.js"></script>
-	<script src="../corecheck/unit.js"></script>
 	<script src="out/tokens.js"></script>
-	<script src="../theme/theme.js"></script>
-	<script src="runner.js"></script>
+	<script type="module" src="runner.js"></script>
 </body>
 </html>

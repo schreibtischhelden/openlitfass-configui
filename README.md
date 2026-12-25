@@ -28,7 +28,8 @@ site/
   index.html           page shell with the Content Security Policy
   404.html             GitHub Pages' page for unknown paths
   assets/
-    setup.js           renderer options and saved theme, before rendering
+    setup.js           renderer options, saved theme, mark on rendered regions (classic script)
+    main.js            entry module: wires the modules below to the renderer
     shell.js           navigation, menu toggle, theme switch
     migrations.js      migrations: one step per core version with a new format
     workspace.js       the loaded instance: read, check, rename, ZIP
@@ -66,13 +67,25 @@ package.json           pins the markdown-pages.js release (not an npm package)
   workflows/dependabot-automerge.yml
 ```
 
+The scripts in `assets/` are ES modules without a build step: `index.html`
+loads `assets/main.js`, which imports the others (named exports, full
+relative paths) and calls them when the renderer announces a rendered
+region with the event `mdp:rendered`. The renderer does not wait for the
+modules, so `setup.js` marks each rendered region (`data-cfg-rendered`) and
+`main.js` sets up the regions that were rendered before it ran. A module does nothing when it is
+imported, so the tests import the same files. Two things stay classic
+scripts: the renderer, and `setup.js`, which has to run before the first
+paint. `index.html` lists the modules as `modulepreload` links, so that
+they load at once; add a new module there. The plugins in `assets/hosts/`
+are imported only when they are used.
+
 ## Editing
 
 - Write in British English. Field names and JSON keys are those of
   openLitfass; keep German example values as they are.
 - The rendered HTML is sanitised with DOMPurify, and the Content Security
   Policy in `index.html` allows scripts from this site only. Put behaviour
-  into `assets/` scripts, not into the Markdown.
+  into the modules in `assets/`, not into the Markdown.
 
 ## Preview
 
@@ -96,7 +109,8 @@ in headless Chrome and the parity tests: the cases in
 `tests/sourcetest/cases.json` go through the core's Go code and the test
 mode must give the same events. Without an argument only the unit tests
 run. It needs Chrome or Chromium (`CHROME=<path>`) and Go, or Docker for the
-official Go image. When the core changes how it reads sources, change
+official Go image. The test files in `tests/` are ES modules that import
+the modules of `site/assets/`; `tests/sourcetest/run.html` loads them. When the core changes how it reads sources, change
 `sourcetest.js` to match; the check on pull requests fails until it does.
 
 The compose generator (`site/assets/composegen.js`) is checked by the same
