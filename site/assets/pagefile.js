@@ -1,6 +1,5 @@
 /* openLitfass config: the file a page edits: its text, that of an imported
    file, the file a page starts with. No DOM. */
-import * as CORE from './corecheck.js';
 
 /* the text of a file as written by the config UI */
 function fileText(obj) {
@@ -22,13 +21,6 @@ function parseObject(text) {
 	}
 	if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return { error: 'does not contain a JSON object.' };
 	return { obj: obj };
-}
-
-/* a field the core does not know or cannot read, as a line of the problem
-   list */
-function fieldSentence(kind, text) {
-	const capital = text.charAt(0).toUpperCase() + text.slice(1);
-	return `${capital}. ${CORE.effectSentence(kind)} Correct it in the file and load the file again.`;
 }
 
 /**
@@ -60,4 +52,4 @@ function fileNameProblems(stem) {
 	return [];
 }
 
-export { fieldSentence, fileNameProblems, fileText, parseObject, startFile };
+export { fileNameProblems, fileText, parseObject, startFile };

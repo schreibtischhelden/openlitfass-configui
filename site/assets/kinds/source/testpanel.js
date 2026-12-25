@@ -2,6 +2,7 @@
    form builds it, run against a pasted sample (assets/sourcetest.js). */
 import * as CORE from '../../corecheck.js';
 import { button, el } from '../../elements.js';
+import { messageOf } from '../../messages.js';
 import * as SOURCE_TEST from '../../sourcetest.js';
 import * as WS from '../../workspace.js';
 import { presets } from './presets.js';
@@ -25,7 +26,7 @@ function refusedBox(refused) {
 		el(
 			'ul',
 			{},
-			refused.map((text) => el('li', { text: `${text}.` })),
+			refused.map((text) => el('li', { text })),
 		),
 	]);
 }
@@ -66,7 +67,7 @@ function render(panel) {
 		presets: Object.keys(presets.byName).length ? presets.byName : undefined,
 	});
 	if (refused.length) {
-		panel.output.appendChild(refusedBox(refused));
+		panel.output.appendChild(refusedBox(refused.map((cause) => messageOf('source', cause, config))));
 		return;
 	}
 	if (!panel.area.value.trim()) {

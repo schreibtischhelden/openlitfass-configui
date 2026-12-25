@@ -40,6 +40,7 @@ site/
     instanceschema.js  the schema an instance is edited and checked with
     instancecheck.js   the problems of a loaded instance
     corecheck.js       what the core refuses in the files of an instance
+    messages.js        the words of a problem and the place of its field
     schema/            keys, types and form fields of the instance files, see docs/schema.md
     form/              builds the form of a page from the schema, see docs/schema.md;
                        form/controls/ holds one file per control

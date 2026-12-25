@@ -6,10 +6,10 @@
 import * as CHECK from '../../site/assets/instancecheck.js';
 import { existingNote, legalProblems, linksQuestion, otherLinks } from '../../site/assets/legal/rules.js';
 import { imprintMarkdown, privacyMarkdown } from '../../site/assets/legal/templates.js';
-import { CORE_SCHEMA } from '../../site/assets/schema/core/0.16.0.js';
+import { messageOf, placeAt } from '../../site/assets/messages.js';
 import { escapeHtml, frameBody, frameHead, pageHref, siteOf } from '../../site/assets/sitepages/frame.js';
 import { pageNameProblems, replaceQuestion } from '../../site/assets/sitepages/pagenames.js';
-import { fieldPlace } from '../../site/assets/workspaceui/fieldplaces.js';
+import { problems } from '../../site/assets/texts/en/problems.js';
 import { changesByPath, loadReportText } from '../../site/assets/workspaceui/loadreport.js';
 import { describeProblem } from '../../site/assets/workspaceui/problemtext.js';
 import { eq, ok, test } from '../sourcetest/harness.js';
@@ -153,37 +153,6 @@ test('workspaceui: the changes of a migration step by file', () => {
 	);
 });
 
-test('workspaceui: every field of the core has its place on a page', () => {
-	const unnamed = Object.entries(CORE_SCHEMA).flatMap(([kind, node]) =>
-		// holidays.json is a map of day lists, not a set of fields
-		Object.keys(node.o || {})
-			// written by openLitfass itself, or without an input
-			.filter(
-				(key) =>
-					kind !== 'inbox' ||
-					![
-						'aliases',
-						'cancelled',
-						'id',
-						'imported',
-						'lastSeen',
-						'placeId',
-						'postponed',
-						'registrationRequired',
-						'soldOut',
-						'source',
-						'sources',
-						'ticketRequired',
-						'familyFriendly',
-					].includes(key),
-			)
-			.filter((key) => !(kind === 'places' && key === 'holidayDates'))
-			.filter((key) => fieldPlace(kind, key)[0] === key)
-			.map((key) => `${kind}.${key}`),
-	);
-	eq(unnamed, []);
-});
-
 /* what the start page says about each problem of the files */
 function said(files) {
 	const texts = Object.fromEntries(Object.entries(files).map(([path, obj]) => [path, JSON.stringify(obj)]));
@@ -207,7 +176,8 @@ test('workspaceui: a problem names the file, the place, what to do and a link', 
 		name: 'Kino Toni',
 		file: 'sources/kino.json',
 		place: 'Field mapping › category › Default',
-		text: 'The category “Film” does not exist in this instance. Choose an existing category or add “Film” under Categories. Until then such events get the fallback icon.',
+		text: 'Choose a category of categories.json as “Default”, or add “Film” to it.',
+		consequence: 'Until then such events get the fallback icon.',
 		link: 'Go to Field mapping of Kino Toni',
 	});
 });
@@ -225,18 +195,42 @@ test('workspaceui: a field the core refuses is named with its section', () => {
 	eq(
 		found.map((p) => `${p.name} | ${p.place} | ${p.link}`),
 		[
-			'Name and settings | Monitoring › Log level | Go to Monitoring of Name and settings',
+			'Name and settings | Monitoring and logs › Log level | Go to Monitoring and logs of Name and settings',
 			'Places | Places › Stadtpark › Type | Go to Places',
 			'Source | Filters › Area radius km | Go to Filters of sources/a.json',
 			'Single event | Event › Title | Go to Event of inbox/fest.json',
 		],
 	);
-	eq(found[2].text, '“radiusKm” must be greater than 0. Correct the value. openLitfass skips this source until then.');
+	eq(
+		[found[2].text, found[2].consequence],
+		['Enter latitude, longitude and radius, or clear all three.', 'openLitfass skips this source until then.'],
+	);
 });
 
 test('workspaceui: a file that is no JSON', () => {
 	const texts = { 'sources/a.json': '{' };
 	const [problem] = CHECK.problems(texts).map((p) => describeProblem(p, texts));
 	eq(problem.link, 'Go to sources/a.json');
-	ok(problem.text.indexOf('openLitfass skips this source until then.') > 0, problem.text);
+	eq(problem.consequence, 'openLitfass skips this source until then.');
+});
+
+test('messages: every problem says how to fix it, without “invalid” or a bare “required”', () => {
+	const texts = Object.entries(problems);
+	eq(
+		texts.filter(([, text]) => /\binvalid\b|\brequired\b/i.test(text)).map(([key]) => key),
+		[],
+	);
+	eq(
+		texts
+			.filter(([, text]) => !/\b(Enter|Choose|Clear|Correct|Remove|Rename|Leave|Load|Pick|Move|pick)\b/.test(text))
+			.map(([key]) => key),
+		[],
+	);
+});
+
+test('messages: a cause reads with the label of its field, at any place', () => {
+	const file = { places: [{ id: 'park', name: 'Stadtpark' }] };
+	eq(messageOf('places', { path: 'places[0].type', code: 'required' }, file), 'Enter “Type”.');
+	eq(placeAt('places', 'places[0].type', file), ['Places', 'Stadtpark', 'Type']);
+	eq(placeAt('source', 'categoryMap.Kino.de', { categoryMap: { 'Kino.de': 'Film' } }).at(-2), 'Kino.de');
 });

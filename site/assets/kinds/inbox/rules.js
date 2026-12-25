@@ -1,6 +1,7 @@
 /* openLitfass config: inbox/<name>.json: what the schema alone cannot say
    about a file. No DOM. */
 import { parseDay } from '../../days.js';
+import { messageOf } from '../../messages.js';
 import { missingRefs } from '../../missingrefs.js';
 import { fileNameProblems } from '../../pagefile.js';
 import { RE } from '../../patterns.js';
@@ -14,8 +15,8 @@ const DAY_LIST_NAME = /^[a-zäöüß][\wäöüß-]*$/i;
 /* a value of another type is left to the check of the core */
 const listOf = (value) => (Array.isArray(value) ? value : []);
 
-/** @param {string} path @returns {(text: string) => Problem} */
-const at = (path) => (text) => ({ path, text });
+/** @returns {Problem} */
+const said = (path, code, values) => ({ path, text: messageOf('inbox', { path, code, values }) });
 
 /* the form checks the characters of the name */
 function nameProblems(name) {
@@ -28,7 +29,7 @@ function nameProblems(name) {
 /** @param {Record<string, any>} file @returns {Problem[]} */
 function whenProblems({ date, startTime, endTime, repeat }) {
 	const p = [];
-	if (!repeat && !date) p.push({ path: 'date', text: 'Enter “Date”, or fill in “Recurring event”.' });
+	if (!repeat && !date) p.push(said('date', 'date-or-repeat'));
 	if (repeat && date) p.push({ path: 'date', text: 'Clear “Date”: it is ignored for a recurring event.' });
 	if (endTime && !startTime) p.push({ path: 'endTime', text: 'Enter “Start time”, or clear “End time”.' });
 	return p;
@@ -74,16 +75,10 @@ function priceProblems(price) {
 /* the period of the weekdays */
 function periodProblems({ weekdays, from, until }) {
 	if (!listOf(weekdays).length) return [];
-	if (!from) return [{ path: 'repeat.from', text: 'Enter “From”: the weekdays need a start.' }];
+	if (!from) return [said('repeat.from', 'from-missing')];
 	const isSeason = RE.monthDay.test(from);
-	if (!until) return isSeason ? [{ path: 'repeat.until', text: 'Enter “Until”: a season (MM-DD) needs an end.' }] : [];
-	if (isSeason !== RE.monthDay.test(until))
-		return [
-			{
-				path: 'repeat.until',
-				text: 'Enter “From” and “Until” in the same form: both as dates, or both as month and day.',
-			},
-		];
+	if (!until) return isSeason ? [said('repeat.until', 'season-until')] : [];
+	if (isSeason !== RE.monthDay.test(until)) return [said('repeat.until', 'season-form')];
 	// a season may go across the turn of the year
 	return !isSeason && until < from
 		? [{ path: 'repeat.until', text: 'Enter an “Until” that is not before “From”.' }]
@@ -91,41 +86,36 @@ function periodProblems({ weekdays, from, until }) {
 }
 
 /** @param {string} day @param {Known} lists */
-function dayProblem(day, lists) {
-	if (parseDay(day)) return '';
-	if (!DAY_LIST_NAME.test(day)) return `“${day}” is not a day (YYYY-MM-DD, MM-DD, *-DD, easter±N or a day list).`;
-	if (!lists || lists.names.includes(day)) return '';
-	return `“${day}” is neither a day nor a list in ${lists.from}; the inbox would fail.`;
-}
+const isUnknownDay = (day, lists) =>
+	!parseDay(day) && (!DAY_LIST_NAME.test(day) || (!!lists && !lists.names.includes(day)));
 
 /** @param {any} repeat @param {Known} lists @returns {Problem[]} */
 function repeatProblems(repeat, lists) {
 	if (!repeat) return [];
 	const days = ['dates', 'except'].flatMap((key) =>
-		listOf(repeat[key]).map((day, i) => ({ path: `repeat.${key}[${i}]`, text: dayProblem(day, lists) })),
+		listOf(repeat[key]).flatMap((day, i) =>
+			isUnknownDay(day, lists) ? [said(`repeat.${key}[${i}]`, 'day-entry', { value: day })] : [],
+		),
 	);
 	const isEmpty = !listOf(repeat.weekdays).length && !listOf(repeat.dates).length;
 	return [
-		...(isEmpty
-			? [{ path: 'repeat.weekdays', text: 'Choose “Weekdays” or enter “Additional dates”.', group: true }]
-			: []),
+		...(isEmpty ? [{ ...said('repeat.weekdays', 'repeat-empty'), group: true }] : []),
 		...periodProblems(repeat),
-		...days.filter(({ text }) => text),
+		...days,
 	];
 }
 
 /** @param {any} file @param {{ categories: Known, places: Known }} known @returns {Problem[]} */
 function refProblems({ category, categories, place }, known) {
 	const refs = [
-		{ path: 'category', where: 'Category', value: category },
-		...listOf(categories).map((value, i) => ({ path: `categories[${i}]`, where: 'Further categories', value })),
+		{ path: 'category', value: category },
+		...listOf(categories).map((value, i) => ({ path: `categories[${i}]`, value })),
 	].filter(({ value }) => value);
-	// without known categories there is one note, not one per name
-	const checked = known.categories ? refs : refs.slice(0, 1);
-	return [
-		...checked.flatMap((ref) => missingRefs([ref], [], known.categories, null).map(at(ref.path))),
-		...(place ? missingRefs([], [{ where: 'Place', value: place }], null, known.places).map(at('place')) : []),
-	];
+	const places = place ? [{ path: 'place', value: place }] : [];
+	return missingRefs(refs, places, known.categories, known.places).map((problem) => ({
+		path: problem.path,
+		text: messageOf('inbox', problem),
+	}));
 }
 
 /**
@@ -138,7 +128,7 @@ function refProblems({ category, categories, place }, known) {
  */
 function inboxRules(file, extras, known) {
 	return [
-		...nameProblems(extras.file_name).map(at('file_name')),
+		...nameProblems(extras.file_name).map((text) => ({ path: 'file_name', text })),
 		...whenProblems(file),
 		...coordinateProblems(file.location),
 		...priceProblems(file.price),

@@ -3,7 +3,8 @@
    uses it. */
 import * as CORE from '../corecheck.js';
 import { knownCategories, knownDayLists, knownPlaces } from '../instancerefs.js';
-import { fieldSentence, fileText } from '../pagefile.js';
+import { messageOf } from '../messages.js';
+import { fileText } from '../pagefile.js';
 import { load } from '../schema/versions.js';
 import { schema as instanceSchema } from '../workspace.js';
 import { createForm } from './form.js';
@@ -57,9 +58,9 @@ export function schemaPage(options) {
 				rules,
 				// unknown keys stand in the result bar, or at their entry
 				unchecked: (file) =>
-					CORE.fieldIssues(kind, file, version.core).map(({ path, text }) => ({
-						path,
-						text: fieldSentence(kind, text),
+					CORE.fieldIssues(kind, file, version.core).map((cause) => ({
+						path: cause.path,
+						text: messageOf(kind, cause, file),
 					})),
 				widgets,
 				lists,

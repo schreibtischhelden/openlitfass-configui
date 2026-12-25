@@ -110,10 +110,19 @@ test('versions: checked against “none”, the hours of a source are an unknown
 	const { core } = await load('none');
 	const source = { type: 'ical', url: 'https://example.org/', hours: 'Mo-Fr 10:00-18:00' };
 	// Act and assert
-	eq(CORE.fields('source', source), []);
-	eq(CORE.fields('source', source, core), ['unknown field “hours”']);
-	eq(CORE.source(source, { schema: core }), ['unknown field “hours”']);
-	eq(CORE.file('sources/a.json', source, { schema: core }), ['unknown field “hours”']);
+	eq(CORE.fieldIssues('source', source), []);
+	eq(
+		CORE.fieldIssues('source', source, core).map((p) => p.path),
+		['hours'],
+	);
+	eq(
+		CORE.source(source, { schema: core }).map((p) => p.path),
+		['hours'],
+	);
+	eq(
+		CORE.file('sources/a.json', source, { schema: core }).map((p) => p.path),
+		['hours'],
+	);
 });
 
 /* ---------- parity, with the data scripts/test.sh takes from the core ---------- */
