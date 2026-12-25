@@ -28,7 +28,7 @@ site/
   index.html           page shell with the Content Security Policy
   404.html             GitHub Pages' page for unknown paths
   assets/
-    setup.js           renderer options and saved theme, before rendering (classic script)
+    setup.js           renderer options, saved theme, mark on rendered regions (classic script)
     main.js            entry module: wires the modules below to the renderer
     shell.js           navigation, menu toggle, theme switch
     migrations.js      migrations: one step per core version with a new format
@@ -70,7 +70,9 @@ package.json           pins the markdown-pages.js release (not an npm package)
 The scripts in `assets/` are ES modules without a build step: `index.html`
 loads `assets/main.js`, which imports the others (named exports, full
 relative paths) and calls them when the renderer announces a rendered
-region with the event `mdp:rendered`. A module does nothing when it is
+region with the event `mdp:rendered`. The renderer does not wait for the
+modules, so `setup.js` marks each rendered region (`data-cfg-rendered`) and
+`main.js` sets up the regions that were rendered before it ran. A module does nothing when it is
 imported, so the tests import the same files. Two things stay classic
 scripts: the renderer, and `setup.js`, which has to run before the first
 paint. `index.html` lists the modules as `modulepreload` links, so that
