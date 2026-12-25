@@ -47,7 +47,7 @@ import {
 	unknownForEach,
 } from '../../site/assets/kinds/source/values.js';
 import { KINDS } from '../../site/assets/pages.js';
-import { press, type } from '../form/helpers.js';
+import { type } from '../form/helpers.js';
 import { eq, ok, test } from '../sourcetest/harness.js';
 
 const iso = (dates) => dates.map((d) => d.toISOString().slice(0, 10));
@@ -280,7 +280,11 @@ test('places: renaming a type renames it in the places', () => {
 	);
 });
 
-/* the page of places.json with a file in it */
+/* Enter in an input saves the entry it is in */
+const enter = (input) =>
+	input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+
+/* the page of places.json with a file in it; `open` opens an entry by the path of one of its fields */
 async function withPlaces(file, use) {
 	const main = document.createElement('div');
 	main.innerHTML = '<div data-cfg-form></div>';
@@ -290,7 +294,12 @@ async function withPlaces(file, use) {
 		await places.prepare();
 		places.init(ctx);
 		places.load(ctx, file);
-		await use({ main, input: (path) => main.querySelector(`[name="${path}"]`), built: () => places.build(ctx), ctx });
+		await use({
+			input: (path) => main.querySelector(`[name="${path}"]`),
+			open: (path) => ctx.form.find(path, true),
+			built: () => places.build(ctx),
+			form: ctx.form,
+		});
 	} finally {
 		main.remove();
 	}
@@ -318,36 +327,36 @@ const PLACES_FILE = {
 };
 
 test('places: an unchanged file comes out as it is, a changed one keeps unknown and output keys', () =>
-	withPlaces(PLACES_FILE, ({ main, input, built }) => {
+	withPlaces(PLACES_FILE, ({ open, input, built }) => {
 		eq(built(), PLACES_FILE);
-		press(main, 'Edit “hall”');
+		open('places[0].name');
 		type(input('places.*.season'), 'Mai');
-		press(main, 'Save changes');
+		enter(input('places.*.season'));
 		const [place] = PLACES_FILE.places;
 		eq(built(), { ...PLACES_FILE, places: [{ ...place, season: 'Mai' }] });
 	}));
 
 test('places: a new type name reaches the places, also the open one', () =>
-	withPlaces(PLACES_FILE, ({ main, input, built }) => {
-		press(main, 'Edit “hall”');
-		press(main, 'Edit “Bühne”');
+	withPlaces(PLACES_FILE, ({ open, input, built, form }) => {
+		open('places[0].name');
+		open('types[0].name');
 		type(input('types.*.name'), 'Theater');
-		press(main, 'Save changes');
+		enter(input('types.*.name'));
 		eq(
 			[built().types[0].name, built().places[0].type, input('places.*.type').value],
 			['Theater', 'Theater', 'Theater'],
 		);
-		ok([...main.querySelectorAll('td')].filter((cell) => cell.textContent === 'Theater').length === 2);
+		ok(form.at('places').element.textContent.includes('Theater'));
 	}));
 
 test('places: the ID follows the name of a new place until it is typed', () =>
-	withPlaces(PLACES_FILE, ({ main, input }) => {
+	withPlaces(PLACES_FILE, ({ open, input }) => {
 		type(input('places.*.name'), 'Grüne Bühne');
 		eq(input('places.*.id').value, 'gruene-buehne');
 		type(input('places.*.id'), 'open-air');
 		type(input('places.*.name'), 'Bühne');
 		eq(input('places.*.id').value, 'open-air');
-		press(main, 'Edit “hall”');
+		open('places[0].name');
 		type(input('places.*.name'), 'Halle');
 		eq(input('places.*.id').value, 'hall');
 	}));
