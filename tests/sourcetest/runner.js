@@ -4,12 +4,19 @@
    <pre id="log"> and to data-result on <body> ("pass" or "fail"). */
 import * as ST from '../../site/assets/sourcetest.js';
 import * as T from './harness.js';
-import './unit.js';
+import './mapping.js';
+import './regexp.js';
+import './time.js';
+import './text.js';
+import './sources.js';
+import './run.js';
+import '../instance/unit.js';
 import './requests.js';
 import '../migrations/unit.js';
 import '../compose/unit.js';
 import '../fields/fields.js';
 import '../corecheck/unit.js';
+import '../schema/unit.js';
 import '../workspace/unit.js';
 import '../theme/theme.js';
 import '../forms/unit.js';

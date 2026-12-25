@@ -1,15 +1,14 @@
 /* The check of a loaded instance (site/assets/corecheck.js): the cases of
-   cases.json, which the core is held to as well (verdict_test.go), the
-   field list against the core's structs and what the loaded instance
-   reports. */
+   cases.json, which the core is held to as well (verdict_test.go), and what
+   the loaded instance reports. The field list is held to the core in
+   tests/schema/. */
 
 import * as CORE from '../../site/assets/corecheck.js';
-import { CORE_SCHEMA } from '../../site/assets/coreschema.js';
 import { logChoices, SERVE_LIMITS as serveLimits } from '../../site/assets/kinds/instance/fields.js';
 import { LATEST } from '../../site/assets/migrations.js';
 import { HoursError, parseHours } from '../../site/assets/openinghours.js';
 import * as WS from '../../site/assets/workspace.js';
-import { canonical, eq, ok, test } from '../sourcetest/harness.js';
+import { eq, ok, test } from '../sourcetest/harness.js';
 
 const CASES = window.CORECHECK_CASES || [];
 
@@ -232,6 +231,10 @@ test('loaded instance: an instance in an older format is migrated first, not che
 	eq([problems, due], [[], true]);
 });
 
+test('core check: the day lists of holidays.json are not checked here', () => {
+	eq(CORE.fields('holidays', { ferien: 'not a list' }), []);
+});
+
 test('loaded instance: sources with a preset are checked with the presets of the core', async () => {
 	const preset = {
 		name: 'widget',
@@ -255,15 +258,3 @@ test('loaded instance: sources with a preset are checked with the presets of the
 		'sources/b.json makes openLitfass skip this source: unknown preset “gone”.',
 	]);
 });
-
-/* the tests that need the data scripts/test.sh takes from the core */
-function parityTests() {
-	test('core check: assets/coreschema.js is the field list of the core', () => {
-		ok(
-			canonical(CORE_SCHEMA) === canonical(window.CORE_SCHEMA),
-			'site/assets/coreschema.js differs from the core’s structs: copy tests/sourcetest/out/coreschema.js over it and check that corecheck.js still fits',
-		);
-	});
-}
-
-if (window.CORE_SCHEMA) parityTests();

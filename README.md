@@ -38,7 +38,8 @@ site/
     daylists.js        the day lists of holidays.json
     instancecheck.js   the problems of a loaded instance
     corecheck.js       what the core refuses in the files of an instance
-    coreschema.js      the fields of the core and their types (generated)
+    schema/            keys, types and form fields of the instance files, see docs/schema.md
+    texts/             the texts of the forms built from the schema
     openinghours.js    opening_hours as the core reads it
     days.js            dates and day patterns as the core reads them
     repo.js            load from a git repository: presets, plugin loader
@@ -80,16 +81,29 @@ site/
     colour.js          reading, mixing and comparing colours
     themeform.js       the page Colours and logo: inputs, contrast table
     themepreview.js    its preview of the calendar
-    sourcetest.js      test mode of the page Sources: the core's evaluation in JS
+    sourcetest.js      test mode of the page Sources: the entry module
+    sourcetest/        the core's evaluation in JS, one module per Go file or package:
+      run.js             a source config run against a sample
+      sources/           sources: HTML, JSON, RSS, iCalendar, filters
+      mapping/           mapping: paths, rules, price, date ranges, BuildEvent
+      config/            config: presets
+      model/             model: the event as the core writes it
+      htmlsel/           htmlsel: CSS selectors
+      textclean/         textclean: plain text and safe links
+      regexp/            regexp: RE2 syntax translated to RegExp
+      time/              time: layouts and time zones
+      strings.js, strconv.js, fmt.js, html.js   the Go functions of those names
     icons/             Tabler Icons index (outline, no brands), with its licence
+docs/schema.md         the schema: format, how to regenerate
 scripts/
   assemble.sh          renderer + site/ → finished site
   preview.sh           local preview at http://localhost:8001 (Docker)
   build-icon-index.mjs builds site/assets/icons/ from @tabler/icons
   renderer-ref.sh      prints the markdown-pages.js release pinned in package.json
   check.sh             format, lint, types and tests: the check before a commit
+  schema.sh            writes the generated part of the schema from the core
   test.sh              tests of the source test mode (headless Chrome, Go)
-tests/sourcetest/      unit tests, parity cases and the Go harness
+tests/sourcetest/      unit tests per module of the test mode, parity cases and the Go harness
 tests/migrations/      instances before and after each migration step
 tests/instance/        parity of the instance.json limits and languages with the core
 tests/fields/          every field of the core has an input in a form
@@ -97,6 +111,7 @@ tests/forms/           unit tests of what all forms share: field values, list en
 tests/kinds/           unit tests of the kinds of files: rules and values of each form
 tests/pages/           unit tests of the Pages, Legal and start page logic
 tests/corecheck/       what the core refuses in a loaded instance: cases and the Go harness
+tests/schema/          the schema: resolving, completeness, parity with the core's structs
 tests/theme/           colours of the theme form; parity with the core's tokens.css
 tests/tokens/          design tokens of the stylesheet; parity with the core's tokens.css
 tests/workspace/       pure parts of the loaded instance, git host listings
@@ -179,8 +194,10 @@ in headless Chrome and the parity tests: the cases in
 mode must give the same events. Without an argument only the unit tests
 run. It needs Chrome or Chromium (`CHROME=<path>`) and Go, or Docker for the
 official Go image. The test files in `tests/` are ES modules that import
-the modules of `site/assets/`; `tests/sourcetest/run.html` loads them. When the core changes how it reads sources, change
-`sourcetest.js` to match; the check on pull requests fails until it does.
+the modules of `site/assets/`; `tests/sourcetest/run.html` loads them. When
+the core changes how it reads sources, change
+the module of `site/assets/sourcetest/` named after the Go file to match;
+the check on pull requests fails until it does.
 
 The compose generator (`site/assets/composegen.js`) is checked by the same
 run: its unit tests, `docker compose config` on the files in `tests/compose/`
@@ -199,9 +216,9 @@ The colours are compared in the same way: a colour token that the core's
 The check of a loaded instance (`site/assets/corecheck.js`) reports what the
 core refuses: fields it does not know, values of the wrong type and values
 its loaders reject. It is held to the core in two ways. The field list in
-`site/assets/coreschema.js` is generated from the core's structs; when they
-change, the tests fail until `tests/sourcetest/out/coreschema.js` is copied
-over it. Every case in `tests/corecheck/cases.json` is an instance that the
+`site/assets/schema/core/` is generated from the core's structs; when they
+change, the tests fail until `scripts/schema.sh ../openlitfass` has written
+it again ([docs/schema.md](docs/schema.md)). Every case in `tests/corecheck/cases.json` is an instance that the
 core's loaders and the check must both accept or both refuse; a new rule in
 the core gets a case there and the rule in `corecheck.js`.
 
