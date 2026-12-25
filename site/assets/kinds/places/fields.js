@@ -18,7 +18,7 @@ const PLACE_TYPE = [
 	},
 ];
 /** @type {Field[]} */
-const PLACE = [
+const PLACE_DETAILS = [
 	{
 		name: 'id',
 		key: 'id',
@@ -78,29 +78,29 @@ const ORIGIN_DETAILS = [
 	{ key: 'season', field: 'season', label: 'Season' },
 	{ key: 'url', field: 'website', label: 'Website' },
 ];
-ORIGIN_DETAILS.forEach((d, i) => {
-	PLACE.push(
-		{
-			name: `${d.field}_source`,
-			key: `origin.${d.key}.name`,
-			placeholder: 'OpenStreetMap',
-			hint: i
-				? ''
-				: 'Where the detail comes from; shown under it on the place page as “Quelle: …”. Fill in only for details that have a value.',
-		},
-		{
-			name: `${d.field}_source_link`,
-			key: `origin.${d.key}.url`,
-			placeholder: 'https://www.openstreetmap.org/way/123456',
-		},
-		{
-			name: `${d.field}_checked`,
-			key: `origin.${d.key}.checked`,
-			hint: i ? '' : 'The day the detail was last compared with the source (“geprüft am …”); not in the future.',
-		},
-	);
-});
-PLACE.push({
+/* per detail: its source, the link of the source and the day it was checked */
+const ORIGIN_FIELDS = ORIGIN_DETAILS.flatMap((d, i) => [
+	{
+		name: `${d.field}_source`,
+		key: `origin.${d.key}.name`,
+		placeholder: 'OpenStreetMap',
+		hint: i
+			? ''
+			: 'Where the detail comes from; shown under it on the place page as “Quelle: …”. Fill in only for details that have a value.',
+	},
+	{
+		name: `${d.field}_source_link`,
+		key: `origin.${d.key}.url`,
+		placeholder: 'https://www.openstreetmap.org/way/123456',
+	},
+	{
+		name: `${d.field}_checked`,
+		key: `origin.${d.key}.checked`,
+		hint: i ? '' : 'The day the detail was last compared with the source (“geprüft am …”); not in the future.',
+	},
+]);
+/** @type {Field[]} */
+const PLACE = PLACE_DETAILS.concat(ORIGIN_FIELDS, {
 	name: 'unconfirmed',
 	type: 'flags',
 	flags: Object.fromEntries(ORIGIN_DETAILS.map((d) => [d.label, `origin.${d.key}.unconfirmed`])),

@@ -2,7 +2,7 @@
    No DOM. */
 import * as CORE from '../../corecheck.js';
 
-const INSTANCE = [
+const SITE_FIELDS = [
 	{ name: 'name', key: 'name', placeholder: 'weissens.ee', hint: 'Short name; the wordmark in the header. Required.' },
 	{
 		name: 'title',
@@ -303,7 +303,7 @@ const LOG_FORMATS = ['text', 'json'];
 const LOG_LEVELS = ['debug', 'info', 'warn', 'error'];
 const logChoices = { logFormat: LOG_FORMATS, logLevel: LOG_LEVELS };
 
-INSTANCE.push(
+const INSTANCE = SITE_FIELDS.concat(
 	...SERVE_LIMITS.map((l) => ({
 		name: l.name,
 		key: l.key,

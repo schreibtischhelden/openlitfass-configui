@@ -3,36 +3,12 @@
 import { fields, getValue, setValue } from '../../formfields.js';
 import { getPath, isEmpty, setPath } from '../../objects.js';
 import { joinLines, splitLines } from '../../strings.js';
+import { categoryAttributes, denyingNone, familyFriendlyNames, filterKeys } from './values.js';
 
-/* source categories that categoryAttributes marks as family-friendly */
-function familyFriendlyNames(attributes) {
-	return Object.keys(attributes || {}).filter((name) => attributes[name]?.familyFriendly);
-}
-
-/* categoryAttributes with familyFriendly set for exactly the given names;
-   other entries of the loaded file are kept */
-function categoryAttributes(loaded, names) {
-	const out = {};
-	Object.keys(loaded).forEach((name) => {
-		const attrs = Object.assign({}, loaded[name]);
-		if (attrs.familyFriendly && names.indexOf(name) < 0) {
-			delete attrs.familyFriendly;
-			if (!Object.keys(attrs).length) return;
-		}
-		out[name] = attrs;
-	});
-	names.forEach((name) => {
-		out[name] = Object.assign({}, out[name], { familyFriendly: true });
-	});
-	return out;
-}
-
-/* the parts of the source filters that no field descriptor expresses */
+/* "deny events without a category" and the family-friendly categories */
 function categorySettings(ctx, obj) {
-	if (getValue(ctx.main, 'deny_events_without_a_category').length) {
-		const deny = getPath(obj, 'categoryFilter.deny') || [];
-		setPath(obj, 'categoryFilter.deny', deny.indexOf('') < 0 ? [''].concat(deny) : deny);
-	}
+	if (getValue(ctx.main, 'deny_events_without_a_category').length)
+		setPath(obj, 'categoryFilter.deny', denyingNone(getPath(obj, 'categoryFilter.deny')));
 	const attributes = categoryAttributes(
 		ctx.categoryAttributes,
 		splitLines(getValue(ctx.main, 'family-friendly_categories')),
@@ -54,21 +30,7 @@ function loadCategorySettings(ctx, obj) {
 
 /* include/exclude rules and the category map, for every source */
 function sourceFilters(ctx, obj) {
-	const include = [];
-	const exclude = [];
-	ctx.matches
-		.items()
-		.forEach((m) => (m.kind === 'exclude' ? exclude : include).push({ field: m.field, regex: m.regex }));
-	if (include.length) obj.include = include;
-	if (exclude.length) obj.exclude = exclude;
-	const map = {};
-	ctx.categoryMap.items().forEach((m) => {
-		map[m.from] = m.to;
-	});
-	if (!isEmpty(map)) obj.categoryMap = map;
-	const rules = ctx.categoryRules.items().map((r) => ({ field: r.field, regex: r.regex, category: r.category }));
-	if (rules.length) obj.categoryRules = rules;
-	return obj;
+	return Object.assign(obj, filterKeys(ctx.matches.items(), ctx.categoryMap.items(), ctx.categoryRules.items()));
 }
 
 export { categorySettings, loadCategorySettings, sourceFilters };

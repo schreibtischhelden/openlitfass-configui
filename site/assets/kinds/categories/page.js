@@ -5,6 +5,7 @@ import { removeNote, renameElsewhere, usedIn } from '../../instancerefs.js';
 import { listEditor } from '../../listeditor.js';
 import * as WS from '../../workspace.js';
 import { CATEGORIES_TOP, CATEGORY } from './fields.js';
+import { categoriesProblems, membersOf } from './rules.js';
 
 const spec = {
 	file: 'categories.json',
@@ -38,10 +39,7 @@ const spec = {
 				return renameElsewhere('category', from, to, WS.categoryRefs(), WS.renameCategory);
 			},
 			removeNote: (c) => {
-				const groups = ctx.list
-					.items()
-					.filter((other) => other.group === c.name)
-					.map((other) => other.name);
+				const groups = membersOf(ctx.list.items(), c.name);
 				const notes = [];
 				if (groups.length) notes.push(`It is the group of ${groups.join(', ')}.`);
 				notes.push(removeNote(WS.categoryRefs(), c.name, 'Events with this category then get the fallback icon.'));
@@ -60,22 +58,7 @@ const spec = {
 		writeObject(ctx.main, CATEGORIES_TOP, obj);
 		ctx.list.set(obj.categories);
 	},
-	validate: (obj) => {
-		const p = [];
-		const names = obj.categories.map((c) => c.name);
-		if (!obj.categories.length) p.push('Add at least one category.');
-		if (!obj.fallback) p.push('The fallback category is required.');
-		else if (names.indexOf(obj.fallback) < 0) p.push(`The fallback “${obj.fallback}” is not one of the categories.`);
-		obj.categories.forEach((c) => {
-			if (!c.icon?.length) p.push(`“${c.name}” has no icon.`);
-			if (!c.group) return;
-			const group = obj.categories.find((g) => g.name === c.group);
-			if (!group) p.push(`“${c.name}”: the group “${c.group}” is not a category.`);
-			else if (group.group)
-				p.push(`“${c.name}”: the group “${c.group}” is itself in a group; groups are one level deep.`);
-		});
-		return p;
-	},
+	validate: (obj) => categoriesProblems(obj),
 };
 
 export { spec };

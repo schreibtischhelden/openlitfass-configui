@@ -195,46 +195,52 @@ const SOURCE_HOURS = [
 	},
 ];
 const hasHours = (type) => SOURCE_SECTIONS['opening-hours'].indexOf(type) >= 0;
+/* iCalendar and WCS sources share fields */
+/** @type {Field[]} */
+const ICAL_AND_WCS = [
+	{
+		name: 'organizer',
+		key: 'organizer',
+		placeholder: 'Beispiel-Bühne',
+		hint: 'ical: used when an event has no ORGANIZER. wcs: organiser of every event.',
+	},
+	{
+		name: 'default_location',
+		key: 'locationDefault',
+		placeholder: 'Beispiel-Bühne, Musterstraße 5, 12345 Berlin',
+		hint: 'Venue for events without one: “Venue, Street 1, 12345 City”.',
+	},
+	{
+		name: 'family-friendly',
+		key: 'familyFriendly',
+		type: 'bool',
+		hint: 'Mark every event of this source as family-friendly.',
+	},
+];
+/** @type {Field[]} */
+const ICAL_ONLY = [
+	{
+		name: 'utc_times_as',
+		key: 'icalUTCAs',
+		attrs: { pattern: 'local|[+\\-]\\d{2}:?\\d{2}' },
+		placeholder: '+01:00',
+		hint: 'Only for exporters that mark local times as UTC (…Z) after subtracting a fixed offset, so summer events show an hour late: “+01:00”, or “local” to ignore the Z. Leave empty for correct feeds.',
+	},
+];
+/** @type {Field[]} */
+const WCS_ONLY = [
+	{
+		name: 'wcs_type_ids',
+		key: 'wcsTypeIds',
+		type: 'intlist',
+		placeholder: '27, 28, 29, 30',
+		hint: 'Comma-separated. The content[wcs_type][] values of the admin-ajax.php request in the browser’s Network tab. Without them the plugin’s demo classes come along.',
+	},
+];
 /** @type {Record<string, Field[]>} */
 const SOURCE_BY_TYPE = {
-	ical: [
-		{
-			name: 'organizer',
-			key: 'organizer',
-			placeholder: 'Beispiel-Bühne',
-			hint: 'ical: used when an event has no ORGANIZER. wcs: organiser of every event.',
-		},
-		{
-			name: 'default_location',
-			key: 'locationDefault',
-			placeholder: 'Beispiel-Bühne, Musterstraße 5, 12345 Berlin',
-			hint: 'Venue for events without one: “Venue, Street 1, 12345 City”.',
-		},
-		{
-			name: 'family-friendly',
-			key: 'familyFriendly',
-			type: 'bool',
-			hint: 'Mark every event of this source as family-friendly.',
-		},
-	],
-	icalOnly: [
-		{
-			name: 'utc_times_as',
-			key: 'icalUTCAs',
-			attrs: { pattern: 'local|[+\\-]\\d{2}:?\\d{2}' },
-			placeholder: '+01:00',
-			hint: 'Only for exporters that mark local times as UTC (…Z) after subtracting a fixed offset, so summer events show an hour late: “+01:00”, or “local” to ignore the Z. Leave empty for correct feeds.',
-		},
-	],
-	wcs: [
-		{
-			name: 'wcs_type_ids',
-			key: 'wcsTypeIds',
-			type: 'intlist',
-			placeholder: '27, 28, 29, 30',
-			hint: 'Comma-separated. The content[wcs_type][] values of the admin-ajax.php request in the browser’s Network tab. Without them the plugin’s demo classes come along.',
-		},
-	],
+	ical: ICAL_AND_WCS.concat(ICAL_ONLY),
+	wcs: ICAL_AND_WCS.concat(WCS_ONLY),
 	json: [
 		{
 			name: 'items_path',
@@ -272,9 +278,6 @@ const SOURCE_BY_TYPE = {
 		},
 	],
 };
-SOURCE_BY_TYPE.wcs = SOURCE_BY_TYPE.ical.concat(SOURCE_BY_TYPE.wcs);
-SOURCE_BY_TYPE.ical = SOURCE_BY_TYPE.ical.concat(SOURCE_BY_TYPE.icalOnly);
-delete SOURCE_BY_TYPE.icalOnly;
 const SOURCE_ORDER = [
 	'name',
 	'label',

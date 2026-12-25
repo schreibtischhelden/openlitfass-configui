@@ -1,5 +1,5 @@
-/* openLitfass config: holidays.json: the days a day list stands for in a
-   year. No DOM. */
+/* openLitfass config: holidays.json: the day lists of a file and the days a
+   list stands for in a year. No DOM. */
 import { parseDay } from '../../corecheck.js';
 
 function easterSunday(year) {
@@ -18,15 +18,30 @@ function easterSunday(year) {
 	return new Date(Date.UTC(year, Math.floor((h + l - 7 * m + 114) / 31) - 1, ((h + l - 7 * m + 114) % 31) + 1));
 }
 
+/* the day of a month, unless the month does not have it */
+function realDay(year, month, day) {
+	const date = new Date(Date.UTC(year, month, day));
+	return date.getUTCDate() === day ? [date] : [];
+}
+
+/* the dates one parsed day (corecheck.js, parseDay) stands for in a year */
+function datesOf(p, year) {
+	if (p.kind === 'once') return p.year === year ? [new Date(Date.UTC(year, p.month - 1, p.day))] : [];
+	if (p.kind === 'yearly') return realDay(year, p.month - 1, p.day);
+	if (p.kind === 'monthly') return Array.from({ length: 12 }, (_, month) => realDay(year, month, p.day)).flat();
+	if (p.kind === 'easter') {
+		const date = easterSunday(year);
+		date.setUTCDate(date.getUTCDate() + p.offset);
+		return [date];
+	}
+	return [];
+}
+
 /* the days of `entries` in `year`, as sorted UTC dates; lists are
    followed, unknown entries and cycles are skipped */
 function daysInYear(entries, lists, year) {
 	const out = {};
-	const add = (date) => {
-		if (date.getUTCFullYear() === year) out[date.getTime()] = date;
-	};
 	const walk = (list, path) =>
-		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: split in #113
 		list.forEach((entry) => {
 			const name = String(entry).trim();
 			if (name in lists) {
@@ -34,28 +49,39 @@ function daysInYear(entries, lists, year) {
 				return;
 			}
 			const p = parseDay(name);
-			if (!p) return;
-			if (p.kind === 'once' && p.year === year) add(new Date(Date.UTC(year, p.month - 1, p.day)));
-			if (p.kind === 'yearly') {
-				const date = new Date(Date.UTC(year, p.month - 1, p.day));
-				if (date.getUTCDate() === p.day) add(date);
-			}
-			if (p.kind === 'monthly') {
-				for (let month = 0; month < 12; month++) {
-					const date = new Date(Date.UTC(year, month, p.day));
-					if (date.getUTCDate() === p.day) add(date);
-				}
-			}
-			if (p.kind === 'easter') {
-				const date = easterSunday(year);
-				date.setUTCDate(date.getUTCDate() + p.offset);
-				add(date);
-			}
+			(p ? datesOf(p, year) : []).forEach((date) => {
+				if (date.getUTCFullYear() === year) out[date.getTime()] = date;
+			});
 		});
 	walk(entries, []);
 	return Object.keys(out)
 		.map((t) => out[t])
 		.sort((x, y) => x - y);
+}
+
+/* the days as short texts for a table cell: all of them, and the first
+   eight with the number of days when there are more */
+function daysText(days) {
+	const format = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+	const all = days.map((d) => format.format(d));
+	return { all: all, shown: all.length > 8 ? `${all.slice(0, 8).join(', ')}, … (${all.length} days)` : all.join(', ') };
+}
+
+/* the names of the lists that contain the list `name` */
+function listsWith(items, name) {
+	return items.filter((other) => (other.days || []).some((d) => d.trim() === name)).map((other) => other.name);
+}
+
+/* renames a list in the lists that contain it */
+function renameInLists(items, from, to) {
+	items.forEach((other) => {
+		if (other.days) other.days = other.days.map((d) => (d.trim() === from ? to : d));
+	});
+}
+
+/* the entries of the editor for the lists of a file */
+function itemsOf(lists) {
+	return Object.keys(lists).map((name) => ({ name: name, days: lists[name] }));
 }
 
 function listsOf(items) {
@@ -66,4 +92,4 @@ function listsOf(items) {
 	return lists;
 }
 
-export { daysInYear, easterSunday, listsOf };
+export { daysInYear, daysText, easterSunday, itemsOf, listsOf, listsWith, renameInLists };

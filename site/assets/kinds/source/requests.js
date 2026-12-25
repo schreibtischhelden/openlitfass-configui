@@ -66,9 +66,26 @@ function stepProblems(step) {
 	return p;
 }
 
+/* the repeated main request; `inUrl` collects the placeholders its URL
+   may use */
+function forEachProblems(each, url, known, inUrl) {
+	const p = [];
+	if (!each.var) p.push('Repeat the main request: give the variable in “Repeat for”.');
+	else if (known.indexOf(each.var) < 0) p.push(`Repeat the main request: no step collects “${each.var}”.`);
+	if (each.param) return p;
+	const months = each.var === 'months';
+	if (url.indexOf('{item}') < 0 && !(months && url.indexOf('{year}') >= 0)) {
+		p.push(
+			'Repeat the main request: without a query parameter the URL needs ' + (months ? '{year} or {item}.' : '{item}.'),
+		);
+	}
+	inUrl.push('item');
+	if (months) inUrl.push('year', 'month', 'month2');
+	return p;
+}
+
 /* steps, forEach and the placeholders of the URLs, as the core checks them
    when it fetches */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: split in #113
 function requestProblems(obj) {
 	const p = [];
 	const known = BUILTIN_VARIABLES.slice();
@@ -81,24 +98,9 @@ function requestProblems(obj) {
 			if (known.indexOf(name) < 0) known.push(name);
 		});
 	});
-	const each = obj.forEach;
 	const url = obj.url || '';
 	const inUrl = known.slice();
-	if (each) {
-		if (!each.var) p.push('Repeat the main request: give the variable in “Repeat for”.');
-		else if (known.indexOf(each.var) < 0) p.push(`Repeat the main request: no step collects “${each.var}”.`);
-		if (!each.param) {
-			const months = each.var === 'months';
-			if (url.indexOf('{item}') < 0 && !(months && url.indexOf('{year}') >= 0)) {
-				p.push(
-					'Repeat the main request: without a query parameter the URL needs ' +
-						(months ? '{year} or {item}.' : '{item}.'),
-				);
-			}
-			inUrl.push('item');
-			if (months) inUrl.push('year', 'month', 'month2');
-		}
-	}
+	if (obj.forEach) p.push(...forEachProblems(obj.forEach, url, known, inUrl));
 	const unknown = placeholderProblem('URL', url, inUrl);
 	if (unknown) p.push(unknown);
 	return p;

@@ -93,4 +93,58 @@ function testEventCells(row, index) {
 	];
 }
 
-export { table, testEventCells };
+const MAX_TEST_ROWS = 100;
+
+/* how many events the sample gave and what became of them */
+function testSummary(rows) {
+	const dropped = rows.filter((r) => r.dropped).length;
+	const noted = rows.filter((r) => r.notes.length).length;
+	return (
+		rows.length +
+		(rows.length === 1 ? ' event' : ' events') +
+		' from the sample: ' +
+		(rows.length - dropped) +
+		' kept, ' +
+		dropped +
+		' dropped by the filters' +
+		(noted ? `; ${noted} with notes on the mapping` : '') +
+		'.'
+	);
+}
+
+/* what the values from the page read from each event container */
+function valueTable(columns, shown) {
+	return [
+		el('h4', { text: 'Values per item' }),
+		el('p', {
+			class: 'cfg-hint',
+			text: 'What the values from the page read from each event container; the field mapping refers to them by name.',
+		}),
+		table(
+			['#'].concat(columns),
+			shown.map((r, k) => [String(k + 1)].concat(columns.map((c) => short(r.item[c], 120)))),
+		),
+	];
+}
+
+/* the summary and the tables of a test run that did not stop */
+function testTables(result) {
+	const rows = result.rows;
+	const nodes = [el('p', { class: 'cfg-test-summary', text: testSummary(rows) })];
+	if (!rows.length) return nodes;
+	const shown = rows.slice(0, MAX_TEST_ROWS);
+	if (result.columns?.length) nodes.push(...valueTable(result.columns, shown));
+	nodes.push(
+		el('h4', { text: 'Events' }),
+		table(
+			['#', 'Status', 'Date', 'Time', 'Title', 'Category', 'Location', 'Price', 'Attributes', ''],
+			shown.map(testEventCells),
+			'cfg-test-events',
+		),
+	);
+	if (rows.length > shown.length)
+		nodes.push(el('p', { class: 'cfg-hint', text: `Showing the first ${shown.length} of ${rows.length} events.` }));
+	return nodes;
+}
+
+export { testSummary, testTables };
