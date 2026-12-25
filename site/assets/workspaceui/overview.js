@@ -6,6 +6,7 @@ import { button, el } from '../elements.js';
 import * as WS from '../workspace.js';
 import { loadRepo } from './loading.js';
 import { migrationPanel } from './migrationpanel.js';
+import { otherFileNodes } from './otherfiles.js';
 import { problemNodes } from './problemlist.js';
 import { askUnload } from './unload.js';
 
@@ -69,7 +70,7 @@ function instanceNodes(ws) {
 	const plan = WS.migration();
 	const nodes = head(paths, origin);
 	if (plan) nodes.push(migrationPanel(ws, plan));
-	return nodes.concat(problemNodes(ws), instanceActions(ws, origin, !!plan && !WS.formatKept()));
+	return nodes.concat(problemNodes(ws), otherFileNodes(ws), instanceActions(ws, origin, !!plan && !WS.formatKept()));
 }
 
 /* puts the focus back where it was, if the page was built again under it */
