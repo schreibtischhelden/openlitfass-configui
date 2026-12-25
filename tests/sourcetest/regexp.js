@@ -1,6 +1,6 @@
 /* Unit tests of the test mode's regexps (sourcetest/regexp/): RE2 as Go reads it. */
 import * as ST from '../../site/assets/sourcetest.js';
-import { eq, ok, test } from './harness.js';
+import { eq, test } from './harness.js';
 
 const I = ST.internals;
 

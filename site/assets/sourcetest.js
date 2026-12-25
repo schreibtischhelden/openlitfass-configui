@@ -20,13 +20,19 @@
    The modules in sourcetest/ are named after the Go packages and files of
    the core they mirror. */
 import { expandPreset } from './sourcetest/config/presets.js';
-import { parseSelector } from './sourcetest/htmlsel/htmlsel.js';
-import { unescapeHTML } from './sourcetest/html.js';
 import { formatFloat } from './sourcetest/fmt.js';
+import { unescapeHTML } from './sourcetest/html.js';
+import { parseSelector } from './sourcetest/htmlsel/htmlsel.js';
 import { parseDateRange } from './sourcetest/mapping/daterange.js';
 import { parseJSONKeepNumbers } from './sourcetest/mapping/jsonutil.js';
 import { getBool, getFloat, getString } from './sourcetest/mapping/path.js';
-import { germanMonthsToEnglish, inferYear, regexValue, renderTemplate, resolveCoords } from './sourcetest/mapping/rules.js';
+import {
+	germanMonthsToEnglish,
+	inferYear,
+	regexValue,
+	renderTemplate,
+	resolveCoords,
+} from './sourcetest/mapping/rules.js';
 import { coreJSON } from './sourcetest/model/event.js';
 import { goRegexp } from './sourcetest/regexp/regexp.js';
 import { run } from './sourcetest/run.js';

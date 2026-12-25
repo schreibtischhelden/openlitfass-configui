@@ -44,8 +44,14 @@ const ZERO_FIELDS = [S.zeroMonth, S.zeroDay, S.zeroHour12, S.zeroMinute, S.zeroS
 /* the elements that are their own text, by first character; the order
    decides between prefixes of each other */
 const LITERALS = {
-	1: [['15', S.hour], ['1', S.numMonth]],
-	2: [['2006', S.longYear], ['2', S.day]],
+	1: [
+		['15', S.hour],
+		['1', S.numMonth],
+	],
+	2: [
+		['2006', S.longYear],
+		['2', S.day],
+	],
 	3: [['3', S.hour12]],
 	4: [['4', S.minute]],
 	5: [['5', S.second]],
@@ -100,8 +106,7 @@ function underscoreAt(layout, i) {
 }
 
 function zeroAt(layout, i) {
-	if (layout[i + 1] >= '1' && layout[i + 1] <= '6')
-		return { std: ZERO_FIELDS[layout.charCodeAt(i + 1) - 49], len: 2 };
+	if (layout[i + 1] >= '1' && layout[i + 1] <= '6') return { std: ZERO_FIELDS[layout.charCodeAt(i + 1) - 49], len: 2 };
 	if (layout[i + 1] === '0' && layout[i + 2] === '2') return { std: S.zeroYearDay, len: 3 };
 	return null;
 }

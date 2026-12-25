@@ -190,4 +190,15 @@ function resolveCoords(latS, lngS) {
 	return [lat, lng];
 }
 
-export { GERMAN_MONTHS, germanMonthsToEnglish, inferYear, regexNote, regexValue, renderTemplate, resolveBool, resolveCoords, resolveString, resolveTime };
+export {
+	GERMAN_MONTHS,
+	germanMonthsToEnglish,
+	inferYear,
+	regexNote,
+	regexValue,
+	renderTemplate,
+	resolveBool,
+	resolveCoords,
+	resolveString,
+	resolveTime,
+};
