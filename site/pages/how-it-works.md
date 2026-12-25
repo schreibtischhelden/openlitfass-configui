@@ -46,6 +46,14 @@ from other sites to read it (CORS). GitHub, Codeberg and gitlab.com do; on
 your own server, that is up to its operator. Changes are not written back:
 download the ZIP and commit the files yourself.
 
+## Edit a loaded file
+
+The menu lists the loaded sources and single events; each opens its form.
+Changes are kept in this browser as you make them. A file that was added or
+changed is marked *changed*. *Discard changes* above the form takes a file
+back to how it was loaded, *Remove … from the instance* takes it out; both
+can be undone.
+
 ## What is checked
 
 The files are checked for what openLitfass would refuse: a field it does not

@@ -35,6 +35,8 @@ export function enhanceSidebar(header) {
 	});
 	label();
 	header.appendChild(toggle);
+	// loaded when the menu is there, not before the page shows
+	import('./menu/tree.js').then((tree) => tree.setUpTree(header));
 }
 
 /* the name of the menu group the current page stands in, as a line above its

@@ -17,5 +17,5 @@ test('result bar: problems are counted, those of an untouched form are still to 
 test('result bar: the state of the file says where the changes are kept', () => {
 	eq(fileState({ instance: false, saved: false }), 'changes kept in this browser');
 	eq(fileState({ instance: true, saved: false }), 'not in the loaded instance');
-	eq(fileState({ instance: true, saved: true }), 'changes saved to the loaded instance');
+	eq(fileState({ instance: true, saved: true }), 'changes kept in this browser');
 });

@@ -20,6 +20,7 @@ function importFile(shell, file) {
 		if (shell.spec.imported) shell.spec.imported(ctx, file.name);
 		status.textContent = `Loaded ${file.name}.${ctx.bound ? ` It replaces ${ctx.bound} in the loaded instance.` : ''}`;
 		ctx.touched = true;
+		ctx.commit = true;
 		ctx.refresh();
 	};
 	reader.readAsText(file);

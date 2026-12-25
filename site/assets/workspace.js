@@ -32,6 +32,7 @@ import {
 	THEME_PATH,
 } from './instancefiles.js';
 import * as MIGRATIONS from './migrations.js';
+import * as ORIG from './originals.js';
 import * as REFS from './references.js';
 
 const KEY = 'ol-config-workspace';
@@ -136,6 +137,7 @@ async function importEntries(entries, replace, origin) {
 	}
 	const strip = stripTop(candidates.map((c) => c.path.replace(/\\/g, '/')));
 	const files = replace || !state ? {} : Object.assign({}, state.files);
+	const originals = replace || !state ? {} : Object.assign({}, state.originals);
 	const report = { added: [], replaced: [], ignored: [], invalid: [] };
 	for (const c of candidates) {
 		const rel = strip(c.path.replace(/\\/g, '/'));
@@ -154,10 +156,12 @@ async function importEntries(entries, replace, origin) {
 		if (!page && !parse(text)) report.invalid.push(target);
 		(files[target] !== undefined ? report.replaced : report.added).push(target);
 		files[target] = text;
+		// a file that is loaded again is as loaded
+		delete originals[target];
 	}
 	if (!report.added.length && !report.replaced.length) return report;
 	const from = replace || !state ? origin : state.origin;
-	state = { files: files, loaded: new Date().toISOString() };
+	state = { files: files, originals: originals, loaded: new Date().toISOString() };
 	if (from) state.origin = from;
 	persist();
 	return report;
@@ -165,6 +169,13 @@ async function importEntries(entries, replace, origin) {
 
 function get(path) {
 	return parsed(current(), path);
+}
+
+/* writes one file, keeping what was loaded */
+function write(path, value) {
+	ORIG.remember(state, path);
+	state.files[path] = value;
+	ORIG.settle(state, path);
 }
 
 /* stores obj at path unless it has the same content as the file there;
@@ -177,7 +188,10 @@ function save(path, obj, keep) {
 		if (old && key in old && !(key in merged)) merged[key] = old[key];
 	});
 	if (old && canonical(old) === canonical(merged)) return false;
-	state.files[path] = format(merged);
+	// back to what was loaded: its own text again, byte for byte
+	const loaded = state.originals?.[path];
+	const same = loaded?.path === path && canonical(parse(loaded.text)) === canonical(merged);
+	write(path, same ? loaded.text : format(merged));
 	persist();
 	return true;
 }
@@ -190,23 +204,70 @@ function text(path) {
 /* stores text at path unless it is already there */
 function saveText(path, value) {
 	if (!state || state.files[path] === String(value)) return false;
-	state.files[path] = String(value);
+	write(path, String(value));
 	persist();
 	return true;
 }
 
 function move(from, to) {
 	if (!state || state.files[from] === undefined || from === to) return;
+	ORIG.carry(state, from, to);
 	state.files[to] = state.files[from];
 	delete state.files[from];
+	ORIG.settle(state, to);
 	persist();
 }
 
 function remove(path) {
 	if (!state || state.files[path] === undefined) return;
 	delete state.files[path];
+	ORIG.drop(state, path);
 	persist();
 }
+
+/* removes the files and returns what brings them back; that returns the
+   files which could not come back, because one of their name exists again */
+function removeWithUndo(removed) {
+	if (!state) return () => [];
+	const saved = ORIG.snapshot(state, removed);
+	removed.forEach((path) => {
+		delete state.files[path];
+		ORIG.drop(state, path);
+	});
+	persist();
+	return () => restoreFiles(saved);
+}
+
+function restoreFiles(saved) {
+	if (!state) return saved.map((file) => file.path);
+	const taken = saved.filter((file) => has(file.path)).map((file) => file.path);
+	ORIG.restore(
+		state,
+		saved.filter((file) => !taken.includes(file.path)),
+	);
+	persist();
+	return taken;
+}
+
+/* takes a changed file back to how it was loaded; returns its path then and
+   what brings the changes back */
+function discard(path) {
+	if (!state || !ORIG.canDiscard(state, path)) return null;
+	const loaded = state.originals[path].path;
+	const saved = ORIG.snapshot(state, loaded === path ? [path] : [path, loaded]);
+	ORIG.revert(state, path);
+	persist();
+	return {
+		path: loaded,
+		undo: () => {
+			ORIG.restore(state, saved);
+			persist();
+		},
+	};
+}
+
+const changed = (path) => ORIG.isChanged(state, path);
+const canDiscard = (path) => ORIG.canDiscard(state, path);
 
 function clear() {
 	state = null;
@@ -232,7 +293,7 @@ function rename(refs, from, to, skip) {
 			r.set(changed[r.path], to);
 		});
 	Object.keys(changed).forEach((path) => {
-		state.files[path] = format(changed[path]);
+		write(path, format(changed[path]));
 	});
 	if (Object.keys(changed).length) persist();
 	return Object.keys(changed);
@@ -251,14 +312,19 @@ function migrate() {
 	const plan = migration();
 	if (!plan) return [];
 	const before = state.files;
+	const originals = Object.assign({}, state.originals);
 	const files = Object.assign({}, before, { 'instance.json': format(plan.config) });
 	if (plan.theme !== null) files[THEME] = plan.theme;
+	Object.keys(files)
+		.filter((path) => files[path] !== before[path])
+		.forEach((path) => ORIG.remember(state, path));
 	state.files = files;
 	try {
 		persist();
 	} catch (e) {
 		// all or nothing: no instance with only some of its files migrated
 		state.files = before;
+		state.originals = originals;
 		throw e;
 	}
 	return paths().filter((path) => files[path] !== before[path]);
@@ -318,14 +384,17 @@ const onChange = (fn) => listeners.push(fn);
 export {
 	active,
 	CUSTOM_SCRIPT,
+	canDiscard,
 	categoryNames,
 	categoryRefs,
+	changed,
 	check,
 	clear,
 	dayListNames,
 	dayListProblems,
 	dayListRefs,
 	dayLists,
+	discard,
 	FOLDERS,
 	files,
 	formatKept,
@@ -352,6 +421,7 @@ export {
 	placeKeys,
 	placeRefs,
 	remove,
+	removeWithUndo,
 	renameCategory,
 	renameDayList,
 	renamePlace,

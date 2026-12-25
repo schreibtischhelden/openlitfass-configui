@@ -6,6 +6,7 @@
    so that leaving the page does not lose the input. */
 import { binding, readDraft } from './drafts.js';
 import { el } from './elements.js';
+import { requestedPath } from './menu/treemodel.js';
 import { renderBar } from './pagebar.js';
 import { fileText, startFile } from './pagefile.js';
 import { attachOutput } from './pageoutput.js';
@@ -19,7 +20,10 @@ function shellOf(main, spec, page) {
 		main: main,
 		spec: spec,
 		page: page,
-		ctx: { main: main, extras: {}, refresh: () => {}, bound: null, touched: false },
+		/* commit: a value was entered for good, see pagestate.js */
+		ctx: { main: main, extras: {}, refresh: () => {}, bound: null, touched: false, commit: false },
+		/* what was just removed or discarded, shown with "Undo" */
+		notice: null,
 		multi: !!spec.folder,
 		pending: false,
 		top: main.querySelector('[data-cfg-import]'),
@@ -50,6 +54,12 @@ function listen(shell) {
 	const edited = (event) => {
 		if (top?.contains(event.target)) return;
 		ctx.touched = true;
+		if (event.type === 'change') ctx.commit = true;
+		// "Undo" of discarded changes would overwrite what is typed now
+		if (shell.notice?.untilEdit) {
+			shell.notice = null;
+			shell.renderBar();
+		}
 		ctx.refresh();
 	};
 	main.addEventListener('input', edited);
@@ -61,19 +71,26 @@ function start(shell) {
 	const { spec, ctx } = shell;
 	const draft = readDraft(shell.page);
 	shell.emptyText = fileText(current(shell));
-	const requested = new URLSearchParams(window.location.search).get('file');
+	const params = new URLSearchParams(window.location.search);
+	const requested = shell.multi ? requestedPath(spec.folder, params.get('file')) : null;
+	const fresh = shell.multi && params.has('new');
+	const stored = binding(shell.page);
 	const file = startFile(spec, {
 		active: WS.active(),
 		requested: requested,
-		stored: binding(shell.page),
+		stored: stored,
+		fresh: fresh,
 		has: WS.has,
 	});
 	if (file && openFromInstance(shell, file)) return;
 	ctx.bound = null;
-	if (draft?.obj && typeof draft.obj === 'object' && !(requested && shell.multi)) {
+	// a new file only takes up a draft that belongs to no file
+	const wanted = fresh ? !stored : !requested;
+	if (wanted && draft?.obj && typeof draft.obj === 'object') {
 		load(shell, draft.obj);
 		if (spec.restore && draft.meta) spec.restore(ctx, draft.meta);
 	}
+	if (requested && !file && WS.active()) shell.status.textContent = `${requested} is not in the loaded instance.`;
 	ctx.refresh();
 }
 
