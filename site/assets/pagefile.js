@@ -42,17 +42,17 @@ function parseObject(text) {
 	return { obj: obj };
 }
 
+/* a field the core does not know or cannot read, as a line of the problem
+   list */
+function fieldSentence(kind, text) {
+	const capital = text.charAt(0).toUpperCase() + text.slice(1);
+	return `${capital}. ${CORE.effectSentence(kind)} Correct it in the file and load the file again.`;
+}
+
 /* fields the form has no input for are kept; the core refuses those it
    does not know. schema: as for CORE.fields */
 function unknownFieldProblems(kind, obj, schema) {
-	return CORE.fields(kind, obj, schema).map(
-		(text) =>
-			text.charAt(0).toUpperCase() +
-			text.slice(1) +
-			'. ' +
-			CORE.effectSentence(kind) +
-			' Correct it in the file and load the file again.',
-	);
+	return CORE.fields(kind, obj, schema).map((text) => fieldSentence(kind, text));
 }
 
 /**
@@ -84,4 +84,13 @@ function fileNameProblems(stem) {
 	return [];
 }
 
-export { extraKeys, fileNameProblems, fileText, parseObject, startFile, unknownFieldProblems, withExtras };
+export {
+	extraKeys,
+	fieldSentence,
+	fileNameProblems,
+	fileText,
+	parseObject,
+	startFile,
+	unknownFieldProblems,
+	withExtras,
+};

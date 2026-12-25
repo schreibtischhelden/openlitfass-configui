@@ -1,7 +1,7 @@
 /* Every control of the form builder (site/assets/form/controls/), in a form
    with one field. */
 import { eq, ok, test } from '../sourcetest/harness.js';
-import { errorsOf, press, schemaOf, settle, type, withForm } from './helpers.js';
+import { errorsOf, openRow, press, schemaOf, settle, type, withForm } from './helpers.js';
 
 /* a form whose only key is `x` */
 const withField = (node, entry, use, options) =>
@@ -193,11 +193,12 @@ test('form control list: entries are added, edited and moved and keep unknown ke
 		eq(fileOf(form).x, [{ id: 'a', extra: 1 }, { id: 'b' }, { id: 'c' }]);
 		eq(id.value, '');
 		// edit
-		press(form.element, 'Edit “a”');
+		openRow(form.element, 'a');
 		eq(id.value, 'a');
 		type(id, 'd');
 		press(form.element, 'Save changes');
 		// move
+		openRow(form.element, 'd');
 		press(form.element, 'Move “d” down');
 		eq(fileOf(form).x, [{ id: 'b' }, { id: 'd', extra: 1 }, { id: 'c' }]);
 		eq(document.activeElement.getAttribute('aria-label'), 'Move “d” down');
@@ -208,15 +209,20 @@ test('form control list: an entry with a problem is not saved', () =>
 		form.load({ x: [{ id: 'a' }] });
 		const id = form.element.querySelector('[name="x.*.id"]');
 		eq(errorsOf(form.element), []);
+		form.element.querySelector('.cfg-add').click();
 		press(form.element, 'Add entry');
-		eq(errorsOf(form.element), ['Fill in “x.*.id”.']);
+		eq(errorsOf(form.element), ['Enter “x.*.id”.']);
 		eq([id.getAttribute('aria-invalid'), document.activeElement === id], ['true', true]);
 		type(id, 'a');
 		form.update();
-		eq(errorsOf(form.element), ['There is already an entry “a”.']);
+		eq(errorsOf(form.element), ['Choose another “x.*.id”: there is already an entry “a”.']);
 		press(form.element, 'Add entry');
 		eq(fileOf(form).x, [{ id: 'a' }]);
-		press(form.element, 'Edit “a”');
+		// opening another one does not drop what was typed
+		openRow(form.element, 'a');
+		eq(errorsOf(form.element), ['Choose another “x.*.id”: there is already an entry “a”.']);
+		press(form.element, 'Cancel');
+		openRow(form.element, 'a');
 		eq(errorsOf(form.element), []);
 	}));
 
@@ -244,12 +250,12 @@ test('form control list: the page gives columns and hears of new names', async (
 		ROWS,
 		(form) => {
 			form.load({ x: [{ id: 'a' }] });
-			press(form.element, 'Edit “a”');
+			openRow(form.element, 'a');
 			type(form.element.querySelector('[name="x.*.id"]'), 'b');
 			press(form.element, 'Save changes');
 			eq(renames, [['a', 'b', 1]]);
 			eq(form.element.querySelector('.cfg-message').textContent, 'Saved “b”. Noted.');
-			eq(form.element.querySelector('th').textContent, 'Name');
+			eq(form.element.querySelector('.cfg-row-name').textContent, 'b');
 		},
 		{ lists },
 	);
@@ -261,7 +267,9 @@ test('form control list: a list in an entry has to be finished first', () =>
 	withField({ l: { o: { id: 's', rows: ROWS_NODE } } }, NESTED, (form) => {
 		type(form.element.querySelector('[name="x.*.id"]'), 'outer');
 		type(form.element.querySelector('[name="x.*.rows.*.id"]'), 'inner');
-		const [inner, outer] = [...form.element.querySelectorAll('button')].filter((b) => b.textContent === 'Add entry');
+		const [inner, outer] = [...form.element.querySelectorAll('button')].filter((b) =>
+			b.matches('.cfg-actions .cfg-primary'),
+		);
 		outer.click();
 		eq(fileOf(form), {});
 		inner.click();
@@ -272,7 +280,7 @@ test('form control list: a list in an entry has to be finished first', () =>
 test('form control map: texts by name, renamed without losing their place', () =>
 	withField({ m: 's' }, { control: 'map', value: { control: 'text' } }, (form) => {
 		form.load({ x: { a: '1', b: '2' } });
-		press(form.element, 'Edit “a”');
+		openRow(form.element, 'a');
 		type(form.element.querySelector('[name="x.key"]'), 'c');
 		type(form.element.querySelector('[name="x.*"]'), '3');
 		press(form.element, 'Save changes');
@@ -285,10 +293,10 @@ test('form control map: a name is needed and stands once', () =>
 		const name = form.element.querySelector('[name="x.key"]');
 		type(form.element.querySelector('[name="x.*"]'), '2');
 		press(form.element, 'Add entry');
-		eq(errorsOf(form.element), ['Fill in “x.key”.']);
+		eq(errorsOf(form.element), ['Enter “Name”.']);
 		type(name, 'a');
 		press(form.element, 'Add entry');
-		eq(errorsOf(form.element), ['There is already an entry “a”.']);
+		eq(errorsOf(form.element), ['Choose another “Name”: there is already an entry “a”.']);
 		eq(fileOf(form), { x: { a: '1' } });
 	}));
 
@@ -305,7 +313,7 @@ test('form control map: objects with a short form', () =>
 		},
 		(form) => {
 			form.load({ x: { title: 'h1' } });
-			press(form.element, 'Edit “title”');
+			openRow(form.element, 'title');
 			eq(form.element.querySelector('[name="x.*.selector"]').value, 'h1');
 			form.element.querySelector('[name="x.*.all"]').click();
 			press(form.element, 'Save changes');
@@ -341,7 +349,7 @@ test('form control custom: a widget for two keys', () => {
 		(form) => {
 			eq(form.element.querySelectorAll('fieldset').length, 1);
 			form.load({ b: '2' }, { reveal: true });
-			eq(errorsOf(form.element), ['Fill in “a”.']);
+			eq(errorsOf(form.element), ['Enter “a”.']);
 			eq(form.find('b').ariaLabel, 'b');
 			type(form.find('a'), '1');
 			eq([fileOf(form), errorsOf(form.element).length], [{ a: '1', b: '2' }, 1]);
@@ -360,3 +368,53 @@ test('form control custom: an unknown widget fails when the form is built', asyn
 	}
 	eq(message, 'x: the page registers no widget “gone”');
 });
+
+const ids = (form) => fileOf(form).x.map(({ id }) => id);
+const rowNames = (form) =>
+	[...form.element.querySelectorAll('.cfg-rows > li:not([hidden]) .cfg-row-name')].map((node) => node.textContent);
+
+test('form control list: one entry is open at a time, below its row', () =>
+	withField(ROWS_NODE, ROWS, (form) => {
+		form.load({ x: [{ id: 'a' }, { id: 'b' }] });
+		const rows = () => [...form.element.querySelectorAll('.cfg-row')].map((row) => row.getAttribute('aria-expanded'));
+		openRow(form.element, 'a');
+		eq(rows(), ['true', 'false']);
+		openRow(form.element, 'b');
+		eq(rows(), ['false', 'true']);
+		openRow(form.element, 'b');
+		eq(rows(), ['false', 'false']);
+	}));
+
+test('form control list: a removed entry can be brought back', () =>
+	withField(ROWS_NODE, ROWS, (form) => {
+		form.load({ x: [{ id: 'a', extra: 1 }, { id: 'b' }] });
+		openRow(form.element, 'a');
+		press(form.element, 'Remove “a”');
+		eq(ids(form), ['b']);
+		eq(form.element.querySelector('.cfg-notice span').textContent, 'Removed “a”.');
+		eq(document.activeElement.textContent, 'Undo');
+		press(form.element, 'Undo');
+		eq(fileOf(form).x, [{ id: 'a', extra: 1 }, { id: 'b' }]);
+		eq(form.element.querySelector('.cfg-notice').hidden, true);
+	}));
+
+test('form control list: a long list has a field to find entries', () =>
+	withField(ROWS_NODE, ROWS, (form) => {
+		const many = Array.from({ length: 21 }, (_, i) => ({ id: `entry ${i + 1}` }));
+		form.load({ x: many.slice(0, 3) });
+		const bar = form.element.querySelector('.cfg-find');
+		eq(bar.hidden, true);
+		form.load({ x: many });
+		eq(bar.hidden, false);
+		const search = bar.querySelector('input');
+		type(search, 'entry 2');
+		eq(
+			[rowNames(form), bar.querySelector('.cfg-find-hits').textContent],
+			[['entry 2', 'entry 20', 'entry 21'], '3 of 21'],
+		);
+		type(search, 'gone');
+		eq(rowNames(form), []);
+		eq(bar.querySelector('p').textContent, 'Nothing matches “gone”. Clear the search to see all 21.');
+		press(bar, 'Clear search');
+		eq([search.value, rowNames(form).length], ['', 21]);
+	}));
