@@ -1,9 +1,9 @@
 /* Field parity: every field of the core's config structs (window.CORE_FIELDS,
    written by walk_test.go) has an input in a form, or is listed below with
    the reason why it has none. The inputs are the field descriptors of
-   configui.js (forms) whose label is in a :::form block of
+   kinds/forms.js (forms) whose label is in a :::form block of
    the page (window.CONFIG_PAGES). */
-import { forms } from '../../site/assets/configui.js';
+import { forms } from '../../site/assets/kinds/forms.js';
 import { eq, test } from '../sourcetest/harness.js';
 
 /* field paths without an input, each with its reason; a path covers the

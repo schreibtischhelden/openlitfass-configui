@@ -1,5 +1,7 @@
 # Pages
 
+Files `site/<name>.html` and `site/<name>.md`
+
 Pages of the instance written in Markdown, such as the imprint or the
 privacy policy. Each page goes into the instance directory twice:
 

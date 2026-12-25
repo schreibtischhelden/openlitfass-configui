@@ -1,7 +1,10 @@
 /* openLitfass config: the page of the compose generator, the form of
    pages/compose.md and the files made from it (assets/composegen.js). */
 import { build, parsePin, variables as VARIABLES } from './composegen.js';
-import { button, DRAFT_PREFIX, decorate, downloadBlob, el, getValue, setValue } from './configui.js';
+import { downloadBlob } from './downloads.js';
+import { DRAFT_PREFIX } from './drafts.js';
+import { button, el } from './elements.js';
+import { decorate, getValue, setValue } from './formfields.js';
 
 /* the pinned release, kept up to date by Dependabot */
 const PIN_FILE = 'assets/openlitfass/Dockerfile';

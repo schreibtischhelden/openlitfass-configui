@@ -21,29 +21,21 @@
 	<script src="markdown-pages.js"></script>
 	<script src="assets/vendor/markdown-pages-editor/markdown-pages-editor.js"></script>
 	<script src="assets/setup.js"></script>
-	<!-- The modules main.js imports, so that they load at once and not one
-	     level of imports after the other. assets/hosts/ is left out: loaded
-	     only when an instance is read from a git repository. -->
-	<link rel="modulepreload" href="assets/colour.js">
-	<link rel="modulepreload" href="assets/composeform.js">
-	<link rel="modulepreload" href="assets/composegen.js">
-	<link rel="modulepreload" href="assets/configui.js">
+	<!-- The modules every page needs (what main.js imports), so that they
+	     load at once and not one level of imports after the other. The
+	     modules of a single page are left out: assets/pages.js imports them
+	     on that page only. -->
 	<link rel="modulepreload" href="assets/corecheck.js">
 	<link rel="modulepreload" href="assets/coreschema.js">
 	<link rel="modulepreload" href="assets/daylists.js">
 	<link rel="modulepreload" href="assets/days.js">
-	<link rel="modulepreload" href="assets/iconpicker.js">
 	<link rel="modulepreload" href="assets/instancecheck.js">
 	<link rel="modulepreload" href="assets/instancefiles.js">
 	<link rel="modulepreload" href="assets/migrations.js">
 	<link rel="modulepreload" href="assets/openinghours.js">
+	<link rel="modulepreload" href="assets/pages.js">
 	<link rel="modulepreload" href="assets/references.js">
-	<link rel="modulepreload" href="assets/repo.js">
 	<link rel="modulepreload" href="assets/shell.js">
-	<link rel="modulepreload" href="assets/theme.js">
-	<link rel="modulepreload" href="assets/themeform.js">
-	<link rel="modulepreload" href="assets/themepreview.js">
-	<link rel="modulepreload" href="assets/themetokens.js">
 	<link rel="modulepreload" href="assets/workspace.js">
 </head>
 

@@ -1,17 +1,17 @@
-/* Unit tests of the instance.json form of configui.js. */
-import * as CFG from '../../site/assets/configui.js';
+/* Unit tests of the instance.json form (kinds/instance/). */
+import { languages, logChoices, SERVE_LIMITS } from '../../site/assets/kinds/instance/fields.js';
+import { spec as instanceSpec } from '../../site/assets/kinds/instance/page.js';
 import { eq, ok, test } from '../sourcetest/harness.js';
 
 /* instance.json form: the serve limits (bounds and defaults are the core's,
    tests/instance/limits.json is checked against the core by the parity tests) */
 const LIMITS = window.INSTANCE_LIMITS || [];
-const instanceSpec = CFG.specs.instance;
 
 test('serve limits: the form knows every limit of the core and nothing else', () => {
 	// Arrange
 	const want = LIMITS.map((l) => l.key).sort();
 	// Act
-	const got = CFG.serveLimits.map((l) => l.key).sort();
+	const got = SERVE_LIMITS.map((l) => l.key).sort();
 	// Assert
 	ok(want.length === 9, `limits.json has ${want.length} limits`);
 	eq(got, want);
@@ -24,7 +24,7 @@ test('serve limits: bounds and defaults of the form are those of the core', () =
 		byKey[l.key] = l;
 	});
 	// Act and assert
-	CFG.serveLimits.forEach((l) => {
+	SERVE_LIMITS.forEach((l) => {
 		const c = byKey[l.key];
 		eq([l.min, l.max, l.def], [c.min, c.max, c.default]);
 	});
@@ -32,7 +32,7 @@ test('serve limits: bounds and defaults of the form are those of the core', () =
 
 test('serve limits: validation accepts the bounds and rejects values outside them', () => {
 	// Arrange and act
-	CFG.serveLimits.forEach((l) => {
+	SERVE_LIMITS.forEach((l) => {
 		const problems = (v) => instanceSpec.validate({ name: 'x', [l.key]: v }).filter((p) => p.indexOf(l.label) === 0);
 		// Assert
 		eq(problems(l.min), []);
@@ -62,8 +62,8 @@ const languageProblems = (fields) =>
 
 test('languages: the form offers the interface languages and default of the core', () => {
 	// Act and assert
-	eq(CFG.languages.shipped, LANGUAGES.interface);
-	eq(CFG.languages.default, LANGUAGES.default);
+	eq(languages.shipped, LANGUAGES.interface);
+	eq(languages.default, LANGUAGES.default);
 });
 
 test('languages: validation takes the language tags the core takes', () => {
@@ -91,7 +91,7 @@ test('languages: further languages must have texts and differ from the language'
 		// Arrange
 		const problems = (v) => instanceSpec.validate({ name: 'x', [key]: v }).filter((p) => p.indexOf(`${label} `) === 0);
 		// Act and assert
-		eq(CFG.logChoices[key], values);
+		eq(logChoices[key], values);
 		values.forEach((v) => eq(problems(v), []));
 		ok(problems('loud').length === 1, 'loud accepted');
 		eq(problems(` ${values[1].toUpperCase()}`), []);

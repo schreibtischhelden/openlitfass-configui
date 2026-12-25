@@ -1,4 +1,6 @@
-# Source
+# Sources
+
+File `sources/<name>.json`
 
 One source is one file in the instance's `sources/` directory: an
 iCalendar export, an RSS feed, a JSON API, an HTML page or a WordPress
