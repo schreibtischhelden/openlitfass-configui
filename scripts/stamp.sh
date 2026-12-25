@@ -24,6 +24,14 @@ set -eu
 
 site=${1:?usage: stamp.sh <assembled site> [<published site>]}
 published=${2:-}
+if [ -n "$published" ]; then
+  # resolved here, before the change into the site
+  if [ ! -d "$published" ]; then
+    echo "stamp.sh: $published is not a directory" >&2
+    exit 1
+  fi
+  published=$(cd "$published" && pwd)
+fi
 keep=5
 # classic scripts and libraries, which keep their addresses
 classic='^assets/(setup\.js$|lib/|vendor/|m-[0-9a-f]+/)'
