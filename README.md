@@ -32,6 +32,8 @@ site/
     shell.js           navigation, menu toggle, theme switch
     migrations.js      migrations: one step per core version with a new format
     workspace.js       the loaded instance: read, check, rename, ZIP
+    corecheck.js       what the core refuses in the files of an instance
+    coreschema.js      the fields of the core and their types (generated)
     repo.js            load from a git repository: presets, plugin loader
     hosts/<type>.js    one plugin per hosting API (github, forgejo, gitlab)
     configui.js        page specs: form fields ↔ JSON keys
@@ -55,6 +57,7 @@ tests/sourcetest/      unit tests, parity cases and the Go harness
 tests/migrations/      instances before and after each migration step
 tests/instance/        parity of the instance.json limits and languages with the core
 tests/fields/          every field of the core has an input in a form
+tests/corecheck/       what the core refuses in a loaded instance: cases and the Go harness
 tests/theme/           colours of the theme form; parity with the core's tokens.css
 package.json           pins the markdown-pages.js release (not an npm package)
 .github/
@@ -109,6 +112,15 @@ the reason.
 The colours are compared in the same way: a colour token that the core's
 `web/css/tokens.css` gains, drops or changes makes the tests fail until
 `site/assets/theme.js` follows (its header says what to add).
+
+The check of a loaded instance (`site/assets/corecheck.js`) reports what the
+core refuses: fields it does not know, values of the wrong type and values
+its loaders reject. It is held to the core in two ways. The field list in
+`site/assets/coreschema.js` is generated from the core's structs; when they
+change, the tests fail until `tests/sourcetest/out/coreschema.js` is copied
+over it. Every case in `tests/corecheck/cases.json` is an instance that the
+core's loaders and the check must both accept or both refuse; a new rule in
+the core gets a case there and the rule in `corecheck.js`.
 
 ## Migrations
 

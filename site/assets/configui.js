@@ -15,6 +15,7 @@
 	const TABLER_URL = 'https://github.com/tabler/tabler-icons';
 	const WS = window.OLWorkspace;
 	const MIGRATIONS = window.OLMigrations;
+	const CORE = window.OLCoreCheck;
 	const SPECS = {};
 	window.OLConfig = { specs: SPECS };
 
@@ -476,6 +477,8 @@
 				code.textContent = JSON.stringify(obj, null, 2) + '\n';
 				if (spec.changed) spec.changed(obj, ctx);
 				const problems = spec.validate ? spec.validate(obj, ctx) : [];
+				// fields the form has no input for are kept; the core refuses those it does not know
+				CORE.fields(page, obj).forEach((text) => problems.push(text.charAt(0).toUpperCase() + text.slice(1) + '. ' + CORE.effectSentence(page) + ' Correct it in the file and load the file again.'));
 				if (ctx.bound && ctx.touched) {
 					const target = (spec.folder || '') + fileName(obj);
 					if (target !== ctx.bound && WS.has(target)) {
@@ -885,11 +888,11 @@
 		{ name: 'shutdown_delay_seconds', key: 'shutdownDelaySeconds', label: 'Shutdown delay', env: 'OL_SHUTDOWN_DELAY', min: 0, max: 60, def: 0, what: 'Seconds the site keeps serving after a stop signal while /healthz already answers 503, so that a load balancer can take serve out first. About the probe interval times the failure threshold plus one or two seconds; the delay and up to 8 seconds for open requests must fit into the stop timeout of the container (docker stop: 10 seconds).' },
 	];
 	/* The languages the core ships interface texts for and the shape of a
-	   language tag; tests/instance/languages.json is checked against the core
-	   in the parity tests. */
-	const INTERFACE_LANGUAGES = ['de', 'en'];
-	const DEFAULT_LANGUAGE = 'en';
-	const LANGUAGE_TAG = /^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$/;
+	   language tag, from assets/corecheck.js; tests/instance/languages.json
+	   is checked against the core in the parity tests. */
+	const INTERFACE_LANGUAGES = CORE.languages.shipped;
+	const DEFAULT_LANGUAGE = CORE.languages.default;
+	const LANGUAGE_TAG = CORE.languages.tag;
 	window.OLConfig.languages = { shipped: INTERFACE_LANGUAGES, default: DEFAULT_LANGUAGE };
 
 	/* A loaded file may name a language the form does not know. It gets a
@@ -2050,6 +2053,15 @@
 			const sample = area.value;
 			if (!config) return;
 			hint.textContent = (SAMPLE_HINTS[config.type] || 'What the source’s URL returns.') + ' Kept in this browser tab only.';
+			// a source the instance does not load has no events to preview
+			const refused = CORE.source(config, { presets: ctx.presetsLoaded && Object.keys(ctx.presets).length ? ctx.presets : undefined });
+			if (refused.length) {
+				output.appendChild(el('div', { class: 'cfg-test-error', role: 'alert' }, [
+					el('strong', { text: 'An instance would skip this source, so there is nothing to preview:' }),
+					el('ul', {}, refused.map((text) => el('li', { text: text + '.' }))),
+				]));
+				return;
+			}
 			if (!sample.trim()) {
 				output.appendChild(el('p', { class: 'cfg-empty', text: 'No sample yet: paste one above.' }));
 				return;
@@ -3178,6 +3190,8 @@
 		folderInput.webkitdirectory = true;
 		const filesInput = el('input', { type: 'file', multiple: '', accept: '.json,.zip,.css,application/json,application/zip,text/css', hidden: '' });
 		const content = el('div');
+		/* the presets of the core by name; null until they are loaded */
+		let corePresets = null;
 
 		function forgetBindings() {
 			Object.keys(SPECS).concat([PAGES_PAGE]).forEach((name) => { try { localStorage.removeItem(BOUND_PREFIX + name); } catch (e) {} });
@@ -3400,7 +3414,7 @@
 				}),
 			]));
 
-			const problems = WS.check().concat(pagesCheck().map((p) => ({ path: WS.htmlPath(p.path), text: pageCheckText(p) })));
+			const problems = WS.check({ presets: corePresets }).concat(pagesCheck().map((p) => ({ path: WS.htmlPath(p.path), text: pageCheckText(p) })));
 			if (problems.length) {
 				content.appendChild(el('p', { class: 'cfg-problems-head', text: problems.length + (problems.length === 1 ? ' thing needs' : ' things need') + ' your attention:' }));
 				content.appendChild(el('ul', { class: 'cfg-warnings' }, problems.map((pr) => {
@@ -3408,7 +3422,7 @@
 					return el('li', {}, [link && WS.has(pr.path) ? el('a', { href: link, text: pr.path }) : el('code', { text: pr.path }), ' ' + pr.text]);
 				})));
 			} else {
-				content.appendChild(el('p', { class: 'cfg-ok', text: 'The categories and places used by the sources and inbox events all exist.' }));
+				content.appendChild(el('p', { class: 'cfg-ok', text: 'Nothing found that openLitfass would refuse, and the categories and places used by the sources and inbox events all exist.' }));
 			}
 
 			const body = el('tbody', {}, paths.map((path) => {
@@ -3430,6 +3444,13 @@
 
 		box.append(content, status, folderInput, filesInput);
 		render();
+		// the sources that name a preset are checked once the presets are there
+		loadPresets().then((list) => {
+			if (!list.length) return;
+			corePresets = {};
+			list.forEach((preset) => { corePresets[preset.name] = preset; });
+			if (WS.active()) render();
+		});
 	}
 
 	/* helpers for the pages with a script of their own (composegen.js, themeform.js) */

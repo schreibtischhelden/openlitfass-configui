@@ -24,6 +24,11 @@ Codeberg, GitLab or a Forgejo or Gitea server. Then:
 - renaming a category, a place id or a day list offers to change it in
   every file that uses it, and removing one tells you where it is still
   used;
+- the files are checked for what openLitfass would refuse: a field it does
+  not know, such as a mistyped name, or a value it does not accept. The list
+  below names the file, the field and what happens: openLitfass does not
+  start, the fetch run or the site build fails, or a source or an inbox event
+  is left out. Such a field is kept in the file, not removed;
 - an instance in the format of an older openLitfass version can be
   migrated; the page lists every change before you confirm it;
 - *Download all (ZIP)* gives you the whole configuration back, in the
