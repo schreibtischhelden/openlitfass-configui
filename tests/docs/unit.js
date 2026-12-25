@@ -42,6 +42,7 @@ test('docs: required, default and variable are compared for a migrated kind', ()
 	// Arrange
 	const wrong = F.page
 		.replace('| required |', '| – |')
+		.replace('`items[].title` | required |', '`items[].title` | – |')
 		.replace('`1m`', '`2m`')
 		.replace('| `OL_DELAY` |', '| `OL_PAUSE` |');
 	// Act
@@ -50,6 +51,7 @@ test('docs: required, default and variable are compared for a migrated kind', ()
 	eq(found, [
 		'page.md, “Keys”: `name` is required in the schema',
 		'page.md, “Keys”: `delaySeconds` has the default `60` in the schema',
+		'page.md, “Keys”: `items.*.title` is required in the schema',
 		'page.md, “Variables”: `delaySeconds` has OL_PAUSE, the schema has OL_DELAY',
 	]);
 });

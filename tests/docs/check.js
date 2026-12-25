@@ -38,7 +38,7 @@ function objects(node, path, found) {
 /* the entries of the additions by path */
 function entries(field, found) {
 	found.set(field.path, field);
-	const below = Object.values(field.fields || field.item || {});
+	const below = [...Object.values(field.fields || {}), field.item];
 	for (const child of [...below, field.value].filter(Boolean)) entries(child, found);
 	return found;
 }

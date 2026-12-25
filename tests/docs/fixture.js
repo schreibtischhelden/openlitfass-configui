@@ -10,6 +10,7 @@ export const additions = {
 		name: { control: 'text', required: true },
 		delaySeconds: { control: 'number', default: 60, env: 'OL_DELAY' },
 		sitemap: { control: 'checkbox', default: false },
+		items: { control: 'list', item: { fields: { title: { control: 'text', required: true } } } },
 	},
 };
 
@@ -27,7 +28,7 @@ export const page = `# Page
 | \`name\` | required | a \\| b |
 | \`delaySeconds\` | \`1m\` | |
 | \`sitemap\` | \`false\` | |
-| \`items[].title\` | – | |
+| \`items[].title\` | required | |
 
 ## Variables
 
