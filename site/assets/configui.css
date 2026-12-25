@@ -1861,7 +1861,7 @@ main h1 + p:has(> code) {
 .cfg-entries > .cfg-hint {
 	margin: var(--space-1) 0 0;
 }
-.cfg-field :is(input:not([type="checkbox"], [type="color"]), textarea, select) {
+.cfg-field :is(input:not([type="checkbox"], [type="radio"], [type="color"]), textarea, select) {
 	width: 100%;
 	min-height: var(--control-min);
 	padding: var(--space-2) var(--space-3);
