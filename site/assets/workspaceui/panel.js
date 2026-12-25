@@ -64,6 +64,8 @@ function setUpWorkspace(box, kindPages) {
 			accept: '.json,.zip,.css,application/json,application/zip,text/css',
 			hidden: '',
 		}),
+		/* the file just removed here, with the way back */
+		notice: null,
 		/* the presets of the core by name; null until they are loaded */
 		corePresets: null,
 		repo: null,

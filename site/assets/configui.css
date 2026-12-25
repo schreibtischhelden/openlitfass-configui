@@ -1034,6 +1034,22 @@ main form button[type="submit"]:hover {
 .cfg-workspace .cfg-actions {
 	margin: 0 0 var(--space-3);
 }
+.cfg-other-files {
+	margin: 0 0 var(--space-4);
+	padding: 0;
+	list-style: none;
+	overflow-wrap: anywhere;
+}
+.cfg-other-files li {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0 var(--space-4);
+}
+.cfg-other-files button {
+	min-height: var(--control-min);
+	text-align: left;
+}
 .cfg-workspace form.cfg-repo {
 	margin: 0 0 var(--space-3);
 }
