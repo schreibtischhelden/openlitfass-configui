@@ -70,10 +70,12 @@ function setUpWorkspace(box, kindPages) {
 		render: () => render(ws),
 	};
 	ws.repo = repoForm(ws);
+	ws.box = box;
 	box.classList.add('cfg-workspace');
 	listenToInputs(ws);
 	listenToDrops(ws, box);
-	box.append(ws.content, ws.status, folderInput, ws.filesInput);
+	// the status comes first, so that what just happened is seen at the top
+	box.append(ws.status, ws.content, folderInput, ws.filesInput);
 	ws.render();
 	checkWithPresets(ws);
 }

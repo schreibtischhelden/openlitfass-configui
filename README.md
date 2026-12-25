@@ -63,7 +63,7 @@ site/
     drafts.js          what the pages keep in localStorage
     instancerefs.js    categories, places and day lists of the loaded instance
     missingrefs.js     references that point nowhere, files that use a name (no DOM)
-    workspaceui/       the start page: load, check and download the instance
+    workspaceui/       the start page: load an instance, and its overview with the problems
     sitepages/         the Pages page: editor, HTML frame and check of site/<name>.html
     legal/             the Legal page: imprint and privacy policy from a few fields
     composegen.js      compose generator: compose.yaml, .env and docker run
