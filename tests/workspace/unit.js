@@ -56,6 +56,15 @@ test('references: every name of a category, a place and a day list is found', ()
 	);
 });
 
+test('references: places.json names the day list of the public holidays', () => {
+	const file = { 'places.json': JSON.stringify({ publicHolidays: 'holidays', places: [] }) };
+	const obj = JSON.parse(file['places.json']);
+	const [found] = dayListRefs(file);
+	eq([found.path, found.value], ['places.json', 'holidays']);
+	found.set(obj, 'closed');
+	eq(obj.publicHolidays, 'closed');
+});
+
 test('references: set() renames in the parsed file', () => {
 	const obj = JSON.parse(files['inbox/a.json']);
 	dayListRefs(files, 'inbox/a.json')[0].set(obj, 'closed');

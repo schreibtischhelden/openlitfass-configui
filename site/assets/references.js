@@ -124,8 +124,19 @@ function fileDayLists(path, obj) {
 	return refs;
 }
 
+/* the day list places.json names for the public holidays */
+function placesDayList(path, obj) {
+	if (path !== 'places.json' || typeof obj.publicHolidays !== 'string' || !obj.publicHolidays) return [];
+	return [
+		ref(path, 'public holidays', obj.publicHolidays, (o, v) => {
+			o.publicHolidays = v;
+		}),
+	];
+}
+
 const categoryRefs = (files, only) => collect(files, only, fileCategories);
 const placeRefs = (files, only) => collect(files, only, filePlaces);
-const dayListRefs = (files, only) => collect(files, only, fileDayLists);
+const dayListRefs = (files, only) =>
+	collect(files, only, (path, obj) => [...fileDayLists(path, obj), ...placesDayList(path, obj)]);
 
 export { categoryNames, categoryRefs, dayListNames, dayListRefs, placeKeys, placeRefs };

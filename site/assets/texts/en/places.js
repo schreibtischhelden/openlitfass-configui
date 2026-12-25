@@ -4,10 +4,19 @@
 /** @type {import('../t.js').Texts} */
 export const places = {
 	'places.section.types.title': 'Place types',
+	'places.section.types.intro': 'Every place has one of these types.',
+	'places.section.types.docs': 'Place types in places.json',
+	'places.section.types.docsPage': 'places#placesjson',
 	'places.section.types.empty': 'The kinds of places, each with an icon',
 	'places.section.places.title': 'Places',
+	'places.section.places.intro': 'Each place lists the upcoming events held there.',
+	'places.section.places.docs': 'Places in the docs',
+	'places.section.places.docsPage': 'places',
 	'places.section.places.empty': 'The places of the tab “Orte”',
 	'places.section.holidays.title': 'Public holidays',
+	'places.section.holidays.intro': 'Opening hours with PH need a day list from holidays.json.',
+	'places.section.holidays.docs': 'Opening hours of places in the docs',
+	'places.section.holidays.docsPage': 'places#opening-hours',
 	'places.section.holidays.empty': 'Only needed when opening hours use PH',
 
 	'places.types.label': 'Place types',

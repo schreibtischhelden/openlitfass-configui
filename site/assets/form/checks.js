@@ -14,10 +14,11 @@ import { entryName, labelOf, problemText, quoted } from './wording.js';
 /**
  * A problem of the file. `path` is the JSON path of the value, such as
  * `places[2].url`. One that `blocks` keeps an entry of a list from being
- * saved in the form. `group`: `path` is the field of an object that needs the
- * change, and the message stands once at the group of that object.
+ * saved in the form. With `ofName`, it is about the name of an entry of a map.
+ * `group`: `path` is the field of an object that needs the change, and the
+ * message stands once at the group of that object.
  *
- * @typedef {{ path: string, text: string, blocks?: boolean, group?: boolean }} Problem
+ * @typedef {{ path: string, text: string, blocks?: boolean, ofName?: boolean, group?: boolean }} Problem
  */
 
 const isObject = (value) => !!value && typeof value === 'object' && !Array.isArray(value);

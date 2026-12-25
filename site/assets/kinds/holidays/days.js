@@ -67,29 +67,25 @@ function daysText(days) {
 	return { all: all, shown: all.length > 8 ? `${all.slice(0, 8).join(', ')}, … (${all.length} days)` : all.join(', ') };
 }
 
+/* the entries of a list of the form, [] while it has none */
+const entriesOf = (row) => (Array.isArray(row.value) ? row.value : []);
+
+/* the lists of the rows of the form, as in the file */
+const listsOf = (rows) => Object.fromEntries(rows.map((row) => [row.key, entriesOf(row)]));
+
+const names = (entry, name) => String(entry).trim() === name;
+
 /* the names of the lists that contain the list `name` */
-function listsWith(items, name) {
-	return items.filter((other) => (other.days || []).some((d) => d.trim() === name)).map((other) => other.name);
+function listsWith(rows, name) {
+	return rows.filter((row) => entriesOf(row).some((entry) => names(entry, name))).map((row) => row.key);
 }
 
 /* renames a list in the lists that contain it */
-function renameInLists(items, from, to) {
-	items.forEach((other) => {
-		if (other.days) other.days = other.days.map((d) => (d.trim() === from ? to : d));
-	});
+function renameInLists(rows, from, to) {
+	for (const row of rows) {
+		if (entriesOf(row).some((entry) => names(entry, from)))
+			row.value = row.value.map((entry) => (names(entry, from) ? to : entry));
+	}
 }
 
-/* the entries of the editor for the lists of a file */
-function itemsOf(lists) {
-	return Object.keys(lists).map((name) => ({ name: name, days: lists[name] }));
-}
-
-function listsOf(items) {
-	const lists = {};
-	items.forEach((item) => {
-		lists[item.name] = item.days || [];
-	});
-	return lists;
-}
-
-export { daysInYear, daysText, easterSunday, itemsOf, listsOf, listsWith, renameInLists };
+export { daysInYear, daysText, easterSunday, listsOf, listsWith, renameInLists };

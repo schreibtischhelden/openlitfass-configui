@@ -63,9 +63,10 @@ import { summaryOf } from './summary.js';
  * @property {HTMLElement} element
  * @property {() => Record<string, any>} get
  * @property {(values: Record<string, any>) => void} set
- * @property {(items: Shown[]) => void} [show] Marks the inputs of problems; their texts are shown below the widget.
+ * @property {(items: Shown[]) => void} [show] Marks the inputs of the problems whose texts are shown below the widget.
  * @property {(rest: string, open?: boolean) => HTMLElement | null} [find]
  * @property {(file: import('../schema/values.js').Scope) => void} [refresh]
+ * @property {() => Shown[]} [broken] Inputs that stand for no value; `rest` starts with the key.
  */
 
 /**
@@ -136,7 +137,7 @@ const describeExtras = (kind, extras = {}) =>
 	Object.fromEntries(Object.entries(extras).map(([name, entry]) => [name, extraField(kind, name, entry)]));
 
 /** @param {Problem} problem @returns {Shown} */
-const shownOf = ({ path, text, blocks, group }) => ({ rest: path, text, blocks, group });
+const shownOf = ({ path, text, blocks, ofName, group }) => ({ rest: path, text, blocks, ofName, group });
 
 /* Runs what follows from leaving a field. While the mouse button is down it
    waits: a message that moves the page would move the button away from under

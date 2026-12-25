@@ -47,7 +47,7 @@ export function contactWidget({ userAgentContact: field }) {
 			follow();
 		},
 		show(items) {
-			input.setAttribute('aria-invalid', String(items.length > 0 && !hasFocus()));
+			input.setAttribute('aria-invalid', String(items.length > 0));
 		},
 		find: () => input,
 	};

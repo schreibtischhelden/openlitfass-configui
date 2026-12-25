@@ -240,8 +240,10 @@ test('loaded instance: one in a format newer than the config UI knows is not che
 	);
 });
 
-test('core check: the day lists of holidays.json are not checked here', () => {
-	eq(CORE.fields('holidays', { ferien: 'not a list' }), []);
+test('core check: the day lists of holidays.json are checked by their types', () => {
+	eq(CORE.fields('holidays', { ferien: ['05-01'] }), []);
+	eq(CORE.fields('holidays', { ferien: 'not a list' }), ['“ferien” must be a list']);
+	eq(CORE.file('holidays.json', { ferien: 'not a list' }), []);
 });
 
 test('loaded instance: sources with a preset are checked with the presets of the core', async () => {

@@ -1,8 +1,8 @@
 /* The form as a whole (site/assets/form/form.js): sections, conditions, when
    problems are shown, and what the page asks it. */
 import { resolve } from '../../site/assets/schema/resolve.js';
-import { eq, test } from '../sourcetest/harness.js';
-import { errorsOf, press, schemaOf, settle, type, withForm } from './helpers.js';
+import { eq, ok, test } from '../sourcetest/harness.js';
+import { errorsOf, openRow, press, schemaOf, settle, type, withForm } from './helpers.js';
 
 const SECTIONS = [
 	{ id: 'main', open: true },
@@ -169,6 +169,25 @@ test('form: extra fields come first in their section and are not in the file', (
 		form.setExtras({ file_name: 'a' });
 		eq([form.problems(), form.extras(), form.content().file], [[], { file_name: 'a' }, { name: 'n' }]);
 		eq(seen.at(-1), 'a');
+	});
+});
+
+test('form: a rule about the name of an entry of a map is shown at the name', () => {
+	const lists = resolve(
+		'lists',
+		{ m: { l: 's' } },
+		{
+			migrated: true,
+			sections: [{ id: 'all' }],
+			root: { section: 'all', control: 'map', value: { control: 'lines' } },
+		},
+	);
+	const rules = () => [{ path: 'b', text: 'Wrong.', ofName: true }];
+	return withForm(lists, { rules }, (form) => {
+		form.load({ b: ['2'] });
+		openRow(form.element, 'b');
+		eq(form.element.querySelector('[name="key"]').getAttribute('aria-invalid'), 'true');
+		ok(form.element.querySelector('[name="*"]').getAttribute('aria-invalid') !== 'true');
 	});
 });
 
