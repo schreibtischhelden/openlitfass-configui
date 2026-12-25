@@ -1,5 +1,7 @@
 /* openLitfass config: sources/<name>.json: what the schema alone cannot say
    about a file. No DOM. */
+import { authEnvCode } from '../../corecheck.js';
+import { messageOf } from '../../messages.js';
 import { missingRefs } from '../../missingrefs.js';
 import { hoursProblem } from '../../openinghours.js';
 import { RE } from '../../patterns.js';
@@ -20,17 +22,16 @@ const textOf = (value) => (typeof value === 'string' ? value : '');
 /** @param {string} path @param {string} text @returns {Problem[]} */
 const problem = (path, text) => (text ? [{ path, text }] : []);
 
+/* a problem in the words the check of a loaded instance uses as well */
+const said = (path, code, values) => ({ path, text: messageOf('source', { path, code, values }) });
+
 /* authEnv names a variable, never holds the credentials (core: config.ValidateAuthEnv) */
-function authEnvProblem({ authEnv, preset, url }) {
+function authEnvProblems({ authEnv, preset, url }) {
 	const name = textOf(authEnv);
-	if (!name) return '';
-	if (/^(basic|bearer):/i.test(name) || /[:\s]/.test(name))
-		return 'Remove this now, it looks like a password or token: enter only the name of the environment variable, for example OL_AUTH_VERANSTALTER. Source files are public.';
-	if (!/^OL_AUTH_[A-Z0-9_]+$/.test(name))
-		return 'Enter a “Credentials variable” that starts with OL_AUTH_ followed by A–Z, 0–9 or _, for example OL_AUTH_VERANSTALTER.';
-	if (!preset && !/^https:\/\/[^/?#]/i.test(textOf(url)))
-		return 'Enter a “URL” that starts with https://, or clear “Credentials variable”: credentials are only sent over https.';
-	return '';
+	if (!name) return [];
+	const needsHttps = !preset && !/^https:\/\/[^/?#]/i.test(textOf(url));
+	const code = authEnvCode(name) || (needsHttps ? 'auth-https' : '');
+	return code ? [said('authEnv', code)] : [];
 }
 
 function permissionProblem({ permission, ignoreRobots, ignoreTdm, ignoreNoindex, authEnv }) {
@@ -45,11 +46,8 @@ function areaProblems(area) {
 	const { lat, lng, radiusKm } = objectOf(area);
 	const missing = Object.entries({ lat, lng, radiusKm }).filter(([, value]) => isBlank(value));
 	if (missing.length === 3) return [];
-	if (missing.length)
-		return [
-			{ path: `area.${missing[0][0]}`, text: 'Enter latitude, longitude and radius, or clear all three.', group: true },
-		];
-	return problem('area.radiusKm', radiusKm > 0 ? '' : 'Enter an “Area radius km” greater than 0.');
+	if (missing.length) return [{ ...said(`area.${missing[0][0]}`, 'area-incomplete'), group: true }];
+	return radiusKm > 0 ? [] : [said('area.radiusKm', 'radius')];
 }
 
 /* what every source is checked for, with a preset or without */
@@ -58,7 +56,7 @@ function commonProblems(file) {
 	const wrongHours = textOf(hours).trim() && hoursProblem(hours);
 	return [
 		...problem('permission', permissionProblem(file)),
-		...problem('authEnv', authEnvProblem(file)),
+		...authEnvProblems(file),
 		...problem(
 			'homepage',
 			homepage && !RE.url.test(homepage) ? 'Enter “Homepage” as a full address that starts with https://.' : '',
@@ -81,20 +79,16 @@ function commonProblems(file) {
  */
 function presetProblems({ preset: name, params }, { byName, loaded }) {
 	const preset = byName[name];
-	if (!preset)
-		return problem(
-			'preset',
-			loaded ? `Choose another “Preset”: the core of this config UI has none named “${name}”.` : '',
-		);
+	if (!preset) return loaded ? [said('preset', 'preset-unknown', { value: name })] : [];
 	const known = preset.params || {};
 	const given = objectOf(params);
 	return [
 		...Object.entries(known)
 			.filter(([key, { required }]) => required && !given[key])
-			.flatMap(([key, { label }]) => problem(`params.${key}`, `Enter “${label || key}”.`)),
+			.map(([key, { label }]) => said(`params.${key}`, 'preset-required', { name: label || key })),
 		...Object.keys(given)
 			.filter((key) => !Object.hasOwn(known, key))
-			.flatMap((key) => problem(`params.${key}`, `Clear “${key}”: the preset has no such parameter.`)),
+			.map((key) => said(`params.${key}`, 'preset-param', { value: key })),
 	];
 }
 
@@ -181,31 +175,19 @@ function mappingProblems(file) {
 function refProblems(file, known) {
 	const mapping = objectOf(file.mapping);
 	const refs = [
-		...Object.entries(objectOf(file.categoryMap)).map(([from, value]) => ({
-			path: `categoryMap.${from}`,
-			where: 'Instance category',
-			value,
-		})),
-		...listOf(file.categoryRules).map((rule, i) => ({
-			path: `categoryRules[${i}].category`,
-			where: 'New category',
-			value: rule?.category,
-		})),
-		...listOf(file.categories).map((value) => ({ path: 'categories', where: 'Allowed categories', value })),
-		{ path: 'mapping.category.default', where: 'Default', value: mapping.category?.default },
+		...Object.entries(objectOf(file.categoryMap)).map(([from, value]) => ({ path: `categoryMap.${from}`, value })),
+		...listOf(file.categoryRules).map((rule, i) => ({ path: `categoryRules[${i}].category`, value: rule?.category })),
+		...listOf(file.categories).map((value) => ({ path: 'categories', value })),
+		{ path: 'mapping.category.default', value: mapping.category?.default },
 	].filter(({ value }) => value);
-	// without known categories there is one note, not one per name
-	const checked = known.categories ? refs : refs.slice(0, 1);
 	const places = [
-		{ path: 'place', where: 'Place', value: file.place },
-		{ path: 'mapping.placeRef.default', where: 'Default', value: mapping.placeRef?.default },
+		{ path: 'place', value: file.place },
+		{ path: 'mapping.placeRef.default', value: mapping.placeRef?.default },
 	].filter(({ value }) => value);
-	return [
-		...checked.flatMap(({ path, ...ref }) =>
-			missingRefs([ref], [], known.categories, null).map((text) => ({ path, text })),
-		),
-		...places.flatMap(({ path, ...ref }) => missingRefs([], [ref], null, known.places).map((text) => ({ path, text }))),
-	];
+	return missingRefs(refs, places, known.categories, known.places).map((cause) => ({
+		path: cause.path,
+		text: messageOf('source', cause, file),
+	}));
 }
 
 /**

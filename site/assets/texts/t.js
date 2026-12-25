@@ -9,12 +9,13 @@ import { holidays } from './en/holidays.js';
 import { inbox } from './en/inbox.js';
 import { instance } from './en/instance.js';
 import { places } from './en/places.js';
+import { problems } from './en/problems.js';
 import { source } from './en/source.js';
 
 /** @typedef {Record<string, string>} Texts */
 
 /** @type {Texts} */
-export const texts = { ...form, ...categories, ...holidays, ...inbox, ...instance, ...places, ...source };
+export const texts = { ...form, ...categories, ...holidays, ...inbox, ...instance, ...places, ...problems, ...source };
 
 /**
  * @param {string} locale For the plural rules.

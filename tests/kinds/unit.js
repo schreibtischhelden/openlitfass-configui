@@ -144,7 +144,7 @@ test('places: coordinates come in pairs; the missing one is marked', () => {
 
 test('places: hours the core cannot read, and PH without a day list', () => {
 	eq(ofPlaces([{ ...HALL, hours: 'Mo 25:00-26:00' }]), [
-		{ path: 'places[0].hours', text: 'Correct “Hours OSM”: “Mo 25:00-26:00”: invalid time “25:00”.' },
+		{ path: 'places[0].hours', text: 'Correct “Hours OSM”: “Mo 25:00-26:00”: “25:00” is not a time.' },
 	]);
 	eq(found({ hours: 'Mo 10:00-12:00; PH off' }), [['places[0].hours', false]]);
 	eq(found({ hours: 'Mo 10:00-12:00 "PH"' }), []);

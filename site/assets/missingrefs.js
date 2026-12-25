@@ -29,28 +29,21 @@ function placeKeysOf(obj) {
 /**
  * References to categories and places the instance does not have.
  *
- * @param {{ where: string, value: string }[]} catRefs
- * @param {{ where: string, value: string }[]} placeRefs
- * @param {{ names: string[], from: string } | null} cats the known categories, null if unknown
- * @param {{ names: string[], from: string } | null} places the known places, null if unknown
- * @returns {string[]}
+ * @param {{ path: string, value: string }[]} catRefs
+ * @param {{ path: string, value: string }[]} placeRefs
+ * @param {{ names: string[] } | null} cats the known categories, null if unknown
+ * @param {{ names: string[] } | null} places the known places, null if unknown
+ * @returns {import('./messages.js').Cause[]}
  */
 function missingRefs(catRefs, placeRefs, cats, places) {
+	const unknown = (refs, known, code) =>
+		refs
+			.filter(({ value }) => value && known.names.indexOf(value) < 0)
+			.map(({ path, value }) => ({ path, code, values: { value } }));
 	const p = [];
-	if (cats) {
-		catRefs.forEach((r) => {
-			if (r.value && cats.names.indexOf(r.value) < 0)
-				p.push(`${r.where}: “${r.value}” is not a category in ${cats.from}; such events get the fallback icon.`);
-		});
-	} else if (catRefs.length) {
-		p.push('The categories cannot be checked: load your instance on the start page, or fill in categories.json first.');
-	}
-	if (places) {
-		placeRefs.forEach((r) => {
-			if (r.value && places.names.indexOf(r.value) < 0)
-				p.push(`${r.where}: “${r.value}” is not an id or ref in ${places.from}.`);
-		});
-	}
+	if (cats) p.push(...unknown(catRefs, cats, 'category-unknown'));
+	else if (catRefs.length) p.push({ path: catRefs[0].path, code: 'categories-unchecked' });
+	if (places) p.push(...unknown(placeRefs, places, 'place-unknown'));
 	return p;
 }
 
