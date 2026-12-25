@@ -215,12 +215,21 @@ function problemsOf(form, pairs) {
 	const fieldOf = (token, mode) => form.rows.find((f) => f.token === token && f.mode === mode)?.text;
 	const invalid = form.rows
 		.filter((f) => f.invalid)
-		.map((f) => ({ text: `${labelOf(f.token)}, ${MODE_NAME[f.mode]}: this is not a colour.`, field: f.text }));
+		.map((f) => ({
+			text: t('problem.theme-colour', { label: labelOf(f.token), mode: MODE_NAME[f.mode] }),
+			field: f.text,
+		}));
 	const failing = pairs.flatMap((pair) =>
 		MODES.filter((mode) => !pair[mode].ok).map((mode) => {
 			const ratio = pair[mode].ratio === null ? 'unknown contrast' : T.ratioText(pair[mode].ratio);
 			return {
-				text: `${labelOf(pair.fg)} on ${labelOf(pair.on)}, ${MODE_NAME[mode]}: ${ratio}, needs ${pair.min}:1.`,
+				text: t('problem.theme-contrast', {
+					label: labelOf(pair.fg),
+					ground: labelOf(pair.on),
+					mode: MODE_NAME[mode],
+					ratio,
+					min: pair.min,
+				}),
 				field: fieldOf(pair.fg, mode),
 			};
 		}),

@@ -128,30 +128,30 @@ export const compose = {
 	'compose.credentials_from.choice.env': 'Variables from .env',
 
 	// what the generator finds
-	'compose.problem.version':
+	'problem.compose-version':
 		'Enter “{label}” as a release such as 0.15.0; moving tags like latest or edge are not offered.',
-	'compose.problem.version.unknown': 'Enter “{label}”: the current release could not be read.',
-	'compose.problem.digest': 'Enter “{label}” as “sha256:” and 64 hex digits.',
-	'compose.problem.choice': 'Choose one of the listed values for “{label}”.',
-	'compose.problem.language': 'Enter “{label}” as a language tag such as en, de or de-AT.',
-	'compose.problem.languages': 'Enter “{label}” as a comma-separated list of {choices}.',
-	'compose.problem.languages.once': 'Enter each language only once in “{label}”.',
-	'compose.problem.duration': 'Enter “{label}” as a duration such as 30s, 10m or 6h.',
-	'compose.problem.duration.max': 'Enter a duration of at most {max} for “{label}”.',
-	'compose.problem.number': 'Enter a number from {min} to {max} for “{label}”.',
-	'compose.problem.line': 'Enter “{label}” on a single line.',
-	'compose.problem.folder.home': 'Enter the full path instead of “~” in “{label}”.',
-	'compose.problem.folder.colon': 'Enter “{label}” without “:”.',
-	'compose.problem.name':
+	'problem.compose-version-unknown': 'Enter “{label}”: the current release could not be read.',
+	'problem.compose-digest': 'Enter “{label}” as “sha256:” and 64 hex digits.',
+	'problem.compose-choice': 'Choose one of the listed values for “{label}”.',
+	'problem.compose-language': 'Enter “{label}” as a language tag such as en, de or de-AT.',
+	'problem.compose-languages': 'Enter “{label}” as a comma-separated list of {choices}.',
+	'problem.compose-languages-once': 'Enter each language only once in “{label}”.',
+	'problem.compose-duration': 'Enter “{label}” as a duration such as 30s, 10m or 6h.',
+	'problem.compose-duration-max': 'Enter a duration of at most {max} for “{label}”.',
+	'problem.compose-number': 'Enter a number from {min} to {max} for “{label}”.',
+	'problem.compose-line': 'Enter “{label}” on a single line.',
+	'problem.compose-folder-home': 'Enter the full path instead of “~” in “{label}”.',
+	'problem.compose-folder-colon': 'Enter “{label}” without “:”.',
+	'problem.compose-name':
 		'Enter “{label}” with lower-case letters, digits, “-” and “_” only, starting with a letter or digit.',
-	'compose.problem.user': 'Enter “{label}” as a numeric user id, such as 1000 or 1000:1000.',
-	'compose.problem.user.root': 'Enter the id of an unprivileged user as “{label}”; 0 is root.',
-	'compose.problem.memory': 'Enter at least 32 (MiB) for “{label}”, or 0 for no limit.',
-	'compose.problem.timezone': 'Enter “{label}” as a name such as Europe/Berlin.',
-	'compose.problem.hostname': 'Enter “{label}” as a hostname such as calendar.example.org.',
-	'compose.problem.plain': 'Enter “{label}” with letters, digits, “.”, “-” and “_” only.',
-	'compose.problem.port.taken': 'Enter another “{label}”: this one is the port of the site.',
-	'compose.problem.credential':
+	'problem.compose-user': 'Enter “{label}” as a numeric user id, such as 1000 or 1000:1000.',
+	'problem.compose-user-root': 'Enter the id of an unprivileged user as “{label}”; 0 is root.',
+	'problem.compose-memory': 'Enter at least 32 (MiB) for “{label}”, or 0 for no limit.',
+	'problem.compose-timezone': 'Enter “{label}” as a name such as Europe/Berlin.',
+	'problem.compose-hostname': 'Enter “{label}” as a hostname such as calendar.example.org.',
+	'problem.compose-plain': 'Enter “{label}” with letters, digits, “.”, “-” and “_” only.',
+	'problem.compose-port-taken': 'Enter another “{label}”: this one is the port of the site.',
+	'problem.compose-credential':
 		'Correct “{name}” in “{label}”: a name starts with OL_AUTH_, goes on with A-Z, 0-9 or _, and does not end in _FILE.',
 	'compose.note.digest':
 		'No digest is known for {version}, so the tag alone selects the image. `docker buildx imagetools inspect {image}` shows the digest.',

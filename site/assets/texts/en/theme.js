@@ -7,6 +7,9 @@ export const theme = {
 	'theme.mode.light.label': 'Light',
 	'theme.mode.dark.label': 'Dark',
 
+	'problem.theme-colour': '{label}, {mode}: this is not a colour.',
+	'problem.theme-contrast': '{label} on {ground}, {mode}: {ratio}, needs {min}:1.',
+
 	// grounds that are no colour of their own (themetokens.js)
 	'theme.ground.running': 'Running card',
 	'theme.ground.included': 'Included chip',

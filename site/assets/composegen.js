@@ -9,16 +9,13 @@ import { t } from './texts/t.js';
 const IMAGE = 'ghcr.io/schreibtischhelden/openlitfass';
 
 /**
- * What is wrong with a field of the form. `path` is its name.
+ * What is wrong with a field of the form: `path` is its name, `code` the cause.
  *
- * @typedef {{ path: string, text: string }} Problem
+ * @typedef {{ path: string, code: string, values?: Record<string, string | number> }} Problem
  */
 
-/** @param {string} name @param {string} check @param {Record<string, string | number>} [params] @returns {Problem} */
-const problem = (name, check, params) => ({
-	path: name,
-	text: t(`compose.problem.${check}`, { label: t(`compose.${name}.label`), ...params }),
-});
+/** @param {string} path @param {string} cause @param {Record<string, string | number>} [values] @returns {Problem} */
+const problem = (path, cause, values) => ({ path, code: `compose-${cause}`, ...(values && { values }) });
 
 const DURATION_UNITS = { ms: 0.001, s: 1, m: 60, h: 3600 };
 
@@ -41,12 +38,12 @@ const CHECKS = {
 		const list = value.split(',').map((l) => l.trim().toLowerCase());
 		if (list.some((l) => !v.choices.includes(l)))
 			return problem(v.name, 'languages', { choices: v.choices.join(', ') });
-		return new Set(list).size === list.length ? null : problem(v.name, 'languages.once');
+		return new Set(list).size === list.length ? null : problem(v.name, 'languages-once');
 	},
 	duration: (v, value) => {
 		const s = seconds(value);
 		if (Number.isNaN(s)) return problem(v.name, 'duration');
-		return s >= v.min && s <= v.max ? null : problem(v.name, 'duration.max', { max: goDuration(v.max) });
+		return s >= v.min && s <= v.max ? null : problem(v.name, 'duration-max', { max: goDuration(v.max) });
 	},
 	int: (v, value) =>
 		/^\d+$/.test(value) && Number(value) >= v.min && Number(value) <= v.max
@@ -84,8 +81,8 @@ const relative = (path) => path.replace(/^(\.\/)+/, '').replace(/\/+$/, '') || '
 /* the check a folder fails, '' for none */
 function folderProblem(folder) {
 	if (/[\r\n]/.test(folder)) return 'line';
-	if (folder.startsWith('~')) return 'folder.home';
-	return folder.replace(/^[A-Za-z]:(?=[\\/])/, '').includes(':') ? 'folder.colon' : '';
+	if (folder.startsWith('~')) return 'folder-home';
+	return folder.replace(/^[A-Za-z]:(?=[\\/])/, '').includes(':') ? 'folder-colon' : '';
 }
 
 const newerOrSame = (version, since) => {
@@ -108,7 +105,7 @@ function imageOf(input, pin, problems, notes) {
 	}
 	if (!version) {
 		if (!pin) {
-			problems.push(problem('image_version', 'version.unknown'));
+			problems.push(problem('image_version', 'version-unknown'));
 			return { ref: `${IMAGE}:VERSION`, version: '' };
 		}
 		version = pin.version;
@@ -196,7 +193,7 @@ function runAsUser(input, problems) {
 		return '';
 	}
 	if (/^0+(:|$)/.test(user)) {
-		problems.push(problem('run_as_user', 'user.root'));
+		problems.push(problem('run_as_user', 'user-root'));
 		return '';
 	}
 	return user;
@@ -259,7 +256,7 @@ function portSettings(input, proxied, problems) {
 	if (!proxied) ports.push(`${(input.publishedOn === 'all' ? '' : '127.0.0.1:') + port}:8080`);
 	if ((input.metricsPort || '').trim()) {
 		const metrics = portOf(input.metricsPort, 9090, 'metrics_port', problems);
-		if (!proxied && metrics === port) problems.push(problem('metrics_port', 'port.taken'));
+		if (!proxied && metrics === port) problems.push(problem('metrics_port', 'port-taken'));
 		ports.push(`127.0.0.1:${metrics}:9090`);
 		variables.push(['OL_METRICS_ADDR', ':9090']);
 	}

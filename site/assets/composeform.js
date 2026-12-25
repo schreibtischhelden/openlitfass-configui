@@ -10,11 +10,18 @@ import { resultBar } from './resultbar.js';
 import { fileState } from './resulttext.js';
 import { pageSchema } from './schema/pagekinds.js';
 import { VARIABLES } from './schema/variables.js';
+import { t } from './texts/t.js';
 
 /* the pinned release, kept up to date by Dependabot */
 const PIN_FILE = 'assets/openlitfass/Dockerfile';
 const KIND = 'compose';
 const schema = pageSchema(KIND);
+
+/** A problem of the generator in words, for the form. @param {import('./composegen.js').Problem} problem */
+const said = ({ path, code, values }) => ({
+	path,
+	text: t(`problem.${code}`, { label: t(`${KIND}.${path}.label`), ...values }),
+});
 
 /* form field → key of build()'s input */
 const FIELDS = {
@@ -169,7 +176,7 @@ function setUp(main, box) {
 	};
 	// the generator checks its input itself; what the schema has found counts first
 	page.form = createForm(schema, {
-		unchecked: (values) => (page.isReady ? build(inputOf(values), page.pin).problems : []),
+		unchecked: (values) => (page.isReady ? build(inputOf(values), page.pin).problems.map(said) : []),
 	});
 	main.querySelector('[data-cfg-form]').append(page.form.element);
 
