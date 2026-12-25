@@ -298,12 +298,16 @@ where the stamp is a hash of the paths and contents of these files:
 
 - the modules, `assets/setup.js` and `assets/configui.css`: `index.html`
   loads the entry module, the `modulepreload` links, `setup.js` and the
-  style sheet from there. The modules import each other by relative paths,
+  style sheet from there. `assets/lib/` moves with the modules; the module
+  that needs a library loads it relative to its own address. The modules import each other by relative paths,
   `import()` included, so that one address decides the version of all of
   them.
 - the Markdown files and `menu.json`, in `content/` of that directory. The
   renderer asks for them next to `index.html`; `setup.js` sees from its own
   address that it is stamped and sends these requests to `content/`.
+- the renderer: `markdown-pages.js` and, in `assets/vendor/` next to it,
+  the libraries it loads relative to its own address. `index.html` loads
+  the renderer and its editor from there.
 
 The sources need no change, and the preview and the tests use them
 unstamped. A publication that changes none of these files keeps the stamp.
@@ -311,8 +315,11 @@ The directory of every version that was the published one within the last
 14 days stays published, so a page from the cache or a tab opened earlier
 still finds its files. `assets/modules.txt` lists the versions, the newest
 first: the stamp and the last day it was the published version. The
-renderer and the libraries (`markdown-pages.js`, `assets/vendor/`,
-`assets/lib/`), the icons, images and presets keep their addresses.
+icons, images, source presets and the pinned `Dockerfile` (`assets/icons/`,
+`assets/img/`, `assets/presets/`, `assets/openlitfass/`) keep their
+addresses: they are data that the page reads, an older or newer copy of
+them breaks nothing, and `404.html` and the favicon links need fixed
+addresses.
 `scripts/stamp.test.sh`, part of `scripts/check.sh`, runs the script the way
 the workflow does.
 

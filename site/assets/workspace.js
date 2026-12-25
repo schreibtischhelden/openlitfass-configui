@@ -111,7 +111,7 @@ function loadZip() {
 	if (!zipLoading) {
 		zipLoading = new Promise((resolve, reject) => {
 			const script = document.createElement('script');
-			script.src = 'assets/lib/jszip-3.10.1.min.js';
+			script.src = new URL('./lib/jszip-3.10.1.min.js', import.meta.url).href;
 			script.onload = () => (window.JSZip ? resolve(window.JSZip) : reject(new Error('ZIP support did not load.')));
 			script.onerror = () => {
 				zipLoading = null;
