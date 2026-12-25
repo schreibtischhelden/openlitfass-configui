@@ -19,6 +19,7 @@
 		"types/*.d.ts",
 		"site/assets/*.js",
 		"site/assets/hosts/*.js",
+		"site/assets/sourcetest/**/*.js",
 		"site/assets/kinds/**/*.js",
 		"site/assets/legal/*.js",
 		"site/assets/sitepages/*.js",

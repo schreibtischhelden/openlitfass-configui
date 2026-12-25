@@ -78,7 +78,18 @@ site/
     colour.js          reading, mixing and comparing colours
     themeform.js       the page Colours and logo: inputs, contrast table
     themepreview.js    its preview of the calendar
-    sourcetest.js      test mode of the page Sources: the core's evaluation in JS
+    sourcetest.js      test mode of the page Sources: the entry module
+    sourcetest/        the core's evaluation in JS, one module per Go file or package:
+      run.js             a source config run against a sample
+      sources/           sources: HTML, JSON, RSS, iCalendar, filters
+      mapping/           mapping: paths, rules, price, date ranges, BuildEvent
+      config/            config: presets
+      model/             model: the event as the core writes it
+      htmlsel/           htmlsel: CSS selectors
+      textclean/         textclean: plain text and safe links
+      regexp/            regexp: RE2 syntax translated to RegExp
+      time/              time: layouts and time zones
+      strings.js, strconv.js, fmt.js, html.js   the Go functions of those names
     icons/             Tabler Icons index (outline, no brands), with its licence
 scripts/
   assemble.sh          renderer + site/ → finished site
@@ -87,7 +98,7 @@ scripts/
   renderer-ref.sh      prints the markdown-pages.js release pinned in package.json
   check.sh             format, lint, types and tests: the check before a commit
   test.sh              tests of the source test mode (headless Chrome, Go)
-tests/sourcetest/      unit tests, parity cases and the Go harness
+tests/sourcetest/      unit tests per module of the test mode, parity cases and the Go harness
 tests/migrations/      instances before and after each migration step
 tests/instance/        parity of the instance.json limits and languages with the core
 tests/fields/          every field of the core has an input in a form
@@ -177,8 +188,10 @@ in headless Chrome and the parity tests: the cases in
 mode must give the same events. Without an argument only the unit tests
 run. It needs Chrome or Chromium (`CHROME=<path>`) and Go, or Docker for the
 official Go image. The test files in `tests/` are ES modules that import
-the modules of `site/assets/`; `tests/sourcetest/run.html` loads them. When the core changes how it reads sources, change
-`sourcetest.js` to match; the check on pull requests fails until it does.
+the modules of `site/assets/`; `tests/sourcetest/run.html` loads them. When
+the core changes how it reads sources, change
+the module of `site/assets/sourcetest/` named after the Go file to match;
+the check on pull requests fails until it does.
 
 The compose generator (`site/assets/composegen.js`) is checked by the same
 run: its unit tests, `docker compose config` on the files in `tests/compose/`
