@@ -116,15 +116,11 @@ function morePart(bar) {
 }
 
 function panelParts(bar) {
-	const { preview, note } = bar.options;
+	const { preview } = bar.options;
 	bar.parts = { problems: problemsPart(bar), more: morePart(bar) };
 	if (preview) {
 		bar.previewFile = el('p', { class: 'cfg-result-file' });
-		bar.parts.preview = el('div', {}, [
-			bar.previewFile,
-			...(note ? [el('p', { class: 'cfg-hint', text: note })] : []),
-			...preview,
-		]);
+		bar.parts.preview = el('div', {}, [bar.previewFile, ...preview]);
 	}
 	bar.panel.append(...Object.values(bar.parts));
 }

@@ -45,7 +45,7 @@ test('docs: a table that is gone is reported', () => {
 	eq(problems('## Keys', '## Other'), ['page.md, “Keys”: no table with the column “Field” under this heading']);
 });
 
-test('docs: required, default and variable are compared for a migrated kind', () => {
+test('docs: required, default and variable are compared', () => {
 	// Arrange
 	const wrong = F.page
 		.replace('| required |', '| – |')
@@ -67,10 +67,6 @@ test('docs: a variable that no table gives is reported', () => {
 	eq(problems('| `OL_DELAY` | `instance.json` `delaySeconds` |\n', ''), [
 		'fixture: no table gives OL_DELAY for `delaySeconds`',
 	]);
-});
-
-test('docs: only the keys are compared before a kind is migrated', () => {
-	eq(problems('| required |', '| `x` |', { ...F.additions, migrated: false }), []);
 });
 
 test('docs: an exception that is documented is reported', () => {

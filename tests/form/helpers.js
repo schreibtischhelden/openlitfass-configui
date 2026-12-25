@@ -5,8 +5,7 @@ import { resolve } from '../../site/assets/schema/resolve.js';
 /** Lets the timers the form has set run. */
 export const settle = () => new Promise((done) => setTimeout(done, 5));
 
-export const schemaOf = (nodes, fields, more = {}) =>
-	resolve('fixture', { o: nodes }, { migrated: true, fields, ...more });
+export const schemaOf = (nodes, fields, more = {}) => resolve('fixture', { o: nodes }, { fields, ...more });
 
 /** Runs `use` with a form in the page and removes it again. */
 export async function withForm(schema, options, use) {

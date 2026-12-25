@@ -32,8 +32,7 @@ function placeTexts(main, form) {
 
 /**
  * The page spec of a kind of file. Everything besides the options of the
- * form goes into the spec as it is: `folder`, `file`, `drop`, `changed`,
- * `imported`, `meta`, `restore`, `cleared` (assets/pagestate.js). `ctx.form`
+ * form goes into the spec as it is: `folder`, `file`, `changed`, `imported`, `meta`, `restore`, `cleared` (assets/pagestate.js). `ctx.form`
  * is the form, `ctx.version` the version of the schema it is built from:
  * that of the loaded instance, as load() of assets/schema/versions.js
  * returns it.
@@ -88,11 +87,7 @@ export function schemaPage(options) {
 			emptyText = fileText(ctx.form.content().file);
 			ready?.(ctx);
 		},
-		// the form reports what corecheck.js says about the fields
-		checksFields: true,
 		reveal: (ctx) => ctx.form.reveal(),
-		// every key of the file is in the content of the form, known or not
-		keys: (obj) => Object.keys(obj),
 		build: (ctx) => ctx.form.content().file,
 		load(ctx, obj) {
 			const isFile = !!ctx.bound || fileText(obj) !== emptyText;

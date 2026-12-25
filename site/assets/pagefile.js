@@ -1,24 +1,6 @@
-/* openLitfass config: the file a page edits: its keys beside the form, the
-   text of an imported file, the file a page starts with. No DOM. */
+/* openLitfass config: the file a page edits: its text, that of an imported
+   file, the file a page starts with. No DOM. */
 import * as CORE from './corecheck.js';
-
-/* the keys of a loaded file that the form has no input for and that are
-   not dropped: they are written back as they are */
-function extraKeys(obj, known, drop) {
-	const extras = {};
-	Object.keys(obj).forEach((key) => {
-		if (known.indexOf(key) < 0 && (drop || []).indexOf(key) < 0) extras[key] = obj[key];
-	});
-	return extras;
-}
-
-/* adds the extra keys after those of the form */
-function withExtras(obj, extras) {
-	Object.keys(extras).forEach((key) => {
-		if (!(key in obj)) obj[key] = extras[key];
-	});
-	return obj;
-}
 
 /* the text of a file as written by the config UI */
 function fileText(obj) {
@@ -47,12 +29,6 @@ function parseObject(text) {
 function fieldSentence(kind, text) {
 	const capital = text.charAt(0).toUpperCase() + text.slice(1);
 	return `${capital}. ${CORE.effectSentence(kind)} Correct it in the file and load the file again.`;
-}
-
-/* fields the form has no input for are kept; the core refuses those it
-   does not know. schema: as for CORE.fields */
-function unknownFieldProblems(kind, obj, schema) {
-	return CORE.fields(kind, obj, schema).map((text) => fieldSentence(kind, text));
 }
 
 /**
@@ -84,13 +60,4 @@ function fileNameProblems(stem) {
 	return [];
 }
 
-export {
-	extraKeys,
-	fieldSentence,
-	fileNameProblems,
-	fileText,
-	parseObject,
-	startFile,
-	unknownFieldProblems,
-	withExtras,
-};
+export { fieldSentence, fileNameProblems, fileText, parseObject, startFile };

@@ -69,7 +69,7 @@ test('schema: a key without an input has no descriptions below it', () => {
 });
 
 test('schema: a key without an entry comes last and has no control', () => {
-	const schema = resolve('small', { o: { a: 's', b: 's' } }, { migrated: false, fields: { b: { control: 'text' } } });
+	const schema = resolve('small', { o: { a: 's', b: 's' } }, { fields: { b: { control: 'text' } } });
 	eq(Object.keys(schema.root.fields), ['b', 'a']);
 	eq(schema.root.fields.a, { path: 'a', type: 's', textKeys: ['small.a'], when: [] });
 });
@@ -79,7 +79,6 @@ test('schema: entries for keys the core does not have are left out and listed', 
 		'small',
 		{ o: { a: 's' } },
 		{
-			migrated: false,
 			keyOrder: ['later', 'a'],
 			fields: { a: { control: 'text', item: { fields: { x: { control: 'text' } } } }, new: { control: 'text' } },
 		},
@@ -90,17 +89,13 @@ test('schema: entries for keys the core does not have are left out and listed', 
 });
 
 test('schema: a file that is a map is described by its root', () => {
-	const { root } = resolve(
-		'lists',
-		{ m: { l: 's' } },
-		{ migrated: true, root: { control: 'map', value: { control: 'lines' } } },
-	);
+	const { root } = resolve('lists', { m: { l: 's' } }, { root: { control: 'map', value: { control: 'lines' } } });
 	eq([root.path, root.control, root.fields], ['', 'map', undefined]);
 	eq([root.value.path, root.value.textKeys], ['*', ['lists.*']]);
 });
 
 test('schema: sections are closed and without a condition unless they say so', () => {
-	const { sections } = resolve('small', { o: {} }, { migrated: true, sections: [{ id: 'main' }] });
+	const { sections } = resolve('small', { o: {} }, { sections: [{ id: 'main' }] });
 	eq(sections, [{ id: 'main', open: false, when: [], textKeys: ['small.section.main'] }]);
 });
 
@@ -110,7 +105,6 @@ test('schema: a section goes with its keys in a format that has none of them', (
 		'small',
 		{ o: { a: 's' } },
 		{
-			migrated: true,
 			sections: [{ id: 'main' }, { id: 'new' }, { id: 'text' }],
 			fields: { a: entry('main'), b: entry('main'), c: entry('new') },
 		},
@@ -228,13 +222,11 @@ test('completeness: every kind of file has additions', () => {
 	eq(Object.keys(ADDITIONS).sort(), Object.keys(CORE_SCHEMA).sort());
 });
 
-Object.entries(ADDITIONS)
-	.filter(([, additions]) => additions.migrated)
-	.forEach(([kind, additions]) => {
-		test(`completeness: ${kind}`, () => {
-			eq(completenessProblems(resolve(kind, CORE_SCHEMA[kind], additions), texts, widgetsOf(kind)), []);
-		});
+Object.entries(ADDITIONS).forEach(([kind, additions]) => {
+	test(`completeness: ${kind}`, () => {
+		eq(completenessProblems(resolve(kind, CORE_SCHEMA[kind], additions), texts, widgetsOf(kind)), []);
 	});
+});
 
 /* ---------- parity, with the data scripts/test.sh takes from the core ---------- */
 

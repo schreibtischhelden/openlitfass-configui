@@ -4,7 +4,6 @@
 import { schemaPage } from '../../site/assets/form/page.js';
 import { schemaFor, schemaOf } from '../../site/assets/instanceschema.js';
 import * as M from '../../site/assets/migrations.js';
-import { unknownFieldProblems } from '../../site/assets/pagefile.js';
 import { CURRENT, VERSIONS } from '../../site/assets/schema/versions.js';
 import * as WS from '../../site/assets/workspace.js';
 import { eq, test } from '../sourcetest/harness.js';
@@ -137,7 +136,6 @@ test('schema choice: a kept instance is checked with the fields of its format', 
 	// Act
 	await load(files, user('keep').choose);
 	const kept = details();
-	const onPage = unknownFieldProblems('source', { hours: 'x' }, WS.schemaCore()).length;
 	WS.migrate();
 	const updated = details();
 	WS.clear();
@@ -146,7 +144,6 @@ test('schema choice: a kept instance is checked with the fields of its format', 
 		['instance.json', 'unknown field “languages” (did you mean “language”?)'],
 		['sources/a.json', 'unknown field “hours”'],
 	]);
-	eq(onPage, 1);
 	eq(updated, []);
 });
 

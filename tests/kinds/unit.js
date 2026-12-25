@@ -4,7 +4,6 @@
 
 import { spec as categories } from '../../site/assets/kinds/categories/page.js';
 import { categoriesRules, membersOf } from '../../site/assets/kinds/categories/rules.js';
-import { forms } from '../../site/assets/kinds/forms.js';
 import {
 	daysInYear,
 	daysText,
@@ -29,16 +28,13 @@ const iso = (dates) => dates.map((d) => d.toISOString().slice(0, 10));
 // imported here and not through KINDS: headless Chrome with a virtual time budget does not wait for import()
 const SPECS = { instance, categories, places, holidays, inbox, source };
 
-test('kinds: every kind page has a spec; the forms name only kind pages', () => {
+test('kinds: every kind page has a spec', () => {
 	eq(Object.keys(KINDS), Object.keys(SPECS));
 	Object.keys(SPECS).forEach((page) => {
 		const spec = SPECS[page];
 		ok(typeof spec.build === 'function', `${page}: no spec with build`);
 		ok(typeof spec.load === 'function', `${page}: no spec with load`);
 		ok(typeof spec.validate === 'function', `${page}: no spec with validate`);
-	});
-	Object.keys(forms).forEach((kind) => {
-		forms[kind].forEach((form) => ok(form.page in KINDS, `forms of ${kind}: “${form.page}” is not a kind page`));
 	});
 });
 

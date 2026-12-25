@@ -5,7 +5,6 @@ export const node = {
 };
 
 export const additions = {
-	migrated: true,
 	fields: {
 		name: { control: 'text', required: true },
 		delaySeconds: { control: 'number', default: 60, env: 'OL_DELAY' },

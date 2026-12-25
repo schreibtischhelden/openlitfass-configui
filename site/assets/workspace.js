@@ -207,20 +207,15 @@ function write(path, value) {
 	ORIG.settle(state, path);
 }
 
-/* stores obj at path unless it has the same content as the file there;
-   keys listed in keep (e.g. "status") are taken over from the old file */
-function save(path, obj, keep) {
+/* stores obj at path unless it has the same content as the file there */
+function save(path, obj) {
 	if (!state) return false;
 	const old = get(path);
-	const merged = Object.assign({}, obj);
-	(keep || []).forEach((key) => {
-		if (old && key in old && !(key in merged)) merged[key] = old[key];
-	});
-	if (old && canonical(old) === canonical(merged)) return false;
+	if (old && canonical(old) === canonical(obj)) return false;
 	// back to what was loaded: its own text again, byte for byte
 	const loaded = state.originals?.[path];
-	const same = loaded?.path === path && canonical(parse(loaded.text)) === canonical(merged);
-	write(path, same ? loaded.text : format(merged));
+	const same = loaded?.path === path && canonical(parse(loaded.text)) === canonical(obj);
+	write(path, same ? loaded.text : format(obj));
 	persist();
 	return true;
 }

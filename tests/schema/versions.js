@@ -84,13 +84,12 @@ function textsFor(kind, { sections }) {
 	return Object.fromEntries(Object.entries(texts).filter(([key]) => !isGone(key)));
 }
 
-test('versions: every frozen version resolves completely for the migrated kinds', async () => {
+test('versions: every frozen version resolves completely', async () => {
 	for (const { id } of FROZEN) {
 		const loaded = await load(id);
 		eq(Object.keys(loaded.core).sort(), Object.keys(ADDITIONS).sort());
 		for (const kind of Object.keys(ADDITIONS)) {
 			const schema = loaded.schema(kind);
-			if (!schema.migrated) continue;
 			eq(completenessProblems({ ...schema, ignored: [] }, textsFor(kind, schema), widgetsOf(kind)), []);
 		}
 	}
@@ -101,7 +100,7 @@ test('versions: the overrides name only keys of their version', async () => {
 		const loaded = await load(id);
 		const { overrides } = await import(`../../site/assets/schema/overrides/${id}.js`);
 		for (const [kind, changes] of Object.entries(overrides)) {
-			eq(resolve(kind, loaded.core[kind], { migrated: false }, changes).ignored, []);
+			eq(resolve(kind, loaded.core[kind], {}, changes).ignored, []);
 		}
 	}
 });

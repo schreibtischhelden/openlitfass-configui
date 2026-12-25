@@ -15,7 +15,6 @@ import './requests.js';
 import '../migrations/unit.js';
 import '../migrations/choice.js';
 import '../compose/unit.js';
-import '../fields/fields.js';
 import '../corecheck/unit.js';
 import '../schema/unit.js';
 import '../docs/unit.js';

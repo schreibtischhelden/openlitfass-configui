@@ -1,8 +1,7 @@
-/* openLitfass config: the fields of the :::form blocks. markdown-pages.js
-   renders the forms (field names are the labels in lower case, spaces as
-   "_"); the functions here read and write them by name, alone or by the
-   field descriptors of assets/descriptors.js. */
-import { formValue, putValue } from './descriptors.js';
+/* openLitfass config: the inputs of a page by their name, and what the forms
+   of the :::form blocks need besides (theme, Docker Compose, legal pages).
+   markdown-pages.js renders those: field names are the labels in lower case,
+   spaces as "_". */
 import { el } from './elements.js';
 
 function fields(root, name) {
@@ -41,34 +40,8 @@ function setValue(root, name, value) {
 	}
 }
 
-/* the value as typed, for keys where surrounding spaces matter */
-function getRawValue(root, name) {
-	const f = field(root, name);
-	return f ? f.value : undefined;
-}
-
-function readObject(root, descs) {
-	const obj = {};
-	descs.forEach((d) => {
-		if (d.type === 'meta') return;
-		const raw = d.type === 'raw' ? getRawValue(root, d.name) : getValue(root, d.name);
-		if (raw !== undefined) putValue(obj, d, raw);
-	});
-	return obj;
-}
-
-function writeObject(root, descs, obj) {
-	descs.forEach((d) => {
-		if (d.type === 'meta') return;
-		setValue(
-			root,
-			d.name,
-			formValue(d, obj, () => fields(root, d.name).map((c) => c.value)),
-		);
-	});
-}
-
-/* hints, placeholders, extra attributes and datalists from the descriptors */
+/* hints, placeholders, extra attributes and datalists for the inputs of a
+   :::form block */
 function decorate(root, descs) {
 	descs.forEach((d) => {
 		const list = fields(root, d.name);
@@ -120,22 +93,4 @@ function autoFill(root, sourceName, targetName, make) {
 	};
 }
 
-/* the parent element of a form field's label/input pair */
-function formOf(root, name) {
-	const f = field(root, name);
-	return f ? f.form : null;
-}
-
-export {
-	autoFill,
-	datalist,
-	decorate,
-	field,
-	fields,
-	formOf,
-	getRawValue,
-	getValue,
-	readObject,
-	setValue,
-	writeObject,
-};
+export { autoFill, datalist, decorate, field, getValue, setValue };

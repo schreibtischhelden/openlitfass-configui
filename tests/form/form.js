@@ -177,7 +177,6 @@ test('form: a rule about the name of an entry of a map is shown at the name', ()
 		'lists',
 		{ m: { l: 's' } },
 		{
-			migrated: true,
 			sections: [{ id: 'all' }],
 			root: { section: 'all', control: 'map', value: { control: 'lines' } },
 		},
@@ -196,7 +195,6 @@ test('form: a file that is a map', () => {
 		'lists',
 		{ m: { l: 's' } },
 		{
-			migrated: true,
 			sections: [{ id: 'all' }],
 			root: { section: 'all', control: 'map', value: { control: 'lines' } },
 		},

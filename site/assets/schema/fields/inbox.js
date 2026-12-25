@@ -12,7 +12,6 @@ const withWeekdays = { key: 'weekdays', filled: /** @type {const} */ (true) };
 
 /** @type {import('../resolve.js').Additions} */
 export const inbox = {
-	migrated: true,
 	keyOrder: [
 		'title',
 		'date',

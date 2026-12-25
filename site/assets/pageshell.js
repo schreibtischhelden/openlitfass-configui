@@ -1,6 +1,6 @@
 /* openLitfass config: the shell of a page that edits one file of an
-   instance. A page spec (assets/kinds/<kind>/page.js) maps the fields of
-   the :::form blocks to JSON keys; the JSON is rebuilt on every change,
+   instance. Its page spec (assets/kinds/<kind>/page.js) builds the form
+   from the schema; the JSON is rebuilt on every change,
    can be shown, downloaded and copied from the result bar or loaded from
    an existing file. Nothing is sent anywhere; a draft is kept in localStorage
    so that leaving the page does not lose the input. */
@@ -21,7 +21,7 @@ function shellOf(main, spec, page) {
 		spec: spec,
 		page: page,
 		/* commit: a value was entered for good, see pagestate.js */
-		ctx: { main: main, extras: {}, refresh: () => {}, bound: null, touched: false, commit: false },
+		ctx: { main: main, refresh: () => {}, bound: null, touched: false, commit: false },
 		/* what was just removed or discarded, shown with "Undo" */
 		notice: null,
 		multi: !!spec.folder,
@@ -49,8 +49,6 @@ function shellOf(main, spec, page) {
 /* every change of a form rebuilds the file */
 function listen(shell) {
 	const { main, ctx, top } = shell;
-	// the forms are only edited live; Enter in a single-field form must not do anything
-	main.addEventListener('mdp:form-submit', (event) => event.preventDefault());
 	const edited = (event) => {
 		if (top?.contains(event.target)) return;
 		ctx.touched = true;
