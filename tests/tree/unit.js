@@ -29,6 +29,22 @@ test('tree: files are listed by name without .json, with the address of their fo
 	eq(tree.groups.source.add, { href: '?page=source&new', current: false });
 });
 
+test('tree: a source is named by its label, the file name stays', () => {
+	const tree = buildTree(
+		now({
+			paths: ['sources/kino.json', 'sources/buehne.json'],
+			labels: { 'sources/kino.json': 'Beispiel-Kino' },
+		}),
+	);
+	eq(
+		tree.groups.source.items.map((item) => [item.label, item.name]),
+		[
+			['Beispiel-Kino', 'kino'],
+			['', 'buehne'],
+		],
+	);
+});
+
 test('tree: a single file that is not there is marked, changes and problems too', () => {
 	const tree = buildTree(
 		now({
