@@ -12,7 +12,7 @@
 
 import { parseDay, validDate } from './days.js';
 import { HoursError, parseHours } from './openinghours.js';
-import { CORE_SCHEMA as SCHEMA } from './schema/core/0.16.0.js';
+import { CURRENT_SCHEMA } from './schema/versions.js';
 
 const isObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const isString = (v) => typeof v === 'string';
@@ -114,10 +114,11 @@ function walk(node, value, path, out) {
 }
 
 /* the fields of obj, a file of the given kind, that the core does not
-   know or cannot decode */
-function fieldProblems(kind, obj) {
+   know or cannot decode; schema: the generated part of the version of the
+   format to check against (load() of assets/schema/versions.js) */
+function fieldProblems(kind, obj, schema = CURRENT_SCHEMA) {
 	const out = [];
-	if (SCHEMA[kind] && isObject(obj)) walk(SCHEMA[kind], obj, '', out);
+	if (schema[kind] && isObject(obj)) walk(schema[kind], obj, '', out);
 	return out;
 }
 
@@ -562,16 +563,17 @@ function kindOf(path) {
 
 /* Everything in obj, the parsed file at path, that the core refuses:
    texts without a full stop, e.g. 'unknown field “nme” (did you mean
-   “name”?)'. ctx: see the functions of each kind. */
+   “name”?)'. ctx: see the functions of each kind; ctx.schema as in
+   fieldProblems, the value rules are always those of the current core. */
 function fileProblems(path, obj, ctx) {
 	const kind = kindOf(path);
 	if (!kind || !isObject(obj)) return [];
-	return fieldProblems(kind, obj).concat(RULES[kind](obj, ctx || {}));
+	return fieldProblems(kind, obj, ctx?.schema).concat(RULES[kind](obj, ctx || {}));
 }
 
 /* what the core refuses in a source: unknown fields and wrong values */
 function sourceFileProblems(obj, ctx) {
-	return fieldProblems('source', obj).concat(sourceProblems(obj, ctx || {}));
+	return fieldProblems('source', obj, ctx?.schema).concat(sourceProblems(obj, ctx || {}));
 }
 
 const effect = (kind) => EFFECTS[kind][0];

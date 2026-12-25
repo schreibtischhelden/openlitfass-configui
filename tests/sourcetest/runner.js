@@ -11,6 +11,7 @@ import '../compose/unit.js';
 import '../fields/fields.js';
 import '../corecheck/unit.js';
 import '../schema/unit.js';
+import '../schema/versions.js';
 import '../workspace/unit.js';
 import '../theme/theme.js';
 import '../tokens/tokens.js';
