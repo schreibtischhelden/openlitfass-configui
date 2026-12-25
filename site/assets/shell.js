@@ -1,8 +1,9 @@
-/* openLitfass config: sidebar navigation, menu toggle and theme switch on
+/* openLitfass config: menu toggle, theme switch, page title and group line on
    top of markdown-pages.js, which fills <header>, <main> and <footer>
    asynchronously and announces each region with the event "mdp:rendered". */
 
 const THEME_KEY = 'ol-config-theme';
+const SITE_NAME = 'openLitfass config';
 
 function systemTheme() {
 	return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
@@ -36,6 +37,32 @@ export function enhanceSidebar(header) {
 	header.appendChild(toggle);
 }
 
+/* the name of the menu group the current page stands in, as a line above its
+   heading; the style sheet shows it on narrow screens only, where the menu is
+   closed */
+async function addGroupLine(heading) {
+	const page = new URLSearchParams(location.search).get('page');
+	const menu = page && (await window.MarkdownPages?.loadMenu());
+	const group = menu?.main.find((item) =>
+		item.children.some((child) => new URL(child.href, location.href).searchParams.get('page') === page),
+	);
+	if (!group) return;
+	const line = document.createElement('p');
+	line.className = 'cfg-group';
+	line.textContent = group.title;
+	heading.before(line);
+}
+
+export function setUpHeading(main) {
+	const heading = main.querySelector('h1');
+	if (!heading) return;
+	// the renderer writes its own title right after it has announced the region
+	queueMicrotask(() => {
+		document.title = `${heading.textContent} – ${SITE_NAME}`;
+	});
+	addGroupLine(heading);
+}
+
 /* the menu button of the top bar, which is in index.html itself */
 export function setUpMenu() {
 	const button = document.querySelector('.menu-toggle');
@@ -44,13 +71,6 @@ export function setUpMenu() {
 		button.addEventListener('click', () => {
 			const open = sidebar.classList.toggle('open');
 			button.setAttribute('aria-expanded', String(open));
-		});
-		// a section link only scrolls, so the open drawer would cover the target
-		sidebar.addEventListener('click', (event) => {
-			if (!sidebar.classList.contains('open') || !(/** @type {Element} */ (event.target).closest('a[href^="#"]')))
-				return;
-			sidebar.classList.remove('open');
-			button.setAttribute('aria-expanded', 'false');
 		});
 	}
 }

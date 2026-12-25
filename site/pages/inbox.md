@@ -1,4 +1,6 @@
-# Inbox event
+# Single events
+
+File `inbox/<name>.json`
 
 A single event that arrives through no feed: a flyer, a phone call, a tip
 from the neighbourhood. One file per event goes into the instance's

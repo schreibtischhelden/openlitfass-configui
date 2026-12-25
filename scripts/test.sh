@@ -12,6 +12,9 @@
 # the generated part of the schema (site/assets/schema/core/), to the core's
 # structs (scripts/schema.sh, tests/schema).
 #
+# The stylesheet of the config UI is held to the core's design tokens
+# (tests/tokens).
+#
 # The compose generator (tests/compose) is checked the same way: its unit
 # tests, `docker compose config` on the files it writes and, with a core
 # checkout, the parity of its OL_ variables.
@@ -125,6 +128,11 @@ if [ -n "${1:-}" ]; then
     done
   } > "$out/pages.js"
 fi
+
+# the stylesheet of the config UI (tests/tokens)
+{
+  printf 'window.CONFIG_STYLES = `'; sed -e 's/\\/\\\\/g' -e 's/`/\\`/g' -e 's/\$/\\$/g' site/assets/configui.css; printf '`;\n'
+} > "$out/styles.js"
 
 # the files the compose generator must write (tests/compose)
 {

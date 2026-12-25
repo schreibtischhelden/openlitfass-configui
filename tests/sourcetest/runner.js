@@ -13,6 +13,7 @@ import '../corecheck/unit.js';
 import '../schema/unit.js';
 import '../workspace/unit.js';
 import '../theme/theme.js';
+import '../tokens/tokens.js';
 
 const lines = [];
 let failed = 0;

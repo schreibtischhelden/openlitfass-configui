@@ -22,7 +22,7 @@ site/
   README.md            start page
   pages/<name>.md      one page per config file, reachable as ?page=<name>
   header.md            sidebar: logo, navigation
-  menu.json            menu entries; the current page also lists its sections
+  menu.json            menu entries, grouped by task
   footer.md            footer
   404.md               shown for an unknown ?page=
   index.html           page shell with the Content Security Policy
@@ -30,7 +30,7 @@ site/
   assets/
     setup.js           renderer options, saved theme, mark on rendered regions (classic script)
     main.js            entry module: wires the modules below to the renderer
-    shell.js           navigation, menu toggle, theme switch
+    shell.js           menu toggle, theme switch, page title and group line
     migrations.js      migrations: one step per core version with a new format
     workspace.js       the loaded instance: read, keep, rename, ZIP
     instancefiles.js   the paths of an instance: where a file belongs
@@ -56,9 +56,9 @@ site/
     theme.js           reading and writing theme.css, contrast of its pairs
     themetokens.js     the colour tokens, roles and pairs of the core
     colour.js          reading, mixing and comparing colours
-    themeform.js       the Theme page: inputs, contrast table
+    themeform.js       the page Colours and logo: inputs, contrast table
     themepreview.js    its preview of the calendar
-    sourcetest.js      test mode of the source page: the core's evaluation in JS
+    sourcetest.js      test mode of the page Sources: the core's evaluation in JS
     icons/             Tabler Icons index (outline, no brands), with its licence
 docs/schema.md         the schema: format, how to regenerate
 scripts/
@@ -76,6 +76,7 @@ tests/fields/          every field of the core has an input in a form
 tests/corecheck/       what the core refuses in a loaded instance: cases and the Go harness
 tests/schema/          the schema: resolving, completeness, parity with the core's structs
 tests/theme/           colours of the theme form; parity with the core's tokens.css
+tests/tokens/          design tokens of the stylesheet; parity with the core's tokens.css
 tests/workspace/       pure parts of the loaded instance, git host listings
 package.json           pins the markdown-pages.js release and the check tools (not an npm package)
 biome.json             formatter and linter

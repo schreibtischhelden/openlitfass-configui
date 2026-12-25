@@ -1,5 +1,7 @@
 # Docker Compose
 
+File `compose.yaml`
+
 Run your instance on a server of your own: fill in what differs from the
 defaults and this page writes a `compose.yaml`, an example `.env` and, instead
 of Compose, a single `docker run` command for the

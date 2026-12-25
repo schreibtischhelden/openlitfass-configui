@@ -20,6 +20,7 @@ interface Window {
 	CORE_FIELDS?: Record<string, string[]>;
 	CORE_PRESETS?: Record<string, any>;
 	CORE_SCHEMA?: Record<string, any>;
+	CONFIG_STYLES: string;
 	CORE_STYLES?: string;
 	CORE_TOKENS?: string;
 	INSTANCE_LANGUAGES?: any;

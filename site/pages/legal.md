@@ -1,5 +1,7 @@
 # Imprint and privacy
 
+Files `site/impressum.html`, `site/datenschutz.html` and their `.md` texts
+
 Fill in who runs the instance, and this page writes its imprint
 (*Impressum*) and privacy policy (*Datenschutzerklärung*) as German
 pages: `site/impressum.html` and `site/datenschutz.html`, with their text in
