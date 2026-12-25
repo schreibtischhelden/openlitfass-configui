@@ -223,6 +223,23 @@ test('workspaceui: a field the core refuses is named with its section', () => {
 	);
 });
 
+test('workspaceui: a source without an address is a problem at its URL', () => {
+	const found = said({
+		'instance.json': { schemaVersion: '0.16.0', name: 'Kiez' },
+		'sources/a.json': { type: 'ical', label: 'Beispiel-Kino' },
+		'sources/b.json': { type: 'ical', disabled: true },
+		'sources/c.json': { preset: 'widget' },
+		'sources/d.json': { type: 'rss', url: '' },
+	});
+	eq(
+		found.map((p) => `${p.file} ${p.field} | ${p.link} | ${p.consequence}`),
+		[
+			'sources/a.json url | Go to Beispiel-Kino, URL | openLitfass skips this source until then.',
+			'sources/d.json url | Go to sources/d.json, URL | openLitfass skips this source until then.',
+		],
+	);
+});
+
 test('workspaceui: a file that is no JSON', () => {
 	const texts = { 'sources/a.json': '{' };
 	const [problem] = CHECK.problems(texts).map((p) => describeProblem(p, texts));

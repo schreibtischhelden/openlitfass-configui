@@ -13,6 +13,7 @@ import { isText, parsed, sortedPaths, THEME } from './instancefiles.js';
 import { schemaOf } from './instanceschema.js';
 import * as MIGRATIONS from './migrations.js';
 import * as REFS from './references.js';
+import { isBlank } from './schema/values.js';
 import { coreOf } from './schema/versions.js';
 
 function formatProblems(files) {
@@ -73,6 +74,20 @@ const inFile = (path, type, kind, /** @type {import('./messages.js').Cause} */ {
 	values,
 });
 
+/* a source without an address to fetch from: the core loads it, but every
+   fetch of it fails. A preset brings the address; a disabled source is not
+   fetched. */
+function addressProblems(files) {
+	if (!checkable(files)) return [];
+	return sortedPaths(files)
+		.filter((path) => CORE.kindOf(path) === 'source')
+		.filter((path) => {
+			const source = parsed(files, path);
+			return !!source && !source.preset && source.disabled !== true && isBlank(source.url);
+		})
+		.map((path) => inFile(path, 'core', 'source', { path: 'url', code: 'required' }));
+}
+
 /* a name a file takes from another one that does not have it */
 const nameProblem = (type, code, r) =>
 	inFile(r.path, type, CORE.kindOf(r.path), { path: r.field, code, values: { value: r.value } });
@@ -119,6 +134,7 @@ function problems(files, presets) {
 	return invalid.concat(
 		formatProblems(files),
 		coreProblems(files, presets),
+		addressProblems(files),
 		categoryProblems(files),
 		placeProblems(files),
 		holidayProblems(files),
