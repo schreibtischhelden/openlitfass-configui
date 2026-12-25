@@ -146,7 +146,7 @@ func TestConfigUIComposeParity(t *testing.T) {
 				good = []string{strconv.Itoa(v.Min), strconv.Itoa(v.Max)}
 				bad = []string{strconv.Itoa(v.Min - 1), strconv.Itoa(v.Max + 1)}
 			case "text":
-				good = []string{"mailto:a@example.org"}
+				good = []string{"mailto:a@example.test"}
 			}
 			for _, value := range good {
 				if _, err := resolve(v.Env, value, t); err != nil {

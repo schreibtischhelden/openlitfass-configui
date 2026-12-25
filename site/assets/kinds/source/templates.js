@@ -4,9 +4,9 @@
 const SOURCE_TEMPLATES = {
 	ical: {
 		label: 'Beispiel-Bühne',
-		homepage: 'https://example.org',
+		homepage: 'https://buehne.example',
 		type: 'ical',
-		url: 'https://example.org/events.ics',
+		url: 'https://buehne.example/events.ics',
 		daysAhead: 120,
 		organizer: 'Beispiel-Bühne',
 		locationDefault: 'Beispiel-Bühne, Musterstraße 5',
@@ -14,9 +14,9 @@ const SOURCE_TEMPLATES = {
 	},
 	rss: {
 		label: 'Beispiel-Kulturzentrum',
-		homepage: 'https://example.org',
+		homepage: 'https://kulturzentrum.example',
 		type: 'rss',
-		url: 'https://example.org/events/feed',
+		url: 'https://kulturzentrum.example/events/feed',
 		mapping: {
 			sourceId: { path: 'guid' },
 			title: { path: 'title' },
@@ -30,9 +30,9 @@ const SOURCE_TEMPLATES = {
 	},
 	json: {
 		label: 'Beispiel-Veranstaltungs-API',
-		homepage: 'https://example.org',
+		homepage: 'https://api.musterstadt.example',
 		type: 'json',
-		url: 'https://example.org/api/events',
+		url: 'https://api.musterstadt.example/api/events',
 		itemsPath: 'data.items',
 		daysAhead: 60,
 		mapping: {
@@ -51,9 +51,9 @@ const SOURCE_TEMPLATES = {
 	},
 	html: {
 		label: 'Beispiel-Stadtteilzentrum',
-		homepage: 'https://example.org',
+		homepage: 'https://stadtteilzentrum.example',
 		type: 'html',
-		url: 'https://example.org/veranstaltungen.html',
+		url: 'https://stadtteilzentrum.example/veranstaltungen.html',
 		itemSelector: '#events .event',
 		extract: {
 			day: '.date .day',
@@ -71,9 +71,9 @@ const SOURCE_TEMPLATES = {
 			title: { path: 'title' },
 			description: { path: 'description' },
 			category: { path: 'category' },
-			url: { path: 'link', default: 'https://example.org/veranstaltungen.html' },
+			url: { path: 'link', default: 'https://stadtteilzentrum.example/veranstaltungen.html' },
 			locationName: { path: 'place', default: 'Beispiel-Stadtteilzentrum' },
-			locationAddress: { default: 'Musterstraße 23, 10115 Berlin' },
+			locationAddress: { default: 'Musterstraße 23, 99999 Musterstadt' },
 			start: { template: '{day} {month} {year} {start}', format: '2 Jan 2006 15:04|2 Jan 2006' },
 			end: { template: '{day} {month} {year} {end}', format: '2 Jan 2006 15:04' },
 		},
@@ -81,9 +81,9 @@ const SOURCE_TEMPLATES = {
 	},
 	wcs: {
 		label: 'Beispiel-Familienzentrum',
-		homepage: 'https://example.org',
+		homepage: 'https://familienzentrum.example',
 		type: 'wcs',
-		url: 'https://example.org',
+		url: 'https://familienzentrum.example',
 		daysAhead: 30,
 		organizer: 'Beispiel-Familienzentrum',
 		locationDefault: 'Beispiel-Familienzentrum, Musterstraße 1',
@@ -92,12 +92,12 @@ const SOURCE_TEMPLATES = {
 		categoryMap: { bewegung: 'Sport', kreatives: 'Kultur' },
 	},
 	openlitfass: {
-		label: 'Kalender Nachbarkiez',
+		label: 'Kalender Nachbarstadt',
 		type: 'openlitfass',
-		url: 'https://nachbarkiez.example.org',
+		url: 'https://nachbarstadt.example',
 		priority: -1,
 		daysAhead: 60,
-		area: { lat: 52.553, lng: 13.462, radiusKm: 2 },
+		area: { lat: 51.16, lng: 10.45, radiusKm: 2 },
 	},
 };
 

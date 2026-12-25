@@ -17,10 +17,10 @@ const PRESET = {
 	params: { host: { label: 'Host', required: true }, language: { label: 'Language', default: 'de' } },
 	source: { type: 'html', url: 'https://{host}/', itemSelector: 'li' },
 };
-const BASE = { type: 'ical', url: 'https://example.org/events.ics' };
+const BASE = { type: 'ical', url: 'https://example.test/events.ics' };
 const HTML = {
 	type: 'html',
-	url: 'https://example.org/',
+	url: 'https://example.test/',
 	itemSelector: 'li',
 	extract: { title: 'h2', day: '.day' },
 	mapping: { title: { path: 'title' }, start: { path: 'day' } },
@@ -61,23 +61,27 @@ test('source: a file with a URL and a type has nothing to report', () => {
 /* what is wrong, the file, the fields it is reported at */
 /** @type {[string, any, string[]][]} */
 const WRONG = [
-	['a URL without a scheme', { ...BASE, url: 'example.org' }, ['url']],
+	['a URL without a scheme', { ...BASE, url: 'example.test' }, ['url']],
 	['an Ignore box without a permission', { ...BASE, ignoreTdm: true }, ['permission']],
 	['a password as variable', { ...BASE, authEnv: 'basic:a:b', permission: 'x' }, ['authEnv']],
 	['a wrong name of a variable', { ...BASE, authEnv: 'AUTH', permission: 'x' }, ['authEnv']],
-	['credentials over http', { ...BASE, url: 'http://example.org', authEnv: 'OL_AUTH_X', permission: 'x' }, ['authEnv']],
+	[
+		'credentials over http',
+		{ ...BASE, url: 'http://example.test', authEnv: 'OL_AUTH_X', permission: 'x' },
+		['authEnv'],
+	],
 	['credentials without a permission', { ...BASE, authEnv: 'OL_AUTH_X' }, ['permission']],
-	['a relative homepage', { ...BASE, homepage: 'example.org' }, ['homepage']],
+	['a relative homepage', { ...BASE, homepage: 'example.test' }, ['homepage']],
 	['wrong opening hours', { ...BASE, hours: 'whenever' }, ['hours']],
 	['a part of an area', { ...BASE, area: { lat: 52.5 } }, ['area.lng']],
 	['an area without a size', { ...BASE, area: { lat: 52.5, lng: 13.4, radiusKm: 0 } }, ['area.radiusKm']],
 	['deprecated categories', { ...BASE, categories: ['a'] }, ['categories', 'categories']],
 	['a WCS source without type IDs', { ...BASE, type: 'wcs' }, ['wcsTypeIds']],
-	['the endpoint of WCS', { type: 'wcs', url: 'https://example.org/admin-ajax.php', wcsTypeIds: [1] }, ['url']],
+	['the endpoint of WCS', { type: 'wcs', url: 'https://example.test/admin-ajax.php', wcsTypeIds: [1] }, ['url']],
 	['an instance without a negative priority', { ...BASE, type: 'openlitfass' }, ['priority']],
 	[
 		'a page without values',
-		{ type: 'html', url: 'https://example.org/', itemSelector: 'a, b' },
+		{ type: 'html', url: 'https://example.test/', itemSelector: 'a, b' },
 		['itemSelector', 'extract', 'mapping'],
 	],
 	['a feed without a date', { ...BASE, type: 'rss', mapping: { title: { path: 'title' } } }, ['mapping']],
@@ -108,7 +112,7 @@ test('source: a date range is a date; section is a value of a page with a sectio
 });
 
 test('source: a preset is checked for its parameters only', () => {
-	eq(rulesOf({ preset: 'widget', params: { host: 'example.org' } }), []);
+	eq(rulesOf({ preset: 'widget', params: { host: 'example.test' } }), []);
 	eq(pathsOf({ preset: 'widget', params: { other: 'x' } }), ['params.host', 'params.other']);
 	eq(pathsOf({ preset: 'gone' }), ['preset']);
 	eq(pathsOf({ preset: 'gone' }, { known: { presets: { byName: {}, loaded: false } } }), []);
@@ -215,7 +219,7 @@ test('source: another type leaves the fields of the old one out and says so', ()
 const WITH_PRESET = {
 	label: 'Widget',
 	preset: 'widget',
-	params: { host: 'example.org' },
+	params: { host: 'example.test' },
 	itemsPath: 'kept',
 	mapping: { title: { path: 'x', more: 1 } },
 	forEach: { var: 'months', other: true },
@@ -236,17 +240,17 @@ test('source: a file with a preset stays as it is, with the overrides the form d
 		spec.changed(fileOf(ctx), ctx);
 		const note = ctx.main.querySelector('[data-cfg-preset-kept]');
 		eq([note.hidden, note.textContent.includes('itemsPath, mapping, forEach')], [false, true]);
-		type(input(ctx, 'params.host'), 'www.example.org');
-		eq(fileOf(ctx), { ...WITH_PRESET, params: { host: 'www.example.org' } });
+		type(input(ctx, 'params.host'), 'www.example.test');
+		eq(fileOf(ctx), { ...WITH_PRESET, params: { host: 'www.example.test' } });
 	}));
 
 test('source: a preset takes the place of what was configured before', () =>
 	withPage((ctx) => {
 		spec.load(ctx, HTML);
 		type(input(ctx, 'preset'), 'widget');
-		type(input(ctx, 'params.host'), ' example.org ');
+		type(input(ctx, 'params.host'), ' example.test ');
 		const { file, leftOut } = ctx.form.content();
-		eq(file, { preset: 'widget', params: { host: 'example.org' } });
+		eq(file, { preset: 'widget', params: { host: 'example.test' } });
 		eq(leftOut, ['type', 'url', 'itemSelector', 'extract', 'mapping']);
 		type(input(ctx, 'preset'), '');
 		eq(fileOf(ctx), HTML);
@@ -305,7 +309,7 @@ test('source: a step is added with a variable, which can then be repeated', () =
 		const box = ctx.form.at('steps').element;
 		const [, addStep] = [...box.querySelectorAll('.cfg-add')];
 		addStep.click();
-		type(input(ctx, 'steps.*.url'), 'https://example.org/list');
+		type(input(ctx, 'steps.*.url'), 'https://example.test/list');
 		const inner = ctx.main.querySelector('#field-steps-collect');
 		inner.querySelector('.cfg-add').click();
 		type(input(ctx, 'steps.*.collect.key'), 'ids');
@@ -316,7 +320,7 @@ test('source: a step is added with a variable, which can then be repeated', () =
 		press(inner, 'Add variable');
 		press(inner, 'Cancel');
 		[...box.querySelectorAll('.cfg-entry > .cfg-actions > .cfg-primary')].pop().click();
-		eq(fileOf(ctx).steps, [{ url: 'https://example.org/list', collect: { ids: { selector: 'a', path: 'a' } } }]);
+		eq(fileOf(ctx).steps, [{ url: 'https://example.test/list', collect: { ids: { selector: 'a', path: 'a' } } }]);
 		ctx.form.update();
 		eq(
 			[...input(ctx, 'forEach.var').list.options].map(({ value }) => value),

@@ -19,7 +19,7 @@ import { eq, ok, test } from '../sourcetest/harness.js';
 
 test('sitepages: links of the frame are web addresses or paths, escaped', () => {
 	eq(escapeHtml('<a href="x">&'), '&lt;a href=&quot;x&quot;&gt;&amp;');
-	eq(pageHref(' https://example.org/?a=1&b=2 '), 'https://example.org/?a=1&amp;b=2');
+	eq(pageHref(' https://example.test/?a=1&b=2 '), 'https://example.test/?a=1&amp;b=2');
 	eq(pageHref('impressum.html'), 'impressum.html');
 	eq(pageHref('javascript:alert(1)'), '');
 	eq(pageHref(undefined), '');
@@ -27,9 +27,9 @@ test('sitepages: links of the frame are web addresses or paths, escaped', () => 
 
 test('sitepages: without an instance the frame links the usual pages and the instance script', () => {
 	eq(siteOf(null, false), { name: '', imprint: 'impressum.html', privacy: 'datenschutz.html', script: true });
-	eq(siteOf({ name: ' Kiez ', imprintUrl: 'https://example.org/i' }, false), {
+	eq(siteOf({ name: ' Kiez ', imprintUrl: 'https://example.test/i' }, false), {
 		name: 'Kiez',
-		imprint: 'https://example.org/i',
+		imprint: 'https://example.test/i',
 		privacy: '',
 		script: false,
 	});
@@ -64,7 +64,7 @@ test('legal: name, address and e-mail are required', () =>
 	withForm(pageSchema('legal'), {}, (form) => {
 		// Arrange
 		const paths = () => form.problems().map(({ path }) => path);
-		const values = { name: 'Kiezverein', address: 'Weg 1', 'e-mail': 'a@example.org' };
+		const values = { name: 'Musterverein', address: 'Weg 1', 'e-mail': 'a@example.test' };
 		// Act and assert
 		eq(paths(), ['name', 'address', 'e-mail']);
 		form.load(values);
@@ -82,12 +82,12 @@ test('legal: the hosting company is only asked for with a server of your own', (
 	}));
 
 test('legal: the links of instance.json that point elsewhere', () => {
-	const inst = { imprintUrl: 'https://example.org/i', privacyUrl: 'datenschutz.html' };
+	const inst = { imprintUrl: 'https://example.test/i', privacyUrl: 'datenschutz.html' };
 	eq(otherLinks(inst), ['imprintUrl']);
 	eq(otherLinks({}), []);
 	eq(
 		linksQuestion(inst, ['imprintUrl']),
-		'instance.json links imprintUrl to “https://example.org/i”. Point it to the new pages?',
+		'instance.json links imprintUrl to “https://example.test/i”. Point it to the new pages?',
 	);
 	eq(existingNote([]), '. ');
 	eq(existingNote(['site/impressum.html']), ' already has site/impressum.html; adding replaces it. ');
@@ -96,8 +96,8 @@ test('legal: the links of instance.json that point elsewhere', () => {
 test('legal: the templates take the fields as plain text', () => {
 	const v = {
 		name: 'Kiez*verein*',
-		address: 'Weg 1\n13086 Berlin',
-		email: 'a@example.org',
+		address: 'Weg 1\n99999 Musterstadt',
+		email: 'a@example.test',
 		phone: '',
 		responsible: '',
 		responsibleAddress: '',
@@ -108,8 +108,8 @@ test('legal: the templates take the fields as plain text', () => {
 	};
 	const imprint = imprintMarkdown(v);
 	ok(imprint.indexOf('# Impressum\n') === 0);
-	ok(imprint.indexOf('Kiez\\*verein\\*  \nWeg 1  \n13086 Berlin') >= 0);
-	ok(imprint.indexOf('[a@example.org](mailto:a@example.org)') >= 0);
+	ok(imprint.indexOf('Kiez\\*verein\\*  \nWeg 1  \n99999 Musterstadt') >= 0);
+	ok(imprint.indexOf('[a@example.test](mailto:a@example.test)') >= 0);
 	const privacy = privacyMarkdown(v);
 	ok(privacy.indexOf('# Datenschutzerklärung\n') === 0);
 	ok(privacy.indexOf('GitHub Pages') >= 0);
@@ -121,7 +121,7 @@ test('legal: hosting, statistics and authority change the privacy policy', () =>
 	const privacy = privacyMarkdown({
 		name: 'A',
 		address: 'B',
-		email: 'a@example.org',
+		email: 'a@example.test',
 		hosting: 'own',
 		hostingCompany: 'Host GmbH\nServerweg 2',
 		statistics: 'Plausible',
@@ -180,20 +180,20 @@ test('workspaceui: a problem names the file, the place, what to do and a link', 
 		'instance.json': { schemaVersion: '0.16.0', name: 'Kiez' },
 		'categories.json': { fallback: 'Sonstiges', categories: [{ name: 'Sonstiges', icon: ['M0 0'] }] },
 		'sources/kino.json': {
-			label: 'Kino Toni',
+			label: 'Beispiel-Kino',
 			type: 'html',
-			url: 'https://kino.example.org/',
+			url: 'https://kino.example.test/',
 			mapping: { category: { default: 'Film' } },
 		},
 	});
 	// Assert
 	eq(problem, {
-		name: 'Kino Toni',
+		name: 'Beispiel-Kino',
 		file: 'sources/kino.json',
 		place: 'Field mapping › category › Default',
 		text: 'Choose a category of categories.json as “Default”, or add “Film” to it.',
 		consequence: 'Until then such events get the fallback icon.',
-		link: 'Go to Kino Toni, category, Default',
+		link: 'Go to Beispiel-Kino, category, Default',
 		field: 'mapping.category.default',
 	});
 });
@@ -205,7 +205,7 @@ test('workspaceui: a field the core refuses is named with its section', () => {
 			types: [{ name: 'Park', icon: ['M0 0'] }],
 			places: [{ id: 'park', name: 'Stadtpark', type: 'Wald' }],
 		},
-		'sources/a.json': { type: 'ical', url: 'https://a.example.org/a.ics', area: { lat: 1, lng: 1 } },
+		'sources/a.json': { type: 'ical', url: 'https://a.example.test/a.ics', area: { lat: 1, lng: 1 } },
 		'inbox/fest.json': { date: '2999-06-20' },
 	});
 	eq(

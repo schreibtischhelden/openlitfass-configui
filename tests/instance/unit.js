@@ -124,19 +124,16 @@ test('instance: a language the config UI does not know has a checkbox of its own
 test('instance: addresses, time zone, short name and contact are checked', () => {
 	const found = (file) =>
 		instanceRules({ schemaVersion: LATEST, ...file }, {}, { zones: ['Europe/Berlin'] }).map(({ path }) => path);
-	eq(
-		found({ baseUrl: 'HTTPS://kiez.example', timezone: 'Europe/Berlin', userAgentContact: 'MAILTO:a@kiez.example' }),
-		[],
-	);
-	eq(found({ timezone: 'UTC', shortName: 'Kiez-Termine', issuesUrl: 'https://kiez.example/issues' }), []);
-	eq(found({ baseUrl: 'kiez.example/' }), ['baseUrl', 'baseUrl']);
+	eq(found({ baseUrl: 'HTTPS://kiez.test', timezone: 'Europe/Berlin', userAgentContact: 'MAILTO:a@kiez.test' }), []);
+	eq(found({ timezone: 'UTC', shortName: 'Kiez-Termine', issuesUrl: 'https://kiez.test/issues' }), []);
+	eq(found({ baseUrl: 'kiez.test/' }), ['baseUrl', 'baseUrl']);
 	eq(found({ sitemap: true }), ['baseUrl']);
 	eq(found({ timezone: 'Mars/Olympus', shortName: 'Kiez-Termine!', issuesUrl: 'issues' }), [
 		'shortName',
 		'timezone',
 		'issuesUrl',
 	]);
-	eq(found({ userAgentContact: 'me (at) kiez.example' }), ['userAgentContact']);
+	eq(found({ userAgentContact: 'me (at) kiez.test' }), ['userAgentContact']);
 });
 
 test('instance: a value of another type is reported once', async () => {
@@ -243,18 +240,18 @@ test('instance: the contact shows the base URL and is left out of the file until
 		const input = ctx.form.find('userAgentContact');
 		const base = ctx.form.find('baseUrl');
 		const contact = () => fileOf(ctx).userAgentContact;
-		type(base, 'https://kiez.example');
+		type(base, 'https://kiez.test');
 		ctx.refresh();
-		eq([input.value, contact()], ['https://kiez.example', undefined]);
-		type(input, ' mailto:a@kiez.example ');
-		type(base, 'https://kiez2.example');
+		eq([input.value, contact()], ['https://kiez.test', undefined]);
+		type(input, ' mailto:a@kiez.test ');
+		type(base, 'https://kiez2.test');
 		ctx.refresh();
-		eq(contact(), 'mailto:a@kiez.example');
-		type(input, 'https://kiez2.example');
+		eq(contact(), 'mailto:a@kiez.test');
+		type(input, 'https://kiez2.test');
 		eq(contact(), undefined);
 		type(input, '');
 		ctx.refresh();
-		eq([input.value, contact()], ['https://kiez2.example', undefined]);
+		eq([input.value, contact()], ['https://kiez2.test', undefined]);
 	}));
 
 test('instance: a loaded contact is kept, one that is the base URL follows it when that changes', () =>
@@ -262,14 +259,14 @@ test('instance: a loaded contact is kept, one that is the base URL follows it wh
 		const input = ctx.form.find('userAgentContact');
 		const base = ctx.form.find('baseUrl');
 		const contact = () => fileOf(ctx).userAgentContact;
-		const file = { ...NEW_FILE, baseUrl: 'https://kiez.example' };
-		spec.load(ctx, { ...file, userAgentContact: 'mailto:a@kiez.example' });
-		eq([input.value, contact()], ['mailto:a@kiez.example', 'mailto:a@kiez.example']);
-		spec.load(ctx, { ...file, userAgentContact: 'https://kiez.example' });
-		eq(contact(), 'https://kiez.example');
-		type(base, 'https://kiez2.example');
+		const file = { ...NEW_FILE, baseUrl: 'https://kiez.test' };
+		spec.load(ctx, { ...file, userAgentContact: 'mailto:a@kiez.test' });
+		eq([input.value, contact()], ['mailto:a@kiez.test', 'mailto:a@kiez.test']);
+		spec.load(ctx, { ...file, userAgentContact: 'https://kiez.test' });
+		eq(contact(), 'https://kiez.test');
+		type(base, 'https://kiez2.test');
 		ctx.refresh();
-		eq([input.value, contact()], ['https://kiez2.example', undefined]);
+		eq([input.value, contact()], ['https://kiez2.test', undefined]);
 	}));
 
 test('instance: a wrong contact is shown at its input after the user has left it', () =>

@@ -9,7 +9,7 @@ services:
       OL_STATIC_PAGES: "true"
       OL_SITEMAP_GENERATOR: "true"
       OL_FETCH_INTERVAL: "1h"
-      OL_USER_AGENT_CONTACT: "mailto:a$$b@example.org"
+      OL_USER_AGENT_CONTACT: "mailto:a$$b@example.test"
       OL_SHUTDOWN_DELAY: "10s"
       OL_METRICS_ADDR: ":9090"
       OL_AUTH_ONE_FILE: /run/secrets/one

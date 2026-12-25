@@ -12,12 +12,12 @@ export const legal = {
 
 	'legal.name.label': 'Name',
 	'legal.name.hint': 'Person or organisation that runs the site; for an association, also name who represents it.',
-	'legal.name.example': 'Erika Mustermann or Kiezverein e. V.',
+	'legal.name.example': 'Erika Mustermann or Musterverein e. V.',
 	'legal.address.label': 'Address',
 	'legal.address.hint': 'A postal address where you can be reached; no PO box.',
-	'legal.address.example': 'Musterstraße 1, 13086 Berlin',
+	'legal.address.example': 'Musterstraße 1, 99999 Musterstadt',
 	'legal.e-mail.label': 'E-mail',
-	'legal.e-mail.example': 'kontakt@example.org',
+	'legal.e-mail.example': 'kontakt@musterstadt.example',
 	'legal.phone.label': 'Phone',
 	'legal.phone.hint': 'Optional, if the e-mail address is the only fast way to reach you.',
 
@@ -33,12 +33,12 @@ export const legal = {
 	'legal.hosting_company.label': 'Hosting company',
 	'legal.hosting_company.hint':
 		'Name and address of the hosting company, for a server of your own; empty if you run the server yourself.',
-	'legal.hosting_company.example': 'Beispiel Hosting GmbH, Serverweg 2, 10115 Berlin',
+	'legal.hosting_company.example': 'Beispiel Hosting GmbH, Musterstraße 42, 99999 Musterstadt',
 	'legal.statistics.label': 'Statistics',
 	'legal.statistics.hint':
 		'Only if site/custom-script.js loads a statistics tool: its name, which the template then asks you to describe.',
 	'legal.statistics.example': 'Plausible Analytics',
 	'legal.supervisory_authority.label': 'Supervisory authority',
 	'legal.supervisory_authority.hint': 'Optional: the data protection authority of your federal state.',
-	'legal.supervisory_authority.example': 'Berliner Beauftragte für Datenschutz und Informationsfreiheit',
+	'legal.supervisory_authority.example': 'Landesbeauftragte für Datenschutz Musterland',
 };

@@ -239,7 +239,7 @@ function proxySettings(input, name, problems) {
 	const labels = [
 		'traefik.enable=true',
 		`traefik.docker.network=${network}`,
-		`${router}rule=Host(\`${/^[A-Za-z0-9.-]+$/.test(host) ? host : 'calendar.example.org'}\`)`,
+		`${router}rule=Host(\`${/^[A-Za-z0-9.-]+$/.test(host) ? host : 'termine.musterstadt.example'}\`)`,
 		`${router}entrypoints=${plain('proxyEntrypoint', 'websecure', 'entry_point')}`,
 		`${router}tls=true`,
 	];
