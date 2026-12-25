@@ -47,6 +47,4 @@ Statistics = ___
 Supervisory authority = ___
 :::
 
-## Result
-
 <div data-cfg-legal></div>

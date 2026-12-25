@@ -209,6 +209,8 @@ const spec = {
 	file: (_obj, ctx) => `${fileStem(getValue(ctx.main, 'file_name')) || 'source'}.json`,
 	keys: () => SOURCE_ORDER,
 	drop: ['status'],
+	/* a line beside the JSON */
+	note: 'The “status” block that “fetch” writes into the file is left out; it is written again on the next run.',
 	init: init,
 	changed: (obj, ctx) => {
 		if (ctx.sourceTest) ctx.sourceTest.update(obj);

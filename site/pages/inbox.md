@@ -64,6 +64,4 @@ Days ahead = ___:number
 File name* = ___
 :::
 
-## Result
-
 <div data-cfg-output></div>

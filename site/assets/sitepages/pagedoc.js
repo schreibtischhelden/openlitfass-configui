@@ -3,6 +3,7 @@
    or as a draft. `pg` is the state setUpPages (editor.js) builds. */
 import { forgetDraft, keepBinding, keepDraft, PAGES_PAGE, readDraft } from '../drafts.js';
 import { el } from '../elements.js';
+import { fileState } from '../resulttext.js';
 import * as WS from '../workspace.js';
 import { savePage } from './check.js';
 import { pageNameProblems } from './pagenames.js';
@@ -49,15 +50,18 @@ function describeFiles(pg, path) {
 	);
 }
 
-/* the warnings about the name and the files it stands for */
+/* the problems with the name, in the bar, and the files it stands for */
 function update(pg) {
 	const path = target(pg);
 	const taken = !!path && !!pg.bound && path !== pg.bound && WS.has(path);
-	const problems = pageNameProblems(nameOf(pg), path, taken);
-	pg.warnings.textContent = '';
-	problems.forEach((p) => pg.warnings.appendChild(el('li', { text: p })));
-	pg.warnings.hidden = !problems.length;
+	const untouched = !pg.bound && !nameOf(pg) && !pg.editor.getValue();
 	describeFiles(pg, path);
+	pg.result.update({
+		problems: pageNameProblems(nameOf(pg), path, taken).map((text) => ({ text: text, field: pg.nameInput })),
+		file: path ? WS.htmlPath(path) : 'site/<name>.html',
+		state: fileState({ instance: !!WS.active(), saved: !!pg.bound && !taken }),
+		untouched: untouched,
+	});
 }
 
 function show(pg, fileName, text) {

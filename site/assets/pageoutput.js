@@ -1,10 +1,11 @@
-/* openLitfass config: the output below the forms of a page that edits one
-   file: the problems, the JSON and what to do with it. */
+/* openLitfass config: the result of a page that edits one file: the bar
+   with the problems, the JSON and what to do with it, and reading a file
+   into the forms. */
 import { downloadBlob } from './downloads.js';
-import { forgetDraft } from './drafts.js';
-import { button, el } from './elements.js';
+import { el } from './elements.js';
 import { fileText, parseObject } from './pagefile.js';
-import { bind, current, fileName, load } from './pagestate.js';
+import { current, fileName, load } from './pagestate.js';
+import { resultBar } from './resultbar.js';
 
 function importFile(shell, file) {
 	const { ctx, status } = shell;
@@ -46,44 +47,23 @@ function copy(shell) {
 	);
 }
 
-function startOver(shell) {
-	const ctx = shell.ctx;
-	const wasBound = ctx.bound;
-	if (
-		!window.confirm(
-			`Clear all fields of this page?${wasBound ? ` ${wasBound} in the loaded instance stays as it is.` : ''}`,
-		)
-	)
-		return;
-	forgetDraft(shell.page);
-	bind(shell, null);
-	load(shell, {});
-	if (shell.spec.cleared) shell.spec.cleared(ctx);
-	shell.status.textContent = `All fields cleared.${wasBound ? ` ${wasBound} in the loaded instance is unchanged.` : ''}`;
-	ctx.touched = false;
-	ctx.refresh();
-	shell.renderBar();
-}
-
-/* fills [data-cfg-output] of the page, if it has one */
+/* puts the result bar in the place of [data-cfg-output] of the page */
 function attachOutput(shell) {
-	const { fileInput, status } = shell;
+	const { fileInput } = shell;
 	fileInput.addEventListener('change', () => {
 		if (fileInput.files[0]) importFile(shell, fileInput.files[0]);
 		fileInput.value = '';
 	});
-	const actions = el('div', { class: 'cfg-actions' }, [
-		button('Download', () => download(shell), 'cfg-button cfg-primary'),
-		button('Copy', () => copy(shell)),
-		button('Import a file…', () => fileInput.click()),
-		button('Start over', () => startOver(shell)),
-		status,
-		fileInput,
-	]);
-	const out = shell.main.querySelector('[data-cfg-output]');
-	if (!out) return;
-	out.classList.add('cfg-output');
-	out.append(shell.warnings, shell.fileLabel, el('pre', {}, [shell.code]), actions);
+	const mount = shell.main.querySelector('[data-cfg-output]');
+	shell.result = resultBar(mount, {
+		download: () => download(shell),
+		preview: [el('pre', { tabindex: '0', 'aria-label': 'JSON' }, [shell.code])],
+		previewLabel: 'Show JSON',
+		note: shell.spec.note,
+		actions: [['Copy', () => copy(shell)]],
+	});
+	shell.status = shell.result.message;
+	shell.result.element.after(fileInput);
 }
 
 export { attachOutput };

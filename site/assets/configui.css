@@ -712,16 +712,138 @@ main form button[type="submit"]:hover {
 	color: var(--text-primary);
 }
 
-/* result */
+/* result: the bar at the bottom of the form pages (assets/resultbar.js) */
 
-.cfg-output pre {
-	max-height: 32rem;
+.cfg-result {
+	margin: var(--space-5) 0 0;
+	padding: 0 0 env(safe-area-inset-bottom, 0px);
+	background: var(--bg-surface);
+	border-top: 1px solid var(--border-strong);
+}
+.cfg-result-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-2);
+	align-items: center;
+	padding: var(--space-2);
+}
+.cfg-result-ready {
+	font-weight: 600;
+}
+.cfg-result-bad {
+	background: var(--color-warning-surface);
+	border: 1px solid var(--color-warning-500);
+	font-weight: 600;
+}
+.cfg-result-info {
+	flex: 1 1 8rem;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	font-size: var(--text-sm);
+	line-height: var(--leading-tight);
+	color: var(--text-muted);
+	overflow-wrap: anywhere;
+}
+.cfg-result-name {
+	font-family: var(--mono);
+	color: var(--text-primary);
+}
+.cfg-result-info .cfg-status:not(:empty) {
+	color: var(--text-primary);
+}
+/* a message takes the place of the file's state */
+.cfg-result-info:has(.cfg-status:not(:empty)) .cfg-result-state {
+	display: none;
+}
+.cfg-result-buttons {
+	display: flex;
+	gap: var(--space-2);
+	margin-inline-start: auto;
+}
+.cfg-result-narrow {
+	display: none;
+}
+.cfg-result-panel {
+	max-height: 50vh;
+	overflow: auto;
+	padding: var(--space-3) var(--space-4);
+	border-bottom: 1px solid var(--border-color);
+}
+.cfg-result-panel pre {
 	margin: var(--space-2) 0;
 }
-.cfg-file {
-	margin: var(--space-2) 0 0;
-	color: var(--text-muted);
+.cfg-result-title {
+	margin: 0;
+	font-weight: 600;
 }
+.cfg-result-notes {
+	margin: var(--space-2) 0;
+}
+.cfg-result-file {
+	margin: 0;
+	font-family: var(--mono);
+	font-size: var(--text-sm);
+}
+
+/* on a short window the bar stays at the end of the page */
+@media (min-height: 30rem) {
+	.cfg-result {
+		position: sticky;
+		bottom: 0;
+		z-index: 5;
+	}
+	html:has(.cfg-result) {
+		scroll-padding-bottom: calc(var(--cfg-result-h, 4rem) + var(--space-4) + env(safe-area-inset-bottom, 0px));
+	}
+}
+
+@media (width < 36rem) {
+	.cfg-result {
+		margin-inline: calc(-1 * var(--space-4));
+	}
+	.cfg-result-wide {
+		display: none;
+	}
+	/* one row: the counter gives way, on two lines if it has to */
+	.cfg-result-row {
+		flex-wrap: wrap;
+		gap: var(--space-1) var(--space-2);
+	}
+	.cfg-result-status,
+	.cfg-result-ready {
+		flex: 1 1 0;
+		min-width: 0;
+		font-size: var(--text-xs);
+		line-height: var(--leading-tight);
+	}
+	.cfg-result-buttons .cfg-button {
+		white-space: nowrap;
+		padding-inline: var(--space-2);
+	}
+	.cfg-result-narrow {
+		display: inline-block;
+	}
+	.cfg-result-info {
+		order: 1;
+		flex-basis: 100%;
+	}
+	/* the file name stands in the opened panel */
+	.cfg-result-info .cfg-result-name,
+	.cfg-result-info .cfg-result-state {
+		display: none;
+	}
+	.cfg-result-info:not(:has(.cfg-status:not(:empty))) {
+		display: none;
+	}
+}
+
+@media print {
+	.cfg-result {
+		display: none;
+	}
+}
+
 .cfg-actions {
 	display: flex;
 	flex-wrap: wrap;
@@ -1241,7 +1363,7 @@ dialog.mdp-enlarge-dialog::backdrop {
 	flex-direction: column;
 	width: max-content;
 	max-width: calc(100vw - 2rem);
-	max-height: calc(100vh - 2rem);
+	max-height: calc(100vh - 2rem - var(--cfg-result-h, 4rem));
 	margin: auto;
 	padding: var(--control-min) var(--space-4) var(--space-4);
 	border: 1px solid var(--border-color);
@@ -1428,7 +1550,7 @@ main:has([data-cfg-theme]) > :not([data-cfg-theme]) {
 		grid-row: 1;
 		position: sticky;
 		top: 1rem;
-		max-height: calc(100vh - 2rem);
+		max-height: calc(100vh - 2rem - var(--cfg-result-h, 4rem));
 		overflow-y: auto;
 	}
 }

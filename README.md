@@ -59,7 +59,9 @@ site/
     pageshell.js       sets up a page that edits one file, from its spec
     pagestate.js       … the file it is bound to and the object of the forms
     pagebar.js         … the bar that chooses the file of the loaded instance
-    pageoutput.js      … the output: JSON, download, copy, import
+    pageoutput.js      … the result of such a file: download, copy, import
+    resultbar.js       … the bar at the bottom of the form pages: status, problems, preview
+    resulttext.js      … the words of that bar; no DOM
     pagefile.js        … keys beside the form, import, start file (no DOM)
     drafts.js          what the pages keep in localStorage
     instancerefs.js    categories, places and day lists of the loaded instance

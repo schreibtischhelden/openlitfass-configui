@@ -14,6 +14,8 @@ setting in `instance.json`; leave a field empty or on *As in instance.json*
 to keep that
 ([precedence](https://docs.openlitfass.org/?page=configuration#precedence)).
 
+<div data-cfg-compose-bar></div>
+
 ## Image
 
 :::form
@@ -99,7 +101,5 @@ out of Git.
 Credential variables = [___]:3
 Credentials from = {(file -> Secret files), env -> Variables from .env}
 :::
-
-## Result
 
 <div data-cfg-compose></div>
