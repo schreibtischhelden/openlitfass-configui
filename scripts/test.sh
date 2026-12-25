@@ -43,6 +43,28 @@ mkdir -p "$out"
 # Windows paths for Docker and file:// URLs in Git Bash
 winpath() { (cd "$1" && (pwd -W 2>/dev/null || pwd)); }
 
+chrome=${CHROME:-}
+if [ -z "$chrome" ]; then
+  for c in google-chrome chromium chromium-browser; do
+    if command -v "$c" >/dev/null 2>&1; then chrome=$c; break; fi
+  done
+fi
+if [ -z "$chrome" ]; then
+  echo "test.sh: no Chrome or Chromium found; set CHROME" >&2
+  exit 1
+fi
+
+# dump <folder> <page>: the page after its scripts have run, as HTML
+dump() {
+  dir=$(winpath "$1")
+  case $dir in
+    /*) url="file://$dir/$2" ;;
+    *) url="file:///$dir/$2" ;;
+  esac
+  "$chrome" --headless --disable-gpu --no-sandbox --no-first-run --allow-file-access-from-files \
+    --virtual-time-budget=30000 --dump-dom "$url"
+}
+
 query=""
 if [ -n "${1:-}" ]; then
   core=$(cd "$1" && pwd)
@@ -72,15 +94,17 @@ if [ -n "${1:-}" ]; then
   cp tests/fields/categories_test.go "$harness5"
   sed 's/^package sources$/package categories/' tests/fields/walk_test.go > "$harness6"
   printf 'window.CORE_FIELDS = {};\n' > "$out/fields.js"
+  # the limits of instance.json in the schema, for the core's code
+  dump tests/instance limits.html 2> "$out/chrome.log" | sed -n 's/.*<pre id="limits">\(.*\)<\/pre>.*/\1/p' > "$out/limits.json"
   run="go test -count=1 -run ^TestConfigUIParity\$ ./internal/sources/"
-  run2="go test -count=1 -run ^TestConfigUIInstanceParity\$ ./internal/settings/"
+  run2="go test -count=1 -run ^TestConfigUIInstanceParity ./internal/settings/"
   run4="go test -count=1 -run ^TestConfigUIComposeParity\$ ./internal/settings/"
   run3="go test -count=1 -run ^TestConfigUIFields\$ ./internal/sources/ ./internal/categories/"
   run5="go test -count=1 -run ^TestConfigUIMigrations\$ ./internal/instance/"
   run6="go test -count=1 -run ^TestConfigUICoreCheck\$ ./internal/sources/"
   if command -v go >/dev/null 2>&1; then
     (cd "$core/backend" && CONFIGUI_CASES="$root/tests/sourcetest/cases.json" CONFIGUI_EXPECTED="$root/$out/expected.json" $run)
-    (cd "$core/backend" && CONFIGUI_LIMITS="$root/tests/instance/limits.json" $run2)
+    (cd "$core/backend" && CONFIGUI_LIMITS="$root/$out/limits.json" CONFIGUI_LANGUAGES="$root/tests/instance/languages.json" $run2)
     (cd "$core/backend" && CONFIGUI_VARIABLES="$root/tests/compose/variables.json" $run4)
     (cd "$core/backend" && CONFIGUI_FIELDS="$root/$out/fields.js" $run3)
     (cd "$core/backend" && CONFIGUI_MIGRATIONS="$root/tests/migrations/cases.json" $run5)
@@ -88,9 +112,9 @@ if [ -n "${1:-}" ]; then
   else
     version=$(sed -n 's/^go \([0-9]*\.[0-9]*\).*/\1/p' "$core/backend/go.mod")
     MSYS_NO_PATHCONV=1 docker run --rm \
-      -v "$(winpath "$core/backend"):/core" -v "$(winpath "$root/tests/sourcetest"):/tests" -v "$(winpath "$root/tests/instance"):/limits" -v "$(winpath "$root/tests/migrations"):/migrations" -v "$(winpath "$root/tests/compose"):/compose" -v "$(winpath "$root/tests/corecheck"):/corecheck" -w /core \
+      -v "$(winpath "$core/backend"):/core" -v "$(winpath "$root/tests/sourcetest"):/tests" -v "$(winpath "$root/tests/instance"):/instance" -v "$(winpath "$root/tests/migrations"):/migrations" -v "$(winpath "$root/tests/compose"):/compose" -v "$(winpath "$root/tests/corecheck"):/corecheck" -w /core \
       -e CONFIGUI_FIELDS=/tests/out/fields.js \
-      -e CONFIGUI_CASES=/tests/cases.json -e CONFIGUI_EXPECTED=/tests/out/expected.json -e CONFIGUI_LIMITS=/limits/limits.json \
+      -e CONFIGUI_CASES=/tests/cases.json -e CONFIGUI_EXPECTED=/tests/out/expected.json -e CONFIGUI_LIMITS=/tests/out/limits.json -e CONFIGUI_LANGUAGES=/instance/languages.json \
       -e CONFIGUI_MIGRATIONS=/migrations/cases.json \
       -e CONFIGUI_VARIABLES=/compose/variables.json \
       -e CONFIGUI_CORECHECK=/corecheck/cases.json \
@@ -188,7 +212,6 @@ else
   echo "test.sh: no docker compose, the generated files are not checked against the Compose specification" >&2
 fi
 
-{ printf 'window.INSTANCE_LIMITS = '; cat tests/instance/limits.json; printf ';\n'; } > "$out/limits.js"
 { printf 'window.MIGRATION_CASES = '; cat tests/migrations/cases.json; printf ';\n'; } > "$out/migrations.js"
 { printf 'window.CORECHECK_CASES = '; cat tests/corecheck/cases.json; printf ';\n'; } > "$out/corecheck.js"
 { printf 'window.INSTANCE_LANGUAGES = '; cat tests/instance/languages.json; printf ';\n'; } > "$out/languages.js"
@@ -199,24 +222,7 @@ if [ -n "${core:-}" ]; then
   printf "window.CORE_MIN_SCHEMA_VERSION = '%s';\n" "$version" > "$out/schema-version.js"
 fi
 
-chrome=${CHROME:-}
-if [ -z "$chrome" ]; then
-  for c in google-chrome chromium chromium-browser; do
-    if command -v "$c" >/dev/null 2>&1; then chrome=$c; break; fi
-  done
-fi
-if [ -z "$chrome" ]; then
-  echo "test.sh: no Chrome or Chromium found; set CHROME" >&2
-  exit 1
-fi
-
-dir=$(winpath tests/sourcetest)
-case $dir in
-  /*) url="file://$dir/run.html$query" ;;
-  *) url="file:///$dir/run.html$query" ;;
-esac
-"$chrome" --headless --disable-gpu --no-sandbox --no-first-run --allow-file-access-from-files \
-  --virtual-time-budget=30000 --dump-dom "$url" > "$out/result.html" 2> "$out/chrome.log" || true
+dump tests/sourcetest "run.html$query" > "$out/result.html" 2> "$out/chrome.log" || true
 
 # the log from <pre id="log">, HTML entities undone
 sed -n '/<pre id="log">/,/<\/pre>/p' "$out/result.html" \

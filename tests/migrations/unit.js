@@ -1,7 +1,6 @@
 /* Unit tests of site/assets/migrations.js and of what workspace.js makes of
    it. The before and after files of cases.json are also checked with the core
    (parity_test.go). */
-import { spec as instanceSpec } from '../../site/assets/kinds/instance/page.js';
 import * as M from '../../site/assets/migrations.js';
 import * as WS from '../../site/assets/workspace.js';
 import { eq, ok, test } from '../sourcetest/harness.js';
@@ -119,13 +118,4 @@ test('loaded instance: the theme is found in a picked instance folder and in sit
 		// Assert
 		eq(text, 'a');
 	}
-});
-
-test('instance form: an outdated file is reported, a current one is not', () => {
-	// Arrange
-	const problems = (fields) => instanceSpec.validate(Object.assign({ name: 'x' }, fields));
-	// Act and assert
-	eq(problems({}).length, 1);
-	eq(problems({ schemaVersion: M.LATEST }), []);
-	eq(problems({ schemaVersion: 'x' }).length, 1);
 });

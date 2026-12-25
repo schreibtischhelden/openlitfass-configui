@@ -44,7 +44,7 @@ test('versions: “none” lacks the keys added since 0.15.x, and “de” is it
 		['dateRange', 'endDate', 'hours'],
 	);
 	eq(none.schema('instance').root.fields.language.default, 'de');
-	eq(current.schema('instance').root.fields.language.default, undefined);
+	eq(current.schema('instance').root.fields.language.default, 'en');
 });
 
 test('versions: overrides replace properties and keep the rest of an entry, at any depth', () => {

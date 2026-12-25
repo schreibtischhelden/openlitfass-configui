@@ -86,9 +86,11 @@ export const categories = {
 | `min`, `max`, `maxLength`, `pattern`, `step` | limits |
 | `format` | with `control: 'text'`: `date`, `time` or `url` for the matching input of the browser |
 | `raw` | spaces at the ends of a text are kept |
+| `zeroUnset` | the core reads 0 as "not set"; the check of a loaded instance accepts it although it is below `min` |
 | `commas` | with `control: 'lines'`: shown comma-separated; a comma ends an entry, as a new line does |
 | `default` | the default of the core; shown, not written to a new file |
 | `choices` | allowed values of `select` and `choices` |
+| `anyCase` | the core takes the `choices` in any case and with spaces around them; the value of the file stays as it is |
 | `suggest` | suggestions: `categories`, `places`, `dayLists`, `timezones`, or `placeTypes`, which its page gives |
 | `when` | `{ key: 'type', in: ['json'] }`: shown only when that key, of the same object or of the file, has one of the values, or with `{ key: 'weekdays', filled: true }` any value; in a list, all conditions must hold |
 | `env` | the `OL_` variable that overrides the key |
@@ -271,6 +273,7 @@ A text with a [link](?page=places).
 | `lists` | `{ <path>: hooks }`, by the path of the list or map in the schema, see [Lists and maps](#lists-and-maps) |
 | `suggestions` | `{ <suggest>: (file) => names }`; without it, the names of the loaded instance |
 | `extras` | entries of fields that are no keys of the file, such as its name; their texts are `<kind>.<name>.label` and so on |
+| `fixed(loaded)` | values of keys without an input, such as `schemaVersion`; `loaded` is the content of the loaded file, `{}` or `undefined` for a new one |
 | `ready(ctx)` | called once, when the form is in the page and still empty |
 | any other | goes into the page spec as it is: `folder`, `file`, `drop`, `changed`, `imported`, `meta`, `restore`, `cleared` (`pagestate.js`) |
 
@@ -490,6 +493,11 @@ with an input or a reason, that no entry lacks its key in the core, that
 controls fit the types, that labels, sections and widgets exist and that every
 text of a section belongs to one. With a core checkout,
 `scripts/test.sh` also compares the generated part with a fresh one.
+
+`schema/fields/instance.js` holds the limits, defaults, choices
+and `OL_` variables of `instance.json`: the form and `corecheck.js` read them
+there. With a core checkout, `scripts/test.sh` hands them to the core's code
+(`tests/instance/`), so a limit that differs from the core fails the run.
 
 `tests/form/` checks the form builder: each control, the checks, sections,
 conditions and when a message is shown.

@@ -4,7 +4,6 @@
    tests/schema/. */
 
 import * as CORE from '../../site/assets/corecheck.js';
-import { logChoices, SERVE_LIMITS as serveLimits } from '../../site/assets/kinds/instance/fields.js';
 import { LATEST } from '../../site/assets/migrations.js';
 import { HoursError, hoursProblem, parseHours } from '../../site/assets/openinghours.js';
 import * as WS from '../../site/assets/workspace.js';
@@ -161,18 +160,6 @@ test('core check: opening hours give the reason the core gives', () => {
 		],
 	);
 	eq([parseHours('Mo-Fr 09:00-17:00').ph, parseHours('Mo-Fr 09:00-17:00; ph off').ph], [false, true]);
-});
-
-test('core check: the ranges are those of the instance form', () => {
-	const ranges = {};
-	CORE.ranges.forEach((r) => {
-		ranges[r.key] = [r.min, r.max];
-	});
-	serveLimits.forEach((l) => eq(ranges[l.key], [l.min, l.max], l.key));
-	eq(
-		[CORE.choices.logFormat.slice().sort(), CORE.choices.logLevel.slice().sort()],
-		[logChoices.logFormat.slice().sort(), logChoices.logLevel.slice().sort()],
-	);
 });
 
 test('loaded instance: what stops the core is reported with file and field, and nothing is removed', async () => {

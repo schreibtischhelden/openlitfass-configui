@@ -12,6 +12,8 @@
 
 import { parseDay, validDate } from './days.js';
 import { HoursError, parseHours } from './openinghours.js';
+import { instance } from './schema/fields/instance.js';
+import { choiceFor } from './schema/values.js';
 import { CURRENT_SCHEMA } from './schema/versions.js';
 
 const isObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -157,34 +159,13 @@ function validTimeZone(name) {
 
 /* ---------- instance.json (instance.Load, settings.Resolve) ---------- */
 
-const LANGUAGES = ['de', 'en'];
-const DEFAULT_LANGUAGE = 'en';
-const LANGUAGE_TAG = /^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$/;
-const YEAR_MINUTES = 365 * 24 * 60;
-const DAY_SECONDS = 24 * 60 * 60;
-/* zeroUnset: the core reads 0 as "not set" */
-const INT_RANGES = [
-	{ key: 'fetchIntervalMinutes', min: 0, max: YEAR_MINUTES },
-	{ key: 'fetchTimeoutMinutes', min: 1, max: YEAR_MINUTES, zeroUnset: true },
-	{ key: 'maxEventsPerSource', min: 1, max: 1000000, zeroUnset: true },
-	{ key: 'httpCacheMaxMB', min: 1, max: 1048576, zeroUnset: true },
-	{ key: 'maxConnections', min: 1, max: 1000000, zeroUnset: true },
-	{ key: 'maxConnectionsPerClient', min: 0, max: 1000000 },
-	{ key: 'headerTimeoutSeconds', min: 1, max: DAY_SECONDS },
-	{ key: 'bodyTimeoutSeconds', min: 1, max: DAY_SECONDS },
-	{ key: 'idleTimeoutSeconds', min: 1, max: DAY_SECONDS },
-	{ key: 'stallTimeoutSeconds', min: 1, max: DAY_SECONDS },
-	{ key: 'crowdedStallTimeoutSeconds', min: 1, max: DAY_SECONDS },
-	{ key: 'minRateGraceSeconds', min: 1, max: DAY_SECONDS },
-	{ key: 'minRateBytesPerSecond', min: 1, max: 1073741824 },
-	{ key: 'maxHeaderBytes', min: 1024, max: 16777216 },
-	{ key: 'shutdownDelaySeconds', min: 0, max: 60 },
-];
-const CHOICES = {
-	logClientIp: ['full', 'truncated', 'off'],
-	logFormat: ['text', 'json'],
-	logLevel: ['debug', 'info', 'warn', 'error'],
-};
+/* the limits and choices are written in the schema only; those of the current
+   core count for every version of the format */
+const { language: LANGUAGE, languages: LANGUAGES } = instance.fields;
+const LANGUAGE_TAG = new RegExp(`^(?:${LANGUAGE.pattern})$`);
+const INSTANCE_ENTRIES = Object.entries(instance.fields);
+const INT_RANGES = INSTANCE_ENTRIES.filter(([, entry]) => entry.control === 'number');
+const CHOICES = INSTANCE_ENTRIES.filter(([, entry]) => entry.control === 'select');
 
 /* schemaVersion is not looked at here: assets/migrations.js knows the
    formats */
@@ -194,29 +175,28 @@ function instanceProblems(obj) {
 	const zone = str(obj.timezone);
 	if (zone && !validTimeZone(zone)) p.push(`unknown time zone ${q(zone)}`);
 	const language = str(obj.language);
-	const tagged = LANGUAGE_TAG.test(language.trim());
+	const tagged = LANGUAGE_TAG.test(language);
 	if (language && !tagged) p.push('“language” must be a language tag such as en, de or de-AT');
 	if (Array.isArray(obj.languages)) {
 		const seen = [];
 		obj.languages.filter(isString).forEach((entry) => {
 			const code = entry.trim().toLowerCase();
-			if (LANGUAGES.indexOf(code) < 0)
-				p.push(`“languages”: there are no interface texts for ${q(entry)}, only for ${LANGUAGES.join(', ')}`);
+			if (!LANGUAGES.choices.includes(code))
+				p.push(`“languages”: there are no interface texts for ${q(entry)}, only for ${LANGUAGES.choices.join(', ')}`);
 			else if (seen.indexOf(code) >= 0) p.push(`“languages” lists ${q(code)} twice`);
 			else seen.push(code);
 		});
-		const base = (tagged ? language.trim() : DEFAULT_LANGUAGE).split('-')[0].toLowerCase();
+		const base = (tagged ? language.trim() : String(LANGUAGE.default)).split('-')[0].toLowerCase();
 		if (seen.indexOf(base) >= 0) p.push(`“languages” repeats ${q(base)}, which is already the language of the site`);
 	}
-	INT_RANGES.forEach((r) => {
-		const v = obj[r.key];
-		if (!Number.isInteger(v) || (r.zeroUnset && v === 0)) return;
-		if (v < r.min || v > r.max) p.push(`${q(r.key)} must be a whole number from ${r.min} to ${r.max}`);
+	INT_RANGES.forEach(([key, { min, max, zeroUnset }]) => {
+		const v = obj[key];
+		if (!Number.isInteger(v) || (zeroUnset && v === 0)) return;
+		if (v < min || v > max) p.push(`${q(key)} must be a whole number from ${min} to ${max}`);
 	});
-	Object.keys(CHOICES).forEach((key) => {
+	CHOICES.forEach(([key, entry]) => {
 		const v = str(obj[key]);
-		if (v && CHOICES[key].indexOf(v.trim().toLowerCase()) < 0)
-			p.push(`${q(key)} must be one of ${CHOICES[key].join(', ')}`);
+		if (v && choiceFor(entry, v) === undefined) p.push(`${q(key)} must be one of ${entry.choices.join(', ')}`);
 	});
 	return p;
 }
@@ -585,18 +565,14 @@ function sourceFileProblems(obj, ctx) {
 
 const effect = (kind) => EFFECTS[kind][0];
 const effectSentence = (kind) => EFFECTS[kind][1];
-const languages = { shipped: LANGUAGES, default: DEFAULT_LANGUAGE, tag: LANGUAGE_TAG };
 
 export {
-	CHOICES as choices,
 	effect,
 	effectSentence,
 	fieldIssues,
 	fieldProblems as fields,
 	fileProblems as file,
-	INT_RANGES as ranges,
 	kindOf,
-	languages,
 	safeURL,
 	sourceFileProblems as source,
 };

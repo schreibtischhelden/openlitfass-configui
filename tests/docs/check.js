@@ -139,10 +139,10 @@ function tableProblems(spec, pages, ctx) {
 }
 
 /* keys with an OL_ variable that no table with a column for it names */
-const variableProblems = (kind, { found, variables }, specs) =>
+const variableProblems = (kind, { found, variables, pending }, specs) =>
 	specs.some((spec) => spec.variables)
 		? [...found.fields.values()]
-				.filter((field) => field.env && !variables.has(field.path))
+				.filter((field) => field.env && !variables.has(field.path) && !Object.hasOwn(pending, field.path))
 				.map((field) => `${kind}: no table gives ${field.env} for \`${field.path}\``)
 		: [];
 

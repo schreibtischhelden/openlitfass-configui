@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<title>The limits of instance.json</title>
+</head>
+<body>
+	<!-- Opened by scripts/test.sh, which takes the limits, defaults, choices and
+	     variables of the schema from here for the core's Go code
+	     (parity_test.go). -->
+	<pre id="limits"></pre>
+	<script type="module">
+		import { CURRENT, load } from '../../site/assets/schema/versions.js';
+
+		const { fields } = (await load(CURRENT)).schema('instance').root;
+		const limits = Object.entries(fields)
+			.filter(([, field]) => field.control)
+			.map(([key, { type, min, max, zeroUnset, default: byDefault, choices, env }]) => ({
+				key, type: typeof type === 'string' ? type : 'list', min, max, zeroUnset, default: byDefault, choices, env,
+			}));
+		document.getElementById('limits').textContent = JSON.stringify(limits);
+	</script>
+</body>
+</html>
