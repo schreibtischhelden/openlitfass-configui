@@ -248,3 +248,11 @@ test('messages: a cause reads with the label of its field, at any place', () => 
 	eq(placeAt('places', 'places[0].type', file), ['Places', 'Stadtpark', 'Type']);
 	eq(placeAt('source', 'categoryMap.Kino.de', { categoryMap: { 'Kino.de': 'Film' } }).at(-2), 'Kino.de');
 });
+
+test('messages: a problem of a page without a file of the core has the label of its field', () => {
+	eq(
+		messageOf('compose', { path: 'port', code: 'compose-number', values: { min: 1, max: 65535 } }),
+		'Enter a number from 1 to 65535 for “Port”.',
+	);
+	eq(placeAt('legal', 'e-mail'), ['Who runs the site', 'E-mail']);
+});

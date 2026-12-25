@@ -484,6 +484,8 @@ Entries, sections, texts and the form are as described above. What differs:
 - **No `schemaPage`.** The page builds its form with `createForm(schema, options)`,
   keeps its own draft and shows the result itself. It reads the form with
   `values()`: `content()` leaves out what equals the default.
+- **Problems.** What the schema cannot say is a cause with a code, worded by
+  `messageOf` with the text `problem.<code>` from the texts of the kind.
 - **Drafts.** `fromDraft` of `form/plaindraft.js` turns a draft into values. It also
   reads the drafts from before these forms had a schema, so the name of a field
   stays when its label changes.

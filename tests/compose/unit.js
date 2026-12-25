@@ -1,10 +1,10 @@
 /* Unit tests of the compose generator (site/assets/composegen.js). */
 import * as C from '../../site/assets/composegen.js';
 import { fromDraft } from '../../site/assets/form/plaindraft.js';
+import { messageOf } from '../../site/assets/messages.js';
 import { instance } from '../../site/assets/schema/fields/instance.js';
 import { pageSchema } from '../../site/assets/schema/pagekinds.js';
 import { goDuration, ONLY_VARIABLES } from '../../site/assets/schema/variables.js';
-import { t } from '../../site/assets/texts/t.js';
 import { eq, test } from '../sourcetest/harness.js';
 
 const pin = window.COMPOSE_PIN;
@@ -94,7 +94,7 @@ test('compose: each problem names a field of the form', () => {
 	eq(problems.length, 14 + C.variables.length);
 	eq(
 		problems.filter(({ path, code, values }) => {
-			const text = t(`problem.${code}`, { label: path, ...values });
+			const text = messageOf('compose', { path, code, values });
 			return !fields[path] || text.includes('{') || text.startsWith('problem.');
 		}),
 		[],
