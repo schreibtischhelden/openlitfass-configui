@@ -35,10 +35,12 @@ const COLUMNS = [
 	{ label: 'Name', render: ({ value }) => value.name },
 	{ label: 'Type', render: ({ value }) => value.type || '' },
 ];
-// a place is used by its id or one of its refs
+// a place is used by its id or one of its refs; the refs also match what a
+// source reads at run time
 const USED_IN = usageColumn(
 	() => WS.placeRefs(),
 	({ value }) => [value.id, ...(value.refs || [])],
+	({ value }) => !!value.refs?.length,
 );
 
 /* fills the ID from the name; the one of the page that is open */
