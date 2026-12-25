@@ -2,31 +2,33 @@
    and writing theme.css and, with the core's stylesheets
    (window.CORE_TOKENS, window.CORE_STYLES, written by scripts/test.sh),
    the parity of the colour roles. */
+import * as Colour from '../../site/assets/colour.js';
 import * as Theme from '../../site/assets/theme.js';
+import * as Tokens from '../../site/assets/themetokens.js';
 import { eq, ok, test } from '../sourcetest/harness.js';
 
 const none = () => ({ light: {}, dark: {} });
-const hex = (c) => Theme.toHex(c, true);
-const offered = Theme.ROLES.flatMap((group) => group.items.map((role) => role.token));
+const hex = (c) => Colour.toHex(c, true);
+const offered = Tokens.ROLES.flatMap((group) => group.items.map((role) => role.token));
 
 /* ---------- colours ---------- */
 
 test('theme: reads the notations of a colour', () => {
-	eq(Theme.parse('#abc'), { r: 170, g: 187, b: 204, a: 1 });
-	eq(Theme.parse('#2F3E4E'), { r: 47, g: 62, b: 78, a: 1 });
-	eq(Theme.parse('rgb(0 0 0 / 0.4)'), { r: 0, g: 0, b: 0, a: 0.4 });
-	eq(Theme.parse('rgba(1, 2, 3, 50%)'), { r: 1, g: 2, b: 3, a: 0.5 });
-	eq(hex(Theme.parse('hsl(0 100% 50%)')), '#ff0000');
+	eq(Colour.parse('#abc'), { r: 170, g: 187, b: 204, a: 1 });
+	eq(Colour.parse('#2F3E4E'), { r: 47, g: 62, b: 78, a: 1 });
+	eq(Colour.parse('rgb(0 0 0 / 0.4)'), { r: 0, g: 0, b: 0, a: 0.4 });
+	eq(Colour.parse('rgba(1, 2, 3, 50%)'), { r: 1, g: 2, b: 3, a: 0.5 });
+	eq(hex(Colour.parse('hsl(0 100% 50%)')), '#ff0000');
 });
 
 test('theme: refuses what is not a single colour', () => {
 	['', 'bluish', '#12345', 'currentColor', 'inherit', 'red; } body { color: red', 'red/**/', 'var(--x)'].forEach(
-		(text) => eq(Theme.parse(text), null, text),
+		(text) => eq(Colour.parse(text), null, text),
 	);
 });
 
 test('theme: contrast follows WCAG', () => {
-	const at = (a, b) => Theme.contrast(Theme.parse(a), Theme.parse(b)).toFixed(2);
+	const at = (a, b) => Colour.contrast(Colour.parse(a), Colour.parse(b)).toFixed(2);
 	eq(at('#000', '#fff'), '21.00');
 	eq(at('#fff', '#fff'), '1.00');
 	eq(at('#767676', '#fff'), '4.54');
@@ -181,12 +183,12 @@ test('theme: colours of the instance’s own rules count as its defaults', () =>
 /* ---------- the table ---------- */
 
 test('theme: every token is either offered or has a reason for none', () => {
-	eq(offered.concat(Object.keys(Theme.NOT_OFFERED)).sort(), Object.keys(Theme.DEFAULTS.light).sort());
+	eq(offered.concat(Object.keys(Tokens.NOT_OFFERED)).sort(), Object.keys(Tokens.DEFAULTS.light).sort());
 });
 
 test('theme: every pair names known colours', () => {
-	Theme.PAIRS.forEach((pair) =>
-		[pair.fg].concat(pair.on).forEach((name) => ok(offered.indexOf(name) >= 0 || Theme.GROUNDS[name], name)),
+	Tokens.PAIRS.forEach((pair) =>
+		[pair.fg].concat(pair.on).forEach((name) => ok(offered.indexOf(name) >= 0 || Tokens.GROUNDS[name], name)),
 	);
 });
 
@@ -202,7 +204,7 @@ function parityTests() {
 			const text = value('light', name) || '';
 			const ref = /^var\((--[\w-]+)\)$/.exec(text);
 			if (ref) return seen.indexOf(ref[1]) < 0 && isColour(ref[1], seen.concat([ref[1]]));
-			return /^color-mix\(/.test(text) || !!Theme.parse(text);
+			return /^color-mix\(/.test(text) || !!Colour.parse(text);
 		};
 		const result = none();
 		Object.keys(found.light)
@@ -218,11 +220,11 @@ function parityTests() {
 		return result;
 	}
 
-	Theme.MODES.forEach((mode) => {
+	Tokens.MODES.forEach((mode) => {
 		test(`theme parity: the form knows every colour token of the core, ${mode}`, () => {
 			// Arrange
 			const core = coreColours()[mode];
-			const known = Theme.DEFAULTS[mode];
+			const known = Tokens.DEFAULTS[mode];
 			// Act
 			const differences = Object.keys(Object.assign({}, core, known))
 				.filter((name) => String(core[name]).toLowerCase() !== String(known[name]).toLowerCase())
@@ -237,19 +239,48 @@ function parityTests() {
 		// Arrange
 		const used = new Set((window.CORE_STYLES.match(/var\(--[\w-]+/g) || []).map((m) => m.slice(4)));
 		// Act
-		const gaps = Object.keys(Theme.NOT_OFFERED).filter((name) => used.has(name) && !Theme.NOT_OFFERED[name].via);
+		const gaps = Object.keys(Tokens.NOT_OFFERED).filter((name) => used.has(name) && !Tokens.NOT_OFFERED[name].via);
 		// Assert
 		ok(used.has('--color-bg'), 'the stylesheets were not read');
 		eq(gaps, []);
 	});
 
 	test('theme parity: a token set through another role is only its alias', () => {
-		Object.keys(Theme.NOT_OFFERED)
-			.filter((name) => Theme.NOT_OFFERED[name].via)
+		Object.keys(Tokens.NOT_OFFERED)
+			.filter((name) => Tokens.NOT_OFFERED[name].via)
 			.forEach((name) => {
-				eq(coreColours().light[name], `var(${Theme.NOT_OFFERED[name].via})`, name);
+				eq(coreColours().light[name], `var(${Tokens.NOT_OFFERED[name].via})`, name);
 			});
 	});
 }
 
 if (window.CORE_TOKENS) parityTests();
+
+/* ---------- what the form says ---------- */
+
+const report = (values) => {
+	const set = Theme.colours('', values);
+	return { pairs: Theme.pairs(set), before: Theme.pairs(Theme.colours('', none())), close: Theme.closeStates(set) };
+};
+const notes = (token, values) => Theme.fieldNotes({ token: token, mode: 'light', invalid: false }, values, report(values));
+
+test('theme: a field says where its colour is hard to read', () => {
+	const values = none();
+	values.light['--color-text'] = '#cccccc';
+	ok(notes('--color-text', values).some((note) => note.includes('on “Card background”, needs 4.5:1')), 'no note');
+	// the ground is only blamed once a colour was chosen for it
+	eq(notes('--color-surface', values), []);
+});
+
+test('theme: an invalid field only says so', () => {
+	const got = Theme.fieldNotes({ token: '--color-text', mode: 'light', invalid: true }, none(), report(none()));
+	eq(got.length, 1);
+});
+
+test('theme: the summary counts the failing pairs of both modes', () => {
+	const values = none();
+	values.light['--color-text'] = '#cccccc';
+	const { pairs, before } = report(values);
+	const got = Theme.summary(pairs, before);
+	ok(got.count > 0 && got.text.startsWith(`⚠ ${got.count} of ${pairs.length * 2} `), got.text);
+});
