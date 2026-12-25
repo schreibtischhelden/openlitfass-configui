@@ -4,7 +4,8 @@
    text and background pairs, and the resulting site/css/theme.css
    (assets/theme.js). */
 import { parse, toHex } from './colour.js';
-import { button, downloadBlob, downloadZip, el } from './configui.js';
+import { downloadBlob, downloadZip } from './downloads.js';
+import { button, el } from './elements.js';
 import * as T from './theme.js';
 import { preview, span } from './themepreview.js';
 import { labelOf, MODES, ROLES } from './themetokens.js';

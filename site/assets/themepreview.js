@@ -1,6 +1,6 @@
 /* openLitfass config: the preview of the page Theme, pieces of the core's
    interface drawn with the colour tokens set on the returned element. */
-import { el } from './configui.js';
+import { el } from './elements.js';
 
 const span = (cls, children) => el('span', { class: cls }, [].concat(children || []));
 

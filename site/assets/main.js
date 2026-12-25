@@ -9,21 +9,19 @@
    assets/setup.js, a classic script that runs before the renderer starts,
    marks every rendered region with data-cfg-rendered; the regions marked
    by the time this module runs are set up at once. */
-import { setUpComposePage } from './composeform.js';
-import { setUpPage } from './configui.js';
+import { setUpPage } from './pages.js';
 import { enhanceSidebar, setUpHeading, setUpMenu } from './shell.js';
-import { setUpThemePage } from './themeform.js';
+import { restore } from './workspace.js';
 
 const REGIONS = {
 	header: enhanceSidebar,
 	main: (main) => {
 		setUpHeading(main);
 		setUpPage(main);
-		setUpThemePage(main);
-		setUpComposePage(main);
 	},
 };
 
+restore();
 setUpMenu();
 
 document.addEventListener('mdp:rendered', (event) => {

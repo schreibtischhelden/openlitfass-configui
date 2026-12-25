@@ -37,7 +37,7 @@ import * as REFS from './references.js';
 const KEY = 'ol-config-workspace';
 const listeners = [];
 
-let state = read();
+let state = null;
 
 function read() {
 	try {
@@ -45,6 +45,12 @@ function read() {
 		if (raw?.files && typeof raw.files === 'object') return raw;
 	} catch {}
 	return null;
+}
+
+/* reads the instance kept in this browser; called once by main.js, so that
+   importing the module does nothing */
+function restore() {
+	state = read();
 }
 
 function persist() {
@@ -324,6 +330,7 @@ export {
 	renameCategory,
 	renameDayList,
 	renamePlace,
+	restore,
 	save,
 	saveText,
 	THEME,
