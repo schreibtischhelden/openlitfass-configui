@@ -4,13 +4,28 @@
 /** @type {import('../t.js').Texts} */
 export const inbox = {
 	'inbox.section.event.title': 'Event',
+	'inbox.section.event.intro': 'These fields apply to every occurrence of a recurring event.',
+	'inbox.section.event.docs': 'Event fields in the docs',
+	'inbox.section.event.docsPage': 'inbox#a-single-event',
 	'inbox.section.location.title': 'Location',
+	'inbox.section.location.intro': 'A place from places.json shows the event on its place page.',
+	'inbox.section.location.docs': 'Places in the docs',
+	'inbox.section.location.docsPage': 'places',
 	'inbox.section.location.empty': 'Where the event takes place',
 	'inbox.section.price.title': 'Price and attributes',
+	'inbox.section.price.intro': 'An event without a price here counts as free.',
+	'inbox.section.price.docs': 'Price fields in the docs',
+	'inbox.section.price.docsPage': 'inbox#a-single-event',
 	'inbox.section.price.empty': 'Free unless you give a price',
 	'inbox.section.repeat.title': 'Recurring event',
+	'inbox.section.repeat.intro': 'Leave this empty for a single event on the date above.',
+	'inbox.section.repeat.docs': 'Recurring events in the docs',
+	'inbox.section.repeat.docsPage': 'inbox#recurring-events',
 	'inbox.section.repeat.empty': 'For opening hours, weekly classes and similar',
 	'inbox.section.file.title': 'File',
+	'inbox.section.file.intro': 'A single event’s file stays in inbox/ until its day has passed.',
+	'inbox.section.file.docs': 'Life cycle of an inbox file',
+	'inbox.section.file.docsPage': 'inbox#life-cycle-of-an-inbox-file',
 
 	'inbox.title.label': 'Title',
 	'inbox.title.example': 'Flohmarkt auf dem Marktplatz',
@@ -36,8 +51,7 @@ export const inbox = {
 	'inbox.url.label': 'Link',
 	'inbox.url.example': 'https://flohmarkt.example/',
 	'inbox.image.label': 'Image',
-	'inbox.image.hint':
-		'Optional: https URL of an image at its source. It is linked, not copied; visitors load it after a click or as they have set it.',
+	'inbox.image.hint': 'https URL of an image at its source, which is linked, not copied.',
 	'inbox.image.example': 'https://flohmarkt.example/plakat.jpg',
 
 	'inbox.location.label': 'Location',
@@ -47,8 +61,7 @@ export const inbox = {
 	'inbox.location.address.example': 'Musterstraße 1, 99999 Musterstadt',
 	'inbox.location.lat.label': 'Location latitude',
 	'inbox.location.lng.label': 'Location longitude',
-	'inbox.location.lng.hint':
-		'Optional: coordinates of the venue, both or neither. They are used by area filters and shown on a map.',
+	'inbox.location.lng.hint': 'Coordinates of the venue, both or neither, for area filters and the map.',
 	'inbox.place.label': 'Place',
 	'inbox.place.hint': 'Optional: id or ref of a place in places.json.',
 	'inbox.place.example': 'marktplatz',
@@ -61,7 +74,7 @@ export const inbox = {
 	'inbox.price.free.label': 'Free',
 	'inbox.price.amount.label': 'Amount in euros',
 	'inbox.price.amount.hint':
-		'A price without a kind, shown as “12 €”. Leave it empty when you give advance or door prices.',
+		'A price without a kind, shown as “12 €”; leave it empty when you give advance or door prices.',
 	'inbox.price.advance.label': 'Advance in euros',
 	'inbox.price.advance.hint': 'Advance-sale price (Vorverkauf), shown as “VVK 11,34 €”.',
 	'inbox.price.door.label': 'Door in euros',
@@ -82,7 +95,7 @@ export const inbox = {
 	'inbox.repeat.from.example': '2026-10-01 or 10-01',
 	'inbox.repeat.from.error.pattern': 'Enter “From” as YYYY-MM-DD or MM-DD.',
 	'inbox.repeat.until.label': 'Until',
-	'inbox.repeat.until.hint': 'End of the period, in the same form as From. Optional for a date.',
+	'inbox.repeat.until.hint': 'End of the period, in the same form as From; optional for a date.',
 	'inbox.repeat.until.example': '2027-03-31 or 03-31',
 	'inbox.repeat.until.error.pattern': 'Enter “Until” as YYYY-MM-DD or MM-DD.',
 	'inbox.repeat.dates.label': 'Additional dates',
@@ -96,7 +109,7 @@ export const inbox = {
 
 	'inbox.file_name.label': 'File name',
 	'inbox.file_name.hint':
-		'Without .json. The file name is the event’s stable ID: do not rename the file later. Filled in from date and title.',
+		'The event’s stable ID, without .json and filled in from date and title: do not rename the file later.',
 	'inbox.file_name.example': '2026-12-05-flohmarkt-auf-dem-marktplatz',
 	'inbox.file_name.error.required': 'Enter “File name”, for example 2026-12-05-flohmarkt.',
 	'inbox.file_name.error.pattern': 'Use only letters, digits, “-”, “_” and “.” in “File name”.',
