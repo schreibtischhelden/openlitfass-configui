@@ -24,9 +24,21 @@ function filePath(shell, obj) {
 	return (shell.spec.folder || '') + fileName(shell, obj);
 }
 
-/* fills the form from the object of a file */
-function load(shell, obj) {
+/* fills the form from the object of a file; text: the file it was read from,
+   if there is one */
+function load(shell, obj, text) {
 	shell.spec.load(shell.ctx, obj);
+	shell.source = text === undefined ? null : { text: text, before: fileText(current(shell)) };
+}
+
+/* the file to show, copy and download: the text it was loaded from while
+   its content is the same, else written anew */
+function outputText(shell, obj) {
+	const written = fileText(obj);
+	const { source, ctx } = shell;
+	if (source?.before === written) return source.text;
+	// changed back to what was loaded before this page was opened
+	return (ctx.bound && WS.textWith(ctx.bound, obj)) || written;
 }
 
 /* ctx.bound: the path of the file in the loaded instance that this page
@@ -63,7 +75,7 @@ function openFromInstance(shell, path) {
 		return false;
 	}
 	bind(shell, path);
-	load(shell, obj);
+	load(shell, obj, WS.text(path));
 	if (shell.spec.imported) shell.spec.imported(shell.ctx, path.split('/').pop());
 	shell.ctx.touched = false;
 	shell.ctx.commit = false;
@@ -116,13 +128,13 @@ function saveToInstance(shell, obj) {
    loaded instance and keeps the draft */
 function show(shell, obj) {
 	const { spec, ctx, main } = shell;
-	const text = fileText(obj);
-	shell.code.textContent = text;
 	if (spec.changed) spec.changed(obj, ctx);
 	const problems = spec.validate(obj, ctx);
 	const taken = saveToInstance(shell, obj);
 	if (taken) problems.unshift({ text: taken, field: field(main, 'file_name') });
-	const untouched = !ctx.touched && !ctx.bound && text === shell.emptyText;
+	const text = outputText(shell, obj);
+	shell.code.textContent = text;
+	const untouched = !ctx.touched && !ctx.bound && fileText(obj) === shell.emptyText;
 	shell.result.update({
 		problems: problems,
 		notes: spec.notes(ctx),
@@ -130,7 +142,9 @@ function show(shell, obj) {
 		state: fileState({ instance: !!WS.active(), saved: !!ctx.bound && !taken }),
 		untouched: untouched,
 	});
-	keepDraft(shell.page, { obj: obj, meta: spec.meta ? spec.meta(ctx) : null });
+	// the text of an imported file, for a download after a reload
+	const own = !ctx.bound && text === shell.source?.text ? { text } : {};
+	keepDraft(shell.page, { obj: obj, meta: spec.meta ? spec.meta(ctx) : null, ...own });
 }
 
 /* rebuilds the file once after the changes of this task */
@@ -143,4 +157,4 @@ function refresh(shell) {
 	});
 }
 
-export { bind, current, fileName, load, newFile, openFromInstance, refresh };
+export { bind, current, fileName, load, newFile, openFromInstance, outputText, refresh };

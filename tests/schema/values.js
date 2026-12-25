@@ -278,10 +278,7 @@ test('values: unknown keys stay at every depth', () => {
 
 test('values: a name like __proto__ is a key like any other', () => {
 	const loaded = JSON.parse('{"type":"json","name":"x","labels":{"__proto__":"a"},"__proto__":{"b":1}}');
-	eqText(
-		edit(fixture, loaded, nothing),
-		JSON.parse('{"name":"x","type":"json","labels":{"__proto__":"a"},"__proto__":{"b":1}}'),
-	);
+	eqText(edit(fixture, loaded, nothing), loaded);
 });
 
 test('values: a key in another case is the same key, as in the core', () => {
@@ -357,16 +354,50 @@ test('values: a loaded text gets its long form when needed, a loaded long form s
 	eq(file.extract, { a: { selector: 'h1', all: true }, b: { selector: 'h2' }, c: 'h4' });
 });
 
-test('values: keys are in the key order, unknown ones after them as loaded', () => {
+test('values: a new file has the keys in the key order', () => {
+	const values = { tags: ['a'], type: 'json', steps: [{ value: { url: 'x', note: 'n' } }], name: 'x' };
+	eqText(toFile(fixture, values).file, { name: 'x', type: 'json', tags: ['a'], steps: [{ note: 'n', url: 'x' }] });
+});
+
+test('values: a loaded file keeps the order of its keys at every depth', () => {
 	const loaded = { z: 1, tags: ['a'], type: 'json', b: 2, steps: [{ x: 1, url: 'x', note: 'n' }], name: 'x' };
-	eqText(edit(fixture, loaded, nothing), {
-		name: 'x',
-		type: 'json',
-		tags: ['a'],
-		steps: [{ note: 'n', url: 'x', x: 1 }],
-		z: 1,
-		b: 2,
+	eqText(edit(fixture, loaded, nothing), loaded);
+	const changed = edit(fixture, loaded, (values) => {
+		values.name = 'y';
+		values.steps[0].value.note = 'm';
 	});
+	eqText(changed, { ...loaded, steps: [{ x: 1, url: 'x', note: 'm' }], name: 'y' });
+	const removed = edit(fixture, loaded, (values) => {
+		delete values.tags;
+	});
+	eqText(removed, { z: 1, type: 'json', b: 2, steps: loaded.steps, name: 'x' });
+});
+
+test('values: a key in another case keeps its place', () => {
+	const loaded = { Type: 'json', NAME: 'x' };
+	eqText(edit(fixture, loaded, nothing), { type: 'json', name: 'x' });
+});
+
+test('values: a new key stands where the key order puts it among its neighbours', () => {
+	const schema = kindOf(
+		{
+			a: ['s', { control: 'text' }],
+			b: ['s', { control: 'text' }],
+			c: ['s', { control: 'text' }],
+			d: ['s', { control: 'text' }],
+		},
+		{ keyOrder: ['a', 'b', 'c', 'd'] },
+	);
+	const withKeys = (loaded, keys) => edit(schema, loaded, (values) => Object.assign(values, keys));
+	// after the key before it, also in a file in another order
+	eqText(withKeys({ d: '1', x: 1, a: '1' }, { b: '2' }), { d: '1', x: 1, a: '1', b: '2' });
+	eqText(withKeys({ a: '1', x: 1, d: '1' }, { c: '2', b: '2' }), { a: '1', b: '2', c: '2', x: 1, d: '1' });
+	// before the key after it
+	eqText(withKeys({ x: 1, c: '1' }, { a: '2' }), { x: 1, a: '2', c: '1' });
+	// among unknown keys only
+	eqText(withKeys({ x: 1 }, { b: '2' }), { b: '2', x: 1 });
+	// in an empty object
+	eqText(withKeys({}, { d: '2', a: '2' }), { a: '2', d: '2' });
 });
 
 /* ---------- unknown ---------- */
@@ -418,6 +449,23 @@ function entryFor(type) {
 }
 const entriesFor = (keys) => Object.fromEntries(Object.entries(keys).map(([name, type]) => [name, entryFor(type)]));
 
+const linesOf = (obj) => JSON.stringify(obj, null, 2).split('\n');
+
+/* changes the first name in the values of a form, or the first text of a list; whether there was one */
+function changeName(values) {
+	for (const [key, value] of Object.entries(values)) {
+		const isName = Array.isArray(values) || ['name', 'label', 'title', 'shortName'].includes(key);
+		if (isName && typeof value === 'string') {
+			values[key] = `${value} (changed)`;
+			return true;
+		}
+		if (Array.isArray(value) || value?.value) {
+			if (changeName(value.value ?? value)) return true;
+		}
+	}
+	return false;
+}
+
 const eqSaved = (schema, obj) => eq(toFile(schema, toForm(schema, obj), obj), { file: obj, leftOut: [] });
 
 if (window.CORE_EXAMPLES) {
@@ -438,6 +486,16 @@ if (window.CORE_EXAMPLES) {
 	examples.forEach(({ path, obj, kind }) => {
 		test(`values: ${path} is unchanged with its schema`, () => {
 			eqSaved(resolve(kind, CURRENT_SCHEMA[kind], ADDITIONS[kind]), obj);
+		});
+		test(`values: one changed field of ${path} is one changed line`, () => {
+			// Arrange
+			const schema = resolve(kind, CURRENT_SCHEMA[kind], ADDITIONS[kind]);
+			const before = linesOf(obj);
+			// Act
+			const after = linesOf(edit(schema, obj, (values) => ok(changeName(values), 'no field to change')));
+			// Assert
+			eq(after.length, before.length);
+			eq(after.filter((line, i) => line !== before[i]).length, 1);
 		});
 	});
 }

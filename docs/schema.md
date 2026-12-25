@@ -88,7 +88,7 @@ export const categories = {
 | `sections` | the sections of the page in their order: `id`, `open` (starts open), `when` |
 | `fields` | one entry per key, in display order |
 | `root` | instead of `fields`: the entry of the file itself when it is a map (`holidays.json`) |
-| `keyOrder` | order of the keys in the saved file, where it differs from the display order; keys it does not name follow |
+| `keyOrder` | order of the keys in a new file, where it differs from the display order; keys it does not name follow |
 
 ## An entry
 
@@ -244,7 +244,21 @@ not. A changed value of a type with `short` is written as a plain text when
 only that key is set. A key in another case (`Name`) is the same key, as in the
 core, and gets the spelling of the schema.
 
-Keys are in the order of `keyOrder`, unknown ones follow in their loaded order.
+### The order of the keys
+
+- A loaded object keeps the order of its keys, unknown ones included, at every
+  depth. A key that goes leaves the others in place.
+- A new key stands after the nearest key before it in `keyOrder`, or else before
+  the nearest one after it. With only unknown keys around it, it comes first.
+- A new file or object is in the order of `keyOrder`.
+
+Only the order is kept, not the layout: a changed file is written with two spaces
+per level and one value per line, so an object or list that stood on one line is
+spread out. A page gives an unchanged file as the text it was loaded from, also in
+its download and copy.
+
+### Conditions without a value
+
 A condition whose key has no value looks at the default of that key, or at the
 value `given` returns for it: a source with a preset has the type of the preset,
 which its file does not name.
