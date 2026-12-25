@@ -155,6 +155,7 @@ const TABLES = {
 	inbox: INBOX,
 	categories: { categories: ['Categories'], fallback: ['Fallback', 'Fallback category'] },
 	places: { places: ['Places'], types: ['Place types'], publicHolidays: ['Public holidays'] },
+	holidays: { lists: ['Day lists'] },
 };
 
 /* the fields below a key that have labels of their own */

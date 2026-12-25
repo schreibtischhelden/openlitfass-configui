@@ -3,10 +3,10 @@
    the Legal page (site/assets/legal/) and the report of the start page
    (site/assets/workspaceui/). */
 
-import { CORE_SCHEMA } from '../../site/assets/coreschema.js';
 import * as CHECK from '../../site/assets/instancecheck.js';
 import { existingNote, legalProblems, linksQuestion, otherLinks } from '../../site/assets/legal/rules.js';
 import { imprintMarkdown, privacyMarkdown } from '../../site/assets/legal/templates.js';
+import { CORE_SCHEMA } from '../../site/assets/schema/core/0.16.0.js';
 import { escapeHtml, frameBody, frameHead, pageHref, siteOf } from '../../site/assets/sitepages/frame.js';
 import { pageNameProblems, replaceQuestion } from '../../site/assets/sitepages/pagenames.js';
 import { fieldPlace } from '../../site/assets/workspaceui/fieldplaces.js';
@@ -155,7 +155,8 @@ test('workspaceui: the changes of a migration step by file', () => {
 
 test('workspaceui: every field of the core has its place on a page', () => {
 	const unnamed = Object.entries(CORE_SCHEMA).flatMap(([kind, node]) =>
-		Object.keys(node.o)
+		// holidays.json is a map of day lists, not a set of fields
+		Object.keys(node.o || {})
 			// written by openLitfass itself, or without an input
 			.filter(
 				(key) =>
