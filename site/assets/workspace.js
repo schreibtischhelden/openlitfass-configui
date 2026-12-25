@@ -19,6 +19,7 @@
 	const HTML_PATH = /^site\/([^/]+)\.html$/i;
 	const CUSTOM_SCRIPT = 'site/custom-script.js';
 	const MIGRATIONS = window.OLMigrations;
+	const CORE = window.OLCoreCheck;
 	const THEME = MIGRATIONS.THEME;
 	// also when only site/css/, or the file itself, was picked
 	const THEME_PATH = /^(?:(?:site\/)?css\/)?theme\.css$/i;
@@ -310,26 +311,8 @@
 
 	/* ---------- day patterns and day lists (holidays.json) ---------- */
 
-	/* one day pattern as the core reads it (internal/sources/days.go):
-	   YYYY-MM-DD, MM-DD, *-DD or easter±N; null if it is none of them */
-	function parseDay(text) {
-		const s = String(text).trim();
-		const easter = /^easter(?:([+-]\d+))?$/.exec(s);
-		if (easter) return { kind: 'easter', offset: easter[1] ? parseInt(easter[1], 10) : 0 };
-		if (s.indexOf('easter') === 0) return null;
-		const valid = (y, m, d) => {
-			const date = new Date(Date.UTC(y, m - 1, d));
-			return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
-		};
-		let m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
-		if (m && valid(+m[1], +m[2], +m[3])) return { kind: 'once', year: +m[1], month: +m[2], day: +m[3] };
-		m = /^\*-(\d{2})$/.exec(s);
-		if (m && +m[1] >= 1 && +m[1] <= 31) return { kind: 'monthly', day: +m[1] };
-		// 2000 is a leap year, so 02-29 is accepted
-		m = /^(\d{2})-(\d{2})$/.exec(s);
-		if (m && valid(2000, +m[1], +m[2])) return { kind: 'yearly', month: +m[1], day: +m[2] };
-		return null;
-	}
+	/* one day pattern as the core reads it: assets/corecheck.js */
+	const parseDay = CORE.parseDay;
 
 	/* the named lists of a holidays.json object (only array values count) */
 	function dayLists(obj) {
@@ -443,12 +426,39 @@
 		return list.length ? [{ path: THEME, text: 'uses names that openLitfass ' + now.version + ' no longer has, so these colours have no effect. Rename them: ' + list.join(', ') + '.' }] : [];
 	}
 
-	/* problems across files, for the start page */
-	function check() {
+	/* what the core refuses in the files (assets/corecheck.js). An instance
+	   in another format is left alone: the core reports only the format then,
+	   and the migration may still change the files. presets: the presets of
+	   the core by name, if known. */
+	function coreProblems(presets) {
+		const config = get('instance.json');
+		if (config && MIGRATIONS.status(config).state !== 'current') return [];
+		const holidays = get('holidays.json');
+		const ctx = {
+			presets: presets || undefined,
+			lists: holidays ? dayLists(holidays) : null,
+			listsBroken: state.files['holidays.json'] !== undefined && (!holidays || dayListProblems(holidays).length > 0),
+		};
+		const problems = [];
+		sortedPaths().forEach((path) => {
+			const kind = CORE.kindOf(path);
+			const obj = kind ? get(path) : null;
+			if (!obj) return;
+			// day lists that do not exist are reported with the other references
+			const fileCtx = kind === 'inbox' ? {} : ctx;
+			CORE.file(path, obj, fileCtx).forEach((text) => problems.push({ path: path, text: CORE.effect(kind) + ': ' + text + '.' }));
+		});
+		return problems;
+	}
+
+	/* problems across files, for the start page; opts.presets: see
+	   coreProblems */
+	function check(opts) {
 		const problems = [];
 		if (!state) return problems;
 		sortedPaths().forEach((path) => { if (!isText(path) && !get(path)) problems.push({ path: path, text: 'is not valid JSON.' }); });
 		problems.push(...formatProblems());
+		problems.push(...coreProblems(opts && opts.presets));
 		const cats = categoryNames();
 		if (cats) {
 			categoryRefs().forEach((r) => {

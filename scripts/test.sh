@@ -6,7 +6,10 @@
 # checkout for the run) and check that the test mode gives the same events.
 # The same run collects the fields of the core's config structs
 # (tests/fields) and checks that the forms offer each of them, and checks
-# the migrated instances of tests/migrations/cases.json with the core.
+# the migrated instances of tests/migrations/cases.json with the core. The
+# check of a loaded instance (site/assets/corecheck.js) is held to the core
+# too: its field list (site/assets/coreschema.js) to the core's structs and
+# its verdicts to the core's loaders (tests/corecheck).
 #
 # The compose generator (tests/compose) is checked the same way: its unit
 # tests, `docker compose config` on the files it writes and, with a core
@@ -49,7 +52,19 @@ if [ -n "${1:-}" ]; then
   harness5="$core/backend/internal/categories/zz_configui_fields_test.go"
   harness6="$core/backend/internal/categories/zz_configui_walk_test.go"
   harness8="$core/backend/internal/instance/zz_configui_migrations_test.go"
-  trap 'rm -f "$harness" "$harness2" "$harness3" "$harness4" "$harness5" "$harness6" "$harness7" "$harness8"' EXIT
+  # the check of a loaded instance (tests/corecheck): schema and verdicts
+  harness9="$core/backend/internal/sources/zz_configui_schema_test.go"
+  harness10="$core/backend/internal/sources/zz_configui_schemawalk_test.go"
+  harness11="$core/backend/internal/categories/zz_configui_schema_test.go"
+  harness12="$core/backend/internal/categories/zz_configui_schemawalk_test.go"
+  harness13="$core/backend/internal/sources/zz_configui_corecheck_test.go"
+  trap 'rm -f "$harness" "$harness2" "$harness3" "$harness4" "$harness5" "$harness6" "$harness7" "$harness8" "$harness9" "$harness10" "$harness11" "$harness12" "$harness13"' EXIT
+  cp tests/corecheck/schema_sources_test.go "$harness9"
+  cp tests/corecheck/schema_walk_test.go "$harness10"
+  cp tests/corecheck/schema_categories_test.go "$harness11"
+  sed 's/^package sources$/package categories/' tests/corecheck/schema_walk_test.go > "$harness12"
+  cp tests/corecheck/verdict_test.go "$harness13"
+  mkdir -p "$out/schema"
   cp tests/migrations/parity_test.go "$harness8"
   cp tests/fields/sources_test.go "$harness3"
   cp tests/fields/walk_test.go "$harness4"
@@ -61,25 +76,60 @@ if [ -n "${1:-}" ]; then
   run4="go test -count=1 -run ^TestConfigUIComposeParity\$ ./internal/settings/"
   run3="go test -count=1 -run ^TestConfigUIFields\$ ./internal/sources/ ./internal/categories/"
   run5="go test -count=1 -run ^TestConfigUIMigrations\$ ./internal/instance/"
+  run6="go test -count=1 -run ^TestConfigUISchema\$ ./internal/sources/ ./internal/categories/"
+  run7="go test -count=1 -run ^TestConfigUICoreCheck\$ ./internal/sources/"
   if command -v go >/dev/null 2>&1; then
     (cd "$core/backend" && CONFIGUI_CASES="$root/tests/sourcetest/cases.json" CONFIGUI_EXPECTED="$root/$out/expected.json" $run)
     (cd "$core/backend" && CONFIGUI_LIMITS="$root/tests/instance/limits.json" $run2)
     (cd "$core/backend" && CONFIGUI_VARIABLES="$root/tests/compose/variables.json" $run4)
     (cd "$core/backend" && CONFIGUI_FIELDS="$root/$out/fields.js" $run3)
     (cd "$core/backend" && CONFIGUI_MIGRATIONS="$root/tests/migrations/cases.json" $run5)
+    (cd "$core/backend" && CONFIGUI_SCHEMA="$root/$out/schema" $run6)
+    (cd "$core/backend" && CONFIGUI_CORECHECK="$root/tests/corecheck/cases.json" $run7)
   else
     version=$(sed -n 's/^go \([0-9]*\.[0-9]*\).*/\1/p' "$core/backend/go.mod")
     MSYS_NO_PATHCONV=1 docker run --rm \
-      -v "$(winpath "$core/backend"):/core" -v "$(winpath "$root/tests/sourcetest"):/tests" -v "$(winpath "$root/tests/instance"):/limits" -v "$(winpath "$root/tests/migrations"):/migrations" -v "$(winpath "$root/tests/compose"):/compose" -w /core \
+      -v "$(winpath "$core/backend"):/core" -v "$(winpath "$root/tests/sourcetest"):/tests" -v "$(winpath "$root/tests/instance"):/limits" -v "$(winpath "$root/tests/migrations"):/migrations" -v "$(winpath "$root/tests/compose"):/compose" -v "$(winpath "$root/tests/corecheck"):/corecheck" -w /core \
       -e CONFIGUI_FIELDS=/tests/out/fields.js \
       -e CONFIGUI_CASES=/tests/cases.json -e CONFIGUI_EXPECTED=/tests/out/expected.json -e CONFIGUI_LIMITS=/limits/limits.json \
       -e CONFIGUI_MIGRATIONS=/migrations/cases.json \
       -e CONFIGUI_VARIABLES=/compose/variables.json \
-      "golang:$version" sh -c "$run && $run2 && $run3 && $run4 && $run5"
+      -e CONFIGUI_SCHEMA=/tests/out/schema -e CONFIGUI_CORECHECK=/corecheck/cases.json \
+      "golang:$version" sh -c "$run && $run2 && $run3 && $run4 && $run5 && $run6 && $run7"
   fi
   { printf 'window.PARITY_CASES = '; cat tests/sourcetest/cases.json; printf ';\n'; } > "$out/cases.js"
   { printf 'window.PARITY_EXPECTED = '; cat "$out/expected.json"; printf ';\n'; } > "$out/expected.js"
   query="?parity=1"
+  # the fields of the core's config structs and their types (tests/corecheck):
+  # in the form of site/assets/coreschema.js, to copy there when the structs
+  # changed, and once more under another name for the comparison
+  {
+    printf '/* The fields of the files of an instance and their JSON types, as the\n'
+    printf '   core reads them. Generated: scripts/test.sh <openlitfass checkout> writes\n'
+    printf '   tests/sourcetest/out/coreschema.js and compares it with this file; copy\n'
+    printf '   it here when the test says that they differ. The notation is described\n'
+    printf '   in tests/corecheck/schema_walk_test.go. */\n'
+    printf 'window.OLCoreSchema = {\n'
+    sep=''
+    for kind in categories inbox instance places source; do
+      printf "$sep\t\"%s\": " "$kind"
+      cat "$out/schema/$kind.json"
+      sep=',\n'
+    done
+    printf '\n};\n'
+  } > "$out/coreschema.js"
+  sed 's/^window\.OLCoreSchema = /window.CORE_SCHEMA = /' "$out/coreschema.js" > "$out/coreschema-fresh.js"
+  # the source presets of the core, as the site loads them (scripts/assemble.sh)
+  {
+    printf 'window.CORE_PRESETS = {\n'
+    for file in "$core"/backend/internal/config/presets/*.json; do
+      name=$(basename "$file" .json)
+      printf '"%s": Object.assign(' "$name"
+      cat "$file"
+      printf ', { name: "%s" }),\n' "$name"
+    done
+    printf '};\n'
+  } > "$out/presets.js"
   # the colour tokens and the stylesheets that use them (tests/theme)
   js_text() { sed -e 's/\\/\\\\/g' -e 's/`/\\`/g' -e 's/\$/\\$/g' "$@"; }
   {
@@ -121,6 +171,7 @@ fi
 
 { printf 'window.INSTANCE_LIMITS = '; cat tests/instance/limits.json; printf ';\n'; } > "$out/limits.js"
 { printf 'window.MIGRATION_CASES = '; cat tests/migrations/cases.json; printf ';\n'; } > "$out/migrations.js"
+{ printf 'window.CORECHECK_CASES = '; cat tests/corecheck/cases.json; printf ';\n'; } > "$out/corecheck.js"
 { printf 'window.INSTANCE_LANGUAGES = '; cat tests/instance/languages.json; printf ';\n'; } > "$out/languages.js"
 
 chrome=${CHROME:-}

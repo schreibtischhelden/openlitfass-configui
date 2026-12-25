@@ -329,6 +329,11 @@ configured above runs against it and the page shows what the core would
 make of it: the values read from each item, the events and which of them
 the filters keep. Nothing is fetched or sent.
 
+A source that an instance would not load has nothing to preview: a field
+the core does not know, an unknown type or preset, a missing preset
+parameter, an area or a credentials variable it does not accept. The page
+then shows the reason in place of the events.
+
 The test mode does in the browser what the core does in Go, including Go's
 regex syntax and time formats, and is checked against the core. It shows
 only the first date of a repeating iCalendar event (RRULE) and only the
