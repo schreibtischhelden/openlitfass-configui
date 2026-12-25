@@ -15,7 +15,7 @@ services:
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=traefik"
-      - "traefik.http.routers.openlitfass.rule=Host(`calendar.example.test`)"
+      - "traefik.http.routers.openlitfass.rule=Host(`termine.musterstadt.test`)"
       - "traefik.http.routers.openlitfass.entrypoints=websecure"
       - "traefik.http.routers.openlitfass.tls=true"
       - "traefik.http.routers.openlitfass.tls.certresolver=letsencrypt"

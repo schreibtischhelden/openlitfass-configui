@@ -2,22 +2,26 @@
 import { downloadBlob, downloadZip } from '../downloads.js';
 import { forgetDraft, keepDraft, readDraft } from '../drafts.js';
 import { button, el } from '../elements.js';
-import { decorate, getValue, setValue } from '../formfields.js';
+import { createForm } from '../form/form.js';
+import { fromDraft } from '../form/plaindraft.js';
 import { resultBar } from '../resultbar.js';
 import { fileState } from '../resulttext.js';
+import { pageSchema } from '../schema/pagekinds.js';
 import { savePage } from '../sitepages/check.js';
 import { instancePage, withoutHeadingIds } from '../sitepages/render.js';
 import * as WS from '../workspace.js';
-import { LEGAL_FIELDS, LEGAL_PAGE, LEGAL_URLS } from './fields.js';
-import { existingNote, LINKS, legalProblems, linksQuestion, otherLinks } from './rules.js';
+import { existingNote, LEGAL_URLS, LINKS, linksQuestion, otherLinks } from './rules.js';
 import { imprintMarkdown, privacyMarkdown } from './templates.js';
 
+const LEGAL_PAGE = 'legal';
 const REFRESH_DELAY = 150;
+const schema = pageSchema(LEGAL_PAGE);
 const source = (stem) => `${WS.PAGES_DIR + stem}.md`;
 
 /* the values of the form, as the templates take them */
-function values(main) {
-	const get = (name) => getValue(main, name) || '';
+function values(form) {
+	const fields = form.values();
+	const get = (name) => fields[name] || '';
 	return {
 		name: get('name'),
 		address: get('address'),
@@ -34,7 +38,7 @@ function values(main) {
 
 /* the Markdown of the two pages, by file name without ending */
 function pages(lg) {
-	const v = values(lg.main);
+	const v = values(lg.form);
 	return { impressum: imprintMarkdown(v), datenschutz: privacyMarkdown(v) };
 }
 
@@ -134,10 +138,10 @@ function downloadMarkdown(lg, stem) {
 
 /* the state of the two pages in the bar */
 function showState(lg) {
-	const v = values(lg.main);
+	const v = values(lg.form);
 	const untouched = !lg.touched && !v.name && !v.address && !v.email;
 	lg.result.update({
-		problems: legalProblems(v),
+		problems: lg.form.problems(),
 		file: Object.keys(LEGAL_URLS)
 			.map((stem) => `site/${stem}.html`)
 			.join(', '),
@@ -156,14 +160,6 @@ function showPreviews(lg) {
 	});
 }
 
-function keepFields(lg) {
-	const draft = {};
-	LEGAL_FIELDS.forEach((d) => {
-		draft[d.name] = getValue(lg.main, d.name);
-	});
-	keepDraft(LEGAL_PAGE, draft);
-}
-
 /* warnings, previews and the draft follow the fields, shortly after the
    last change */
 function refresh(lg) {
@@ -171,14 +167,14 @@ function refresh(lg) {
 	lg.timer = setTimeout(() => {
 		showState(lg);
 		showPreviews(lg);
-		keepFields(lg);
+		keepDraft(LEGAL_PAGE, lg.form.values());
 	}, REFRESH_DELAY);
 }
 
 function startOver(lg) {
 	if (!window.confirm('Clear all fields of this page?')) return;
 	forgetDraft(LEGAL_PAGE);
-	lg.main.querySelectorAll('form').forEach((form) => form.reset());
+	lg.form.load({});
 	lg.touched = false;
 	lg.status.textContent = 'All fields cleared.';
 	refresh(lg);
@@ -205,6 +201,7 @@ function outputsOf(lg) {
 function attachBar(lg, box) {
 	lg.result = resultBar(box, {
 		download: () => Object.keys(LEGAL_URLS).forEach((stem) => downloadHtml(lg, stem)),
+		reveal: () => lg.form.reveal(),
 		preview: outputsOf(lg),
 		previewLabel: 'Show pages',
 	});
@@ -213,7 +210,7 @@ function attachBar(lg, box) {
 
 function setUpLegal(main, box) {
 	const lg = {
-		main: main,
+		form: createForm(schema),
 		bar: main.querySelector('[data-cfg-legal-bar]'),
 		/* the bar and its message line, set by attachBar */
 		result: null,
@@ -222,17 +219,19 @@ function setUpLegal(main, box) {
 		timer: null,
 		touched: false,
 	};
-	decorate(main, LEGAL_FIELDS);
-	main.addEventListener('mdp:form-submit', (event) => event.preventDefault());
+	main.querySelector('[data-cfg-form]').append(lg.form.element);
 	attachBar(lg, box);
 	const edited = () => {
 		lg.touched = true;
 		refresh(lg);
 	};
-	main.addEventListener('input', edited);
-	main.addEventListener('change', edited);
+	lg.form.element.addEventListener('input', edited);
+	lg.form.element.addEventListener('change', edited);
 	const draft = readDraft(LEGAL_PAGE);
-	if (draft) Object.keys(draft).forEach((name) => setValue(main, name, draft[name]));
+	if (draft) {
+		const kept = fromDraft(schema, draft);
+		lg.form.load(kept, { reveal: Object.keys(kept).some((name) => name !== 'hosting') });
+	}
 	refresh(lg);
 	renderBar(lg);
 	WS.onChange(() => renderBar(lg));

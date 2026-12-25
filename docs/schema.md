@@ -6,7 +6,9 @@ instance (`site/assets/corecheck.js`) reads the keys and types from it, and the
 forms are built from it.
 
 There are six kinds of file: `categories`, `holidays`, `inbox`, `instance`,
-`places` and `source`.
+`places` and `source`. The pages Docker Compose, Colours and logo, and Imprint and
+privacy have a form in the same format, but no file of the core: see
+[Kinds without a file of the core](#kinds-without-a-file-of-the-core).
 
 ## The parts
 
@@ -15,6 +17,8 @@ There are six kinds of file: `categories`, `holidays`, `inbox`, `instance`,
 | `schema/core/<version>.js` | `CORE_SCHEMA`: keys and types per kind; `CORE_REF`: the core ref they are from | by `scripts/schema.sh`, never by hand |
 | `schema/fields/<kind>.js` | the additions: control, section, limits, conditions | by hand |
 | `texts/en/<kind>.js` | labels, hints, examples | by hand |
+| `schema/pagekinds.js` | `PAGE_KINDS`: the kinds without a file of the core | by hand |
+| `schema/variables.js` | the `OL_` variables of the Docker Compose page, taken from `fields/instance.js` | by hand |
 | `schema/resolve.js` | joins the generated part and the additions | – |
 | `texts/t.js` | `t(key, params)` and `textKey(textKeys, part)` | – |
 
@@ -99,7 +103,7 @@ export const categories = {
 | `required` | always written; an empty value is an error |
 | `unique` | in the `item` of a list: no two entries have the same value |
 | `min`, `max`, `maxLength`, `pattern`, `step` | limits |
-| `format` | with `control: 'text'`: `date`, `time` or `url` for the matching input of the browser |
+| `format` | with `control: 'text'`: `date`, `time`, `url`, `email` or `tel` for the matching input of the browser |
 | `raw` | spaces at the ends of a text are kept |
 | `zeroUnset` | the core reads 0 as "not set"; the check of a loaded instance accepts it although it is below `min`, and so does the form |
 | `commas` | with `control: 'lines'`: shown comma-separated; a comma ends an entry, as a new line does |
@@ -287,9 +291,6 @@ schema cannot say. `kinds/categories/page.js` is the example to copy.
 
 - `kinds/<kind>/rules.js` holds the checks that need more than one field.
 
-The pages without a file of the core (Docker Compose, legal pages, colours) are
-not built from the schema.
-
 A text that belongs to a section is its `.intro`, not a text of the Markdown
 page.
 
@@ -336,6 +337,7 @@ What goes beyond a plain input, and where it is set:
 |---|---|
 | `at(key)` | the control of a key of the file, with `get()` and `set(value)`, for a list also `render()` after its rows were changed; `at('')` for a file that is a map |
 | `content()` | `{ file, leftOut }`, as from `toFile` |
+| `values()` | the values as the fields hold them, also a default that was entered and those of hidden fields |
 | `problems()` | what is wrong with the file, with the field of each problem |
 | `reveal()` | shows every problem, also those of fields the user has not left |
 | `extras()`, `setExtras(values)` | the values of the extra fields |
@@ -387,6 +389,7 @@ More text parts than `label`, `hint` and `example`:
 | `choice.<value>` | the label of a value in `choices`; without it, the value itself |
 | `error.<check>` | another message for a check: `required`, `unique`, `number`, `integer`, `integers`, `range`, `min`, `max`, `maxLength`, `pattern`, `choice`, `text`, `boolean`, `list`, `object` |
 | `add`, `empty` | the button and the empty table of a list or map |
+| `unset` | the empty choice of a `select`; without it, "Default (…)" or "Not set" |
 
 ### Problems
 
@@ -473,6 +476,53 @@ and `broken` (the inputs that stand for no value, as `{ rest: '<key>', text }`) 
 `get` returns the value of `set` as it is until the user
 changes it, so that a file is not rewritten by being shown. The builder shows
 the label, the hint and the messages. Every input of a widget needs its own label.
+
+## Kinds without a file of the core
+
+Three pages have a form whose values go into no file the core reads as JSON:
+
+| Kind | Page | Its values go into |
+|---|---|---|
+| `compose` | Docker Compose | `composegen.js`: `compose.yaml`, `env.example`, `docker run` |
+| `legal` | Imprint and privacy | `legal/templates.js`: two pages of the instance |
+| `theme` | Colours and logo | `theme.js`: `site/css/theme.css` |
+
+Entries, sections, texts and the form are as described above. What differs:
+
+- **No generated part.** `schema/fields/<kind>.js` exports `{ node, additions }`;
+  `node` holds the types in the notation of the generated part and is written by
+  hand.
+- **A list of their own.** They are in `PAGE_KINDS`, not in `ADDITIONS`, so there is
+  one schema for them whatever version the loaded instance has.
+  `pageSchema(kind)` resolves it. The completeness test covers both lists.
+- **No `schemaPage`.** The page builds its form with `createForm(schema, options)`,
+  keeps its own draft and shows the result itself. It reads the form with
+  `values()`: `content()` leaves out what equals the default.
+- **Problems.** What the schema cannot say is a cause with a code, worded by
+  `messageOf` with the text `problem.<code>` from the texts of the kind.
+- **Drafts.** `fromDraft` of `form/plaindraft.js` turns a draft into values. It also
+  reads the drafts from before these forms had a schema, so the name of a field
+  stays when its label changes.
+
+`theme.js` and `themetokens.js` stay the source of the colour roles, their defaults
+and their contrast pairs. The fields of `theme` are made from `ROLES`; a new role
+needs its `label` in `texts/en/theme.js`.
+
+### The `OL_` variables of Docker Compose
+
+`schema/variables.js` lists which variables the page offers and takes the name, the
+default, the limits and the choices of each from the entry with `env` in
+`fields/instance.js`. A variable without a key in `instance.json` is in
+`ONLY_VARIABLES`, with the reason.
+
+`instance.json` has durations as a whole number, with the unit in the name of the
+key (`fetchIntervalMinutes`, `shutdownDelaySeconds`); a variable takes a Go
+duration. Limits are compared in seconds, and a default is written in the largest
+unit that needs no fraction: 360 minutes is `6h`.
+
+A key with a new `env` fails the unit tests until it is in `OFFERED` or, with a
+reason, under `notOffered` in `tests/compose/variables.json`. With a core checkout,
+that file is held to the core.
 
 ## Versions of the format
 

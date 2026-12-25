@@ -5,6 +5,7 @@
    Pure functions, no DOM. */
 import { intoIndex, intoKey } from './form/paths.js';
 import { entryName, labelOf, problemText, textOf } from './form/wording.js';
+import { PAGE_KINDS, pageSchema } from './schema/pagekinds.js';
 import { resolve } from './schema/resolve.js';
 import { ADDITIONS, CURRENT_SCHEMA } from './schema/versions.js';
 import { t } from './texts/t.js';
@@ -40,7 +41,8 @@ const isObject = (value) => !!value && typeof value === 'object' && !Array.isArr
 
 const schemas = new Map();
 function schemaOf(kind) {
-	if (!schemas.has(kind)) schemas.set(kind, resolve(kind, CURRENT_SCHEMA[kind], ADDITIONS[kind]));
+	if (!schemas.has(kind))
+		schemas.set(kind, PAGE_KINDS[kind] ? pageSchema(kind) : resolve(kind, CURRENT_SCHEMA[kind], ADDITIONS[kind]));
 	return schemas.get(kind);
 }
 

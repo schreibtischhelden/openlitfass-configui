@@ -1,7 +1,5 @@
-/* openLitfass config: the inputs of a page by their name, and what the forms
-   of the :::form blocks need besides (theme, Docker Compose, legal pages).
-   markdown-pages.js renders those: field names are the labels in lower case,
-   spaces as "_". */
+/* openLitfass config: the inputs of a page by their name, their suggestions,
+   and fields that follow others. */
 import { el } from './elements.js';
 
 function fields(root, name) {
@@ -21,43 +19,6 @@ function getValue(root, name) {
 		return checked ? checked.value : '';
 	}
 	return list[0].value.trim();
-}
-
-function setValue(root, name, value) {
-	const list = fields(root, name);
-	if (!list.length) return;
-	if (list[0].type === 'checkbox') {
-		const values = Array.isArray(value) ? value : [];
-		list.forEach((c) => {
-			c.checked = values.indexOf(c.value) >= 0;
-		});
-	} else if (list[0].type === 'radio') {
-		list.forEach((r) => {
-			r.checked = r.value === value;
-		});
-	} else {
-		list[0].value = value == null ? '' : String(value);
-	}
-}
-
-/* hints, placeholders, extra attributes and datalists for the inputs of a
-   :::form block */
-function decorate(root, descs) {
-	descs.forEach((d) => {
-		const list = fields(root, d.name);
-		if (!list.length) return;
-		const first = list[0];
-		if (d.placeholder && first.type !== 'checkbox' && first.type !== 'radio')
-			first.setAttribute('placeholder', d.placeholder);
-		Object.keys(d.attrs || {}).forEach((key) => first.setAttribute(key, d.attrs[key]));
-		if (d.datalist) first.setAttribute('list', d.datalist);
-		if (d.hint) {
-			const anchor = first.closest('fieldset') || first;
-			const hint = el('small', { class: 'cfg-hint', id: `${first.id || d.name}-hint`, text: d.hint });
-			anchor.insertAdjacentElement('afterend', hint);
-			first.setAttribute('aria-describedby', hint.id);
-		}
-	});
 }
 
 function datalist(id, values) {
@@ -93,4 +54,4 @@ function autoFill(root, sourceName, targetName, make) {
 	};
 }
 
-export { autoFill, datalist, decorate, field, getValue, setValue };
+export { autoFill, datalist, field, getValue };

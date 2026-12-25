@@ -23,7 +23,7 @@ window.COMPOSE_INPUTS = {
 	},
 	traefik: {
 		proxy: 'traefik',
-		proxyHost: 'calendar.example.test',
+		proxyHost: 'termine.musterstadt.test',
 		proxyResolver: 'letsencrypt',
 		credentials: 'OL_AUTH_ONE',
 		credentialsFrom: 'env',

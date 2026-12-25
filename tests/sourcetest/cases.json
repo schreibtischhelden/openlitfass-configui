@@ -350,7 +350,7 @@
 	{
 		"name": "ical: icalUTCAs and a bare-LF wrapped location",
 		"config": { "type": "ical", "icalUTCAs": "+01:00" },
-		"sample": "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:w\r\nDTSTART:20310115T180000Z\r\nDTEND:20310115T200000Z\r\nSUMMARY:Winter\r\nLOCATION:* Kirche\n\t* Dorfstr. 1\n\t* 12345 Dorf\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:s\r\nDTSTART:20310715T180000Z\r\nSUMMARY:Sommer\r\nDESCRIPTION:lang\nund weiter\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+		"sample": "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:w\r\nDTSTART:20310115T180000Z\r\nDTEND:20310115T200000Z\r\nSUMMARY:Winter\r\nLOCATION:* Kirche\n\t* Musterstr. 1\n\t* 99999 Musterdorf\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:s\r\nDTSTART:20310715T180000Z\r\nSUMMARY:Sommer\r\nDESCRIPTION:lang\nund weiter\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
 	},
 	{
 		"name": "ical: GEO coordinates, bounds, spaces, hex, digit separators and every invalid form",

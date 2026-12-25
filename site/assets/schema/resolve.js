@@ -33,7 +33,7 @@
  * @property {boolean} [zeroUnset]
  * @property {number} [maxLength]
  * @property {string} [pattern]
- * @property {'date' | 'time' | 'url'} [format]
+ * @property {'date' | 'time' | 'url' | 'email' | 'tel'} [format]
  * @property {boolean} [raw]
  * @property {boolean} [commas]
  * @property {number | 'any'} [step]
