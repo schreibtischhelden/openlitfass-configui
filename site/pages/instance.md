@@ -1,4 +1,6 @@
-# instance.json
+# Name and settings
+
+File `instance.json`
 
 The instance's name, texts, time zone and links. Save the file as
 `instance.json` in the instance directory; `serve` reads it at start-up, so

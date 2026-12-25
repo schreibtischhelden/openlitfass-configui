@@ -1,4 +1,6 @@
-# Theme
+# Colours and logo
+
+File `site/css/theme.css`
 
 Choose the colours of your instance for light and dark mode. The preview and
 the contrast follow every change. A field you leave empty keeps the default
@@ -8,7 +10,7 @@ The result is `site/css/theme.css`. Your own rules in that file stay as they
 are; the colours go into a marked block at its end. The names of the colours
 are those of openLitfass 0.16.0; older versions do not know all of them.
 The colour of the browser's address bar and of the app icon is set
-separately, as *Theme colour* in [instance.json](?page=instance).
+separately, as *Theme colour* in [Name and settings](?page=instance).
 
 <div data-cfg-theme-bar></div>
 

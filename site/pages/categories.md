@@ -1,4 +1,6 @@
-# categories.json
+# Categories
+
+File `categories.json`
 
 The categories of the instance and their icons. Every event has one main
 category and may have further ones; sources translate their own names with `categoryMap`. Save the

@@ -1,15 +1,30 @@
 {
 	"main": [
-		{ "title": "Start", "href": "." },
-		{ "title": "instance.json", "page": "instance" },
-		{ "title": "categories.json", "page": "categories" },
-		{ "title": "places.json", "page": "places" },
-		{ "title": "holidays.json", "page": "holidays" },
-		{ "title": "Inbox event", "page": "inbox" },
-		{ "title": "Source", "page": "source" },
-		{ "title": "Theme", "page": "theme" },
-		{ "title": "Pages", "page": "pages" },
-		{ "title": "Imprint and privacy", "page": "legal" },
-		{ "title": "Docker Compose", "page": "compose" }
+		{ "title": "Overview", "href": "." },
+		{
+			"title": "Calendar",
+			"children": [
+				{ "title": "Name and settings", "page": "instance" },
+				{ "title": "Categories", "page": "categories" },
+				{ "title": "Places", "page": "places" },
+				{ "title": "Holidays", "page": "holidays" }
+			]
+		},
+		{
+			"title": "Events",
+			"children": [
+				{ "title": "Sources", "page": "source" },
+				{ "title": "Single events", "page": "inbox" }
+			]
+		},
+		{
+			"title": "Look and pages",
+			"children": [
+				{ "title": "Colours and logo", "page": "theme" },
+				{ "title": "Pages", "page": "pages" },
+				{ "title": "Imprint and privacy", "page": "legal" }
+			]
+		},
+		{ "title": "Hosting", "children": [{ "title": "Docker Compose", "page": "compose" }] }
 	]
 }

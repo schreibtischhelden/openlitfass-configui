@@ -151,13 +151,6 @@ header {
 	fill: var(--accent);
 }
 
-header h4 {
-	margin: 1.25rem 0 0.25rem;
-	font-size: 0.75rem;
-	letter-spacing: 0.06em;
-	text-transform: uppercase;
-	color: var(--muted);
-}
 header ul {
 	list-style: none;
 	margin: 0;
@@ -178,27 +171,6 @@ header li a[aria-current="page"] {
 	color: var(--primary);
 	font-weight: 600;
 	box-shadow: inset 3px 0 0 var(--accent);
-}
-
-/* sections of the current page, below its menu entry */
-header .mdp-menu-toc {
-	margin: 0.15rem 0 0.5rem 0.6rem;
-	padding-left: 0.5rem;
-	border-left: 1px solid var(--border);
-	font-size: 0.86rem;
-}
-header .mdp-menu-toc .mdp-menu-toc,
-header .mdp-menu-toc ul {
-	margin: 0 0 0 0.5rem;
-	padding-left: 0;
-	border: 0;
-}
-header .mdp-menu-toc a {
-	padding: 0.1rem 0.5rem;
-	color: var(--muted);
-}
-header .mdp-menu-toc a:hover {
-	color: var(--text);
 }
 
 .theme-toggle {
@@ -375,7 +347,7 @@ footer a {
 	display: none;
 }
 
-@media (max-width: 900px) {
+@media (width < 48rem) {
 	body {
 		display: block;
 	}
@@ -1488,4 +1460,45 @@ main:has([data-cfg-theme]) > :not([data-cfg-theme]) {
 	padding: 0.5rem 0.8rem;
 	border-radius: 8px;
 	background: var(--color-backdrop);
+}
+
+/* menu grouped by task, and the head of a page (#137) */
+
+header li > span {
+	display: block;
+	margin-top: var(--space-4, 1rem);
+	padding: 0 0.6rem;
+	font-size: 0.8rem;
+	font-weight: 700;
+	color: var(--muted);
+}
+header li a {
+	display: flex;
+	align-items: center;
+	min-height: var(--control-min, 2.75rem);
+}
+header .mdp-menu ul ul a {
+	padding-left: 1.1rem;
+}
+/* the line under the heading that names the file */
+main h1:has(+ p > code) {
+	margin-bottom: 0.25rem;
+}
+main h1 + p:has(> code) {
+	margin-top: 0;
+	color: var(--muted);
+}
+.cfg-group {
+	display: none;
+}
+@media (width < 48rem) {
+	.cfg-group {
+		display: block;
+		margin: 0;
+		font-size: 0.85rem;
+		color: var(--muted);
+	}
+	.cfg-group + h1 {
+		margin-top: 0;
+	}
 }
