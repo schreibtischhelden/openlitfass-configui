@@ -90,7 +90,7 @@ export const categories = {
 | `default` | the default of the core; shown, not written to a new file |
 | `choices` | allowed values of `select` and `choices` |
 | `suggest` | suggestions: `categories`, `places`, `dayLists` or `timezones` |
-| `when` | `{ key: 'type', in: ['json'] }`: shown only when that key, of the same object or of the file, has one of the values; in a list, all conditions must hold |
+| `when` | `{ key: 'type', in: ['json'] }`: shown only when that key, of the same object or of the file, has one of the values, or with `{ key: 'weekdays', filled: true }` any value; in a list, all conditions must hold |
 | `env` | the `OL_` variable that overrides the key |
 | `fields` | with `control: 'object'`: the entries below it |
 | `item` | with `control: 'list'`: `{ fields, sections, keyOrder }` for each element; `sections` and `keyOrder` are optional and work as for the file |
@@ -348,8 +348,9 @@ function hoursWidget(fields, { changed, values, make }) {
 
 `fields` holds the descriptions of its keys. Call `changed()` after a change that
 fires no `input` event. `values()` returns the object the keys are in, and
-`make(field)` builds the control of another description. `show`, `find` and
-`refresh` are optional. `get` returns the value of `set` as it is until the user
+`make(field)` builds the control of another description. `show`, `find`, `refresh`
+and `broken` (the inputs that stand for no value, as `{ rest: '<key>', text }`) are optional.
+`get` returns the value of `set` as it is until the user
 changes it, so that a file is not rewritten by being shown. The builder shows
 the label, the hint and the messages. Every input of a widget needs its own label.
 

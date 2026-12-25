@@ -64,6 +64,7 @@ import { createSection } from './sections.js';
  * @property {(items: Shown[]) => void} [show] Marks the inputs of problems; their texts are shown below the widget.
  * @property {(rest: string, open?: boolean) => HTMLElement | null} [find]
  * @property {(file: import('../schema/values.js').Scope) => void} [refresh]
+ * @property {() => Shown[]} [broken] Inputs that stand for no value; `rest` starts with the key.
  */
 
 /**

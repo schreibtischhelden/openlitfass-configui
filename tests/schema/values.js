@@ -190,6 +190,17 @@ test('values: all conditions must hold; the own object comes before the file', (
 	eq(applies([{ key: 'gone', in: ['1'] }], own, file), false);
 });
 
+test('values: a condition can ask for any value', () => {
+	const schema = kindOf({
+		days: [{ l: 's' }, { control: 'lines' }],
+		from: ['s', { control: 'text', when: { key: 'days', filled: true } }],
+	});
+	const saved = (loaded) => toFile(schema, toForm(schema, loaded), loaded);
+	eq(saved({ days: ['mo'], from: 'x' }), { file: { days: ['mo'], from: 'x' }, leftOut: [] });
+	eq(saved({ days: [], from: 'x' }), { file: { days: [] }, leftOut: ['from'] });
+	eq(saved({ from: 'x' }), { file: {}, leftOut: ['from'] });
+});
+
 /* ---------- toFile: keys without an input, unknown keys ---------- */
 
 test('values: a key with keep: "file" is always that of the file', () => {

@@ -12,7 +12,11 @@
  * @typedef {string | { l?: any, m?: any, o?: Record<string, any>, c?: Record<string, any> }} CoreNode
  */
 
-/** @typedef {{ key: string, in: (string | number | boolean)[] }} Condition */
+/**
+ * Holds when the key has one of the values of `in` or, with `filled`, any value.
+ *
+ * @typedef {{ key: string, in: (string | number | boolean)[], filled?: undefined } | { key: string, filled: true, in?: undefined }} Condition
+ */
 
 /**
  * What an entry and its description have in common.
