@@ -2026,6 +2026,13 @@ header li a,
 	flex: 1;
 	min-width: 0;
 }
+.cfg-entry-detail {
+	display: block;
+	font-size: var(--text-xs);
+	font-weight: 400;
+	color: var(--text-muted);
+	overflow-wrap: anywhere;
+}
 .cfg-tree summary {
 	display: flex;
 	align-items: center;
