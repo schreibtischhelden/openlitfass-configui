@@ -4,11 +4,19 @@
 /** @type {import('../t.js').Texts} */
 export const legal = {
 	'legal.section.operator.title': 'Who runs the site',
+	'legal.section.operator.intro': 'Both pages name who runs the site.',
+	'legal.section.operator.docs': 'Imprint and privacy in the docs',
+	'legal.section.operator.docsPage': 'config-ui#imprint-and-privacy',
 	'legal.section.content.title': 'Responsible for the content',
 	'legal.section.content.intro':
 		'Only needed if the site publishes journalistic or editorial content of its own, such as articles (§ 18 Abs. 2 MStV); leave it empty for a plain calendar.',
+	'legal.section.content.docs': 'Legal pages in the docs',
+	'legal.section.content.docsPage': 'theming#legal-pages',
 	'legal.section.content.empty': 'Only for journalistic or editorial content of your own',
 	'legal.section.hosting.title': 'Hosting and statistics',
+	'legal.section.hosting.intro': 'The privacy policy names who delivers the pages and counts visitors.',
+	'legal.section.hosting.docs': 'Legal pages in the docs',
+	'legal.section.hosting.docsPage': 'theming#legal-pages',
 
 	'legal.name.label': 'Name',
 	'legal.name.hint': 'Person or organisation that runs the site; for an association, also name who represents it.',

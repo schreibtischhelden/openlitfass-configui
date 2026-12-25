@@ -16,6 +16,9 @@ export const theme = {
 	'theme.ground.search': 'Search field',
 
 	'theme.section.brand.title': 'Brand and controls',
+	'theme.section.brand.intro': 'The brand colour also colours buttons and links unless they have their own.',
+	'theme.section.brand.docs': 'Colours and logo in the docs',
+	'theme.section.brand.docsPage': 'config-ui#colours-and-logo',
 	'theme.--color-primary-500.label': 'Brand colour',
 	'theme.--color-primary-500.hint':
 		'Header, and in light mode also buttons, links and times, unless they have a colour of their own below.',
@@ -27,13 +30,16 @@ export const theme = {
 	'theme.--color-primary-text.label': 'Links, times and headings',
 	'theme.--color-primary-text.hint': 'Follows the buttons unless set.',
 	'theme.--color-accent-500.label': 'Accent',
-	'theme.--color-accent-500.hint':
-		'Fills: number of filters and notices. Choose one that differs from the state colours.',
+	'theme.--color-accent-500.hint': 'Fill of the filter count and of notices, best different from the state colours.',
 	'theme.--color-on-accent.label': 'Text on the accent',
 	'theme.--color-accent-text.label': 'Accent as text',
-	'theme.--color-accent-text.hint': 'Category labels, saved star, active filter button. Follows the accent unless set.',
+	'theme.--color-accent-text.hint':
+		'Category labels, saved star and active filter button; follows the accent unless set.',
 
 	'theme.section.page.title': 'Page and text',
+	'theme.section.page.intro': 'The colours of the page, its cards and its text.',
+	'theme.section.page.docs': 'Theming in the docs',
+	'theme.section.page.docsPage': 'theming',
 	'theme.--color-bg.label': 'Page background',
 	'theme.--color-surface.label': 'Card background',
 	'theme.--color-surface.hint': 'Event cards, toolbar, fields and chips.',
@@ -48,6 +54,9 @@ export const theme = {
 	'theme.--color-disabled.hint': 'Text, icon and border of a control that cannot be used at the moment.',
 
 	'theme.section.states.title': 'States',
+	'theme.section.states.intro': 'The colours of running, cancelled and ended events.',
+	'theme.section.states.docs': 'Theming in the docs',
+	'theme.section.states.docsPage': 'theming',
 	'theme.--color-success-500.label': 'Running',
 	'theme.--color-success-500.hint': 'Badge and left edge; running cards are tinted with it.',
 	'theme.--color-success-text-on-500.label': 'Text on “running”',
@@ -62,6 +71,9 @@ export const theme = {
 	'theme.--color-text-ended.hint': 'Follows the secondary text unless set.',
 
 	'theme.section.other.title': 'Search, map and shadows',
+	'theme.section.other.intro': 'Colours that are rarely changed.',
+	'theme.section.other.docs': 'Theming in the docs',
+	'theme.section.other.docsPage': 'theming',
 	'theme.--color-search-bg.label': 'Search field',
 	'theme.--color-search-text.label': 'Text in the search field',
 	'theme.--color-search-hover.label': 'Clear button of the search, pointed at',
