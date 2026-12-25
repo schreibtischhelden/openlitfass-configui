@@ -38,11 +38,12 @@ function defaultText(field) {
 export function hintOf(field) {
 	const example = textOf(field, 'example');
 	const byDefault = defaultText(field);
+	// the example comes last: a full stop after it would read as part of it
 	return [
 		textOf(field, 'hint'),
-		example && t('form.example', { example }),
 		byDefault && t('form.default', { value: byDefault }),
 		field.env && t('form.env', { name: field.env }),
+		example && t('form.example', { example }),
 	]
 		.filter(Boolean)
 		.join(' ');
@@ -50,7 +51,8 @@ export function hintOf(field) {
 
 /**
  * The text of a problem the form finds by itself: the one of the field
- * (`<path>.error.<check>`) or the general one.
+ * (`<path>.error.<check>`) or the general one. A missing value is asked for
+ * with the example of the field, or chosen where the field offers choices.
  *
  * @param {Field} field
  * @param {string} check 'required', 'min', …
@@ -58,7 +60,13 @@ export function hintOf(field) {
  */
 export function problemText(field, check, params = {}) {
 	const own = textKey(field.textKeys, `error.${check}`);
-	return t(own || `form.error.${check}`, { label: labelOf(field), ...params });
+	const example = textOf(field, 'example');
+	const label = labelOf(field);
+	if (!own && check === 'required' && ['select', 'choices'].includes(field.control))
+		return t('form.error.required.choose', { label });
+	if (!own && check === 'required' && example) return t('form.error.required.example', { label, example });
+	if (!own && check === 'pattern' && example) return t('form.error.pattern.example', { label, example });
+	return t(own || `form.error.${check}`, { label, ...params });
 }
 
 /**

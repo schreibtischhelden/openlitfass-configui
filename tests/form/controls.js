@@ -211,16 +211,16 @@ test('form control list: an entry with a problem is not saved', () =>
 		eq(errorsOf(form.element), []);
 		form.element.querySelector('.cfg-add').click();
 		press(form.element, 'Add entry');
-		eq(errorsOf(form.element), ['Fill in “x.*.id”.']);
+		eq(errorsOf(form.element), ['Enter “x.*.id”.']);
 		eq([id.getAttribute('aria-invalid'), document.activeElement === id], ['true', true]);
 		type(id, 'a');
 		form.update();
-		eq(errorsOf(form.element), ['There is already an entry “a”.']);
+		eq(errorsOf(form.element), ['Choose another “x.*.id”: there is already an entry “a”.']);
 		press(form.element, 'Add entry');
 		eq(fileOf(form).x, [{ id: 'a' }]);
 		// opening another one does not drop what was typed
 		openRow(form.element, 'a');
-		eq(errorsOf(form.element), ['There is already an entry “a”.']);
+		eq(errorsOf(form.element), ['Choose another “x.*.id”: there is already an entry “a”.']);
 		press(form.element, 'Cancel');
 		openRow(form.element, 'a');
 		eq(errorsOf(form.element), []);
@@ -293,10 +293,10 @@ test('form control map: a name is needed and stands once', () =>
 		const name = form.element.querySelector('[name="x.key"]');
 		type(form.element.querySelector('[name="x.*"]'), '2');
 		press(form.element, 'Add entry');
-		eq(errorsOf(form.element), ['Fill in “x.key”.']);
+		eq(errorsOf(form.element), ['Enter “Name”.']);
 		type(name, 'a');
 		press(form.element, 'Add entry');
-		eq(errorsOf(form.element), ['There is already an entry “a”.']);
+		eq(errorsOf(form.element), ['Choose another “Name”: there is already an entry “a”.']);
 		eq(fileOf(form), { x: { a: '1' } });
 	}));
 
@@ -349,7 +349,7 @@ test('form control custom: a widget for two keys', () => {
 		(form) => {
 			eq(form.element.querySelectorAll('fieldset').length, 1);
 			form.load({ b: '2' }, { reveal: true });
-			eq(errorsOf(form.element), ['Fill in “a”.']);
+			eq(errorsOf(form.element), ['Enter “a”.']);
 			eq(form.find('b').ariaLabel, 'b');
 			type(form.find('a'), '1');
 			eq([fileOf(form), errorsOf(form.element).length], [{ a: '1', b: '2' }, 1]);

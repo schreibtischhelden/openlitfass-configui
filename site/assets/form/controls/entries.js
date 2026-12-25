@@ -5,7 +5,7 @@ import { el } from '../../elements.js';
 import { iconPreview } from '../../iconfield.js';
 import { isBlank } from '../../schema/values.js';
 import { t } from '../../texts/t.js';
-import { idOf } from '../frame.js';
+import { describe, idOf, requiredMark } from '../frame.js';
 import { createRows } from '../rows.js';
 import { openAround } from '../sections.js';
 import { choiceLabel, hintOf, labelOf, textOf } from '../wording.js';
@@ -190,15 +190,18 @@ function boxOf(field, element) {
 	const label = labelOf(field);
 	const hint = hintOf(field);
 	const error = el('p', { class: 'cfg-error', id: `${id}-error`, hidden: '' });
-	const box = el('div', { class: 'cfg-entries', id, role: 'group', 'aria-label': label }, [
-		el('p', { class: 'cfg-label cfg-entries-label', text: label }),
-		...(hint ? [el('p', { class: 'cfg-hint', text: hint })] : []),
+	const box = el('div', { class: 'cfg-entries', id, role: 'group', 'aria-labelledby': `${id}-label` }, [
+		el('p', { class: 'cfg-label cfg-entries-label', id: `${id}-label` }, [label, ...requiredMark(field)]),
+		...(hint ? [el('p', { class: 'cfg-hint', id: `${id}-hint`, text: hint })] : []),
 		error,
 		element,
 	]);
+	if (hint) describe(box, `${id}-hint`, true);
 	const show = (texts) => {
-		error.textContent = texts.join(' ');
-		error.hidden = !texts.length;
+		const text = texts.join(' ');
+		if (error.textContent !== text) error.textContent = text;
+		error.hidden = !text;
+		describe(box, error.id, !!text);
 	};
 	return { box, show };
 }
