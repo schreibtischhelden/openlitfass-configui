@@ -80,7 +80,8 @@ import { summaryOf } from './summary.js';
  * What a page can say about a list or map, by its path in the schema.
  *
  * @typedef {object} ListHooks
- * @property {{ label: string, render: (row: Row) => string | Node }[]} [columns] Instead of the first four fields.
+ * @property {{ label: string, render: (row: Row) => string | Node, always?: boolean }[]} [columns] Instead of the first
+ *   four fields; see docs/schema.md for `always`.
  * @property {(from: string, to: string, form: Form) => string | void} [renamed] The name of an entry was changed;
  *   returns a note for the user.
  * @property {(row: Row, form: Form) => string} [removeNote] What the question before a removal adds.

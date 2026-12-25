@@ -29,6 +29,9 @@ export const form = {
 	'form.section.problems': '{count} problems',
 
 	'form.list.add': 'Add entry',
+	'form.list.usedIn.one': 'used in {count} file',
+	'form.list.usedIn.other': 'used in {count} files',
+	'form.list.unused': 'not used',
 	'form.list.save': 'Save changes',
 	'form.list.cancel': 'Cancel',
 	'form.list.up': 'Move “{name}” up',

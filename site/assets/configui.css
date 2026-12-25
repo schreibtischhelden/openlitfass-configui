@@ -1906,9 +1906,13 @@ main .cfg-section > summary > h2 {
 .cfg-row-name {
 	font-weight: 600;
 }
-.cfg-row-value {
+.cfg-row-value,
+.cfg-row-always {
 	color: var(--text-muted);
 	font-size: var(--text-sm);
+}
+.cfg-row-always {
+	margin-left: auto;
 }
 .cfg-find {
 	display: flex;

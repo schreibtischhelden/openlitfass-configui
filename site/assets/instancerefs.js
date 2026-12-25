@@ -5,6 +5,7 @@ import { draftOf } from './drafts.js';
 import { el } from './elements.js';
 import { datalist } from './formfields.js';
 import { categoryNamesOf, filesUsing, missingRefs, placeKeysOf } from './missingrefs.js';
+import { t } from './texts/t.js';
 import * as WS from './workspace.js';
 
 function knownCategories() {
@@ -61,6 +62,32 @@ function usedIn(refs, value) {
 	return el('span', { title: files.join('\n'), text: files.length + (files.length === 1 ? ' file' : ' files') });
 }
 
+/**
+ * The column of a list that says in each row how many files of the loaded
+ * instance use the entry.
+ *
+ * @param {() => { path: string, value: string }[]} refsOf
+ * @param {(row: any) => string | string[]} keyOf The name of the entry, or all it is known by.
+ */
+function usageColumn(refsOf, keyOf) {
+	// read once per table, not once per row
+	let refs = null;
+	return {
+		label: 'Used in',
+		always: true,
+		render(row) {
+			if (!refs) {
+				refs = refsOf();
+				setTimeout(() => {
+					refs = null;
+				});
+			}
+			const count = filesUsing(refs, keyOf(row)).length;
+			return count ? t('form.list.usedIn', { count }) : t('form.list.unused');
+		},
+	};
+}
+
 /* after renaming a category or place id: offers to rename it in the
    other files of the loaded instance; returns a note for the user */
 function renameElsewhere(what, from, to, refs, rename) {
@@ -113,5 +140,6 @@ export {
 	refProblems,
 	removeNote,
 	renameElsewhere,
+	usageColumn,
 	usedIn,
 };

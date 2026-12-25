@@ -377,7 +377,7 @@ have no placeholders.
 
 | Hook | Meaning |
 |---|---|
-| `columns` | `[{ label, render(row) }]`; without it, the first four short fields |
+| `columns` | `[{ label, render(row), always }]`; without it, the first four short fields |
 | `renamed(from, to, form)` | the name of an entry was changed; returns a note for the user |
 | `removeNote(row, form)` | what the message after a removal adds |
 | `opened(row, form)`, `closed(form)` | an entry is opened in the form above the table, or closed |
@@ -385,7 +385,12 @@ have no placeholders.
 An entry is named by its `unique` field, or by its first text.
 
 Every entry is one row with its name, the pictures of columns that have no text
-(such as an icon) and the first other column with a value. A row opens its
+(such as an icon) and the first other column with a value. A column with
+`always: true` is shown in every row besides these, as a quiet addition at its
+end, which wraps to a second line on a narrow screen. It is never the value of
+the row, and its `render` returns the whole text, without the `label`, also
+when there is nothing to say ("not used"). `usageColumn(refsOf, keyOf)` of
+`instancerefs.js` makes such a column for a loaded instance. A row opens its
 entry in place, one at a time; the move buttons and *Remove “name”* stand in the
 open entry. A removal can be undone. Opening another row saves what was
 changed in the open one, or leaves it open with the problems. A new entry is

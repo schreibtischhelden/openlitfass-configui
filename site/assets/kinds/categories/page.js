@@ -2,7 +2,7 @@
    the schema cannot know about categories. */
 import { schemaPage } from '../../form/page.js';
 import { iconPreview } from '../../iconfield.js';
-import { removeNote, renameElsewhere, usedIn } from '../../instancerefs.js';
+import { removeNote, renameElsewhere, usageColumn } from '../../instancerefs.js';
 import * as WS from '../../workspace.js';
 import { categoriesRules, membersOf } from './rules.js';
 
@@ -12,7 +12,10 @@ const COLUMNS = [
 	{ label: 'Group', render: ({ value }) => value.group || '' },
 	{ label: 'Family-friendly', render: ({ value }) => (value.familyFriendly ? 'yes' : '') },
 ];
-const USED_IN = { label: 'Used in', render: ({ value }) => usedIn(WS.categoryRefs(), value.name) };
+const USED_IN = usageColumn(
+	() => WS.categoryRefs(),
+	({ value }) => value.name,
+);
 
 const entriesOf = (form) =>
 	form

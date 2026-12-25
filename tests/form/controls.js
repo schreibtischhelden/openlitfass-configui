@@ -261,6 +261,32 @@ test('form control list: the page gives columns and hears of new names', async (
 	);
 });
 
+const SUMMARY = [
+	{ label: 'Name', render: ({ value }) => value.id },
+	{ label: 'Note', render: ({ value }) => value.note || '' },
+];
+const MARKED = { label: 'Used in', always: true, render: ({ value }) => (value.note ? 'used in 1 file' : 'not used') };
+
+[
+	['without', SUMMARY, ['a Note: n', 'b']],
+	['with', [...SUMMARY, MARKED], ['a Note: n used in 1 file', 'b not used']],
+].forEach(([how, columns, expected]) => {
+	test(`form control list: what a row says ${how} a column shown always`, () =>
+		withField(
+			ROWS_NODE,
+			ROWS,
+			(form) => {
+				form.load({ x: [{ id: 'a', note: 'n' }, { id: 'b' }] });
+				const rows = [...form.element.querySelectorAll('.cfg-row')];
+				eq(
+					rows.map((row) => row.textContent.replace(/\s+/g, ' ').trim()),
+					expected,
+				);
+			},
+			{ lists: { x: { columns } } },
+		));
+});
+
 test('form control list: the page can change rows and write the table again', () =>
 	withField(ROWS_NODE, ROWS, (form) => {
 		form.load({ x: [{ id: 'a' }] });
