@@ -49,6 +49,12 @@ function showKept(ctx, file) {
 
 const firstOf = (value, keys) => keys.map((key) => value?.[key]).find(Boolean) ?? '';
 
+/* the path is often named like its target, so its row says what it is */
+const pathText = (value) => {
+	const path = firstOf(value, ['path', 'amountPath']);
+	return path && `${t('source.mapping.target.path.label')}: ${path}`;
+};
+
 const spec = schemaPage({
 	kind: 'source',
 	folder: 'sources/',
@@ -68,7 +74,7 @@ const spec = schemaPage({
 		},
 		mapping: {
 			columns: [
-				{ label: t('source.mapping.target.path.label'), render: ({ value }) => firstOf(value, ['path', 'amountPath']) },
+				{ label: t('source.mapping.target.path.label'), render: ({ value }) => pathText(value), always: true },
 				{ label: t('source.mapping.target.template.label'), render: ({ value }) => firstOf(value, ['template']) },
 				{ label: t('source.mapping.target.default.label'), render: ({ value }) => firstOf(value, ['default']) },
 			],

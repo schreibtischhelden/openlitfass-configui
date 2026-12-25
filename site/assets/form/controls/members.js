@@ -75,7 +75,7 @@ export function members(field, ctx, scope) {
 		return [{ rest: first, text: problemText(field.fields[key], 'required'), blocks: true }];
 	};
 	const control = entries(field, ctx, scope, {
-		element: el('div', {}, [el('div', { class: 'cfg-fields' }, [name.element]), parts.element]),
+		element: el('div', { class: 'cfg-fields' }, [name.element, parts.element]),
 		scope: inner,
 		sorted: true,
 		fields: [{ field: nameField, pick: (row) => row.key }],

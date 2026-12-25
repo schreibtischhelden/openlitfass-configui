@@ -86,13 +86,13 @@ export const categories = {
 | `min`, `max`, `maxLength`, `pattern`, `step` | limits |
 | `format` | with `control: 'text'`: `date`, `time` or `url` for the matching input of the browser |
 | `raw` | spaces at the ends of a text are kept |
-| `zeroUnset` | the core reads 0 as "not set"; the check of a loaded instance accepts it although it is below `min` |
+| `zeroUnset` | the core reads 0 as "not set"; the check of a loaded instance accepts it although it is below `min`, and so does the form |
 | `commas` | with `control: 'lines'`: shown comma-separated; a comma ends an entry, as a new line does |
 | `default` | the default of the core; shown, not written to a new file |
 | `choices` | allowed values of `select` and `choices` |
 | `anyCase` | the core takes the `choices` in any case and with spaces around them; the value of the file stays as it is |
-| `suggest` | suggestions: `categories`, `places`, `dayLists`, `timezones`, or `placeTypes`, which its page gives |
-| `when` | `{ key: 'type', in: ['json'] }`: shown only when that key, of the same object or of the file, has one of the values, or with `{ key: 'weekdays', filled: true }` any value; in a list, all conditions must hold |
+| `suggest` | suggestions: `categories`, `places`, `dayLists`, `timezones`, or `placeTypes` and `stepVariables`, which their pages give |
+| `when` | `{ key: 'type', in: ['json'] }`: shown only when that key, of the same object or of the file, has one of the values, with `{ key: 'weekdays', filled: true }` any value, or with `filled: false` none; in a list, all conditions must hold. With `keep: true`, a value that this condition hid in the loaded file as well stays as loaded (the overrides of a preset) |
 | `env` | the `OL_` variable that overrides the key |
 | `fields` | with `control: 'object'`: the entries below it |
 | `item` | with `control: 'list'`: `{ fields, sections, keyOrder }` for each element; `sections` and `keyOrder` are optional and work as for the file |
@@ -113,6 +113,7 @@ export const categories = {
 | `object` | object with fixed keys |
 | `list` | list of objects |
 | `map` | object with free keys |
+| `members` | object with many fixed keys, each an object, of which a file has a few: edited like a map, with a select of the keys. Its texts are `<path>.key.*`; `error.required` of a key says what an empty one lacks |
 | `custom` | any; when the type has fixed keys below it, they need entries too |
 
 Annotate an entry that is defined on its own with
@@ -212,7 +213,8 @@ The first rule that fits decides, for each key at every level:
 3. Another key without an input or without an entry: as loaded, unless `values`
    holds a value for it (`schemaVersion`).
 4. A field hidden by its own condition or that of its section is not written. If
-   the loaded file has the key, its path is in `leftOut`.
+   the loaded file has the key, its path is in `leftOut`. Where a condition with
+   `keep` hid it in the loaded file too, it stays as loaded.
 5. A value the user did not change is written as loaded, also an explicit
    default such as `"staticPages": false`, or a value whose type does not fit.
 6. A required key is always written, without a value as `''`, `[]`, `{}`, `false`
@@ -226,7 +228,9 @@ only that key is set. A key in another case (`Name`) is the same key, as in the
 core, and gets the spelling of the schema.
 
 Keys are in the order of `keyOrder`, unknown ones follow in their loaded order.
-A condition whose key has no value looks at the default of that key.
+A condition whose key has no value looks at the default of that key, or at the
+value `given` returns for it: a source with a preset has the type of the preset,
+which its file does not name.
 
 ## The form of a page
 
@@ -274,6 +278,7 @@ A text with a [link](?page=places).
 | `suggestions` | `{ <suggest>: (file) => names }`; without it, the names of the loaded instance |
 | `extras` | entries of fields that are no keys of the file, such as its name; their texts are `<kind>.<name>.label` and so on |
 | `fixed(loaded)` | values of keys without an input, such as `schemaVersion`; `loaded` is the content of the loaded file, `{}` or `undefined` for a new one |
+| `given(values)` | values conditions take for keys the file has none for; they are not written |
 | `ready(ctx)` | called once, when the form is in the page and still empty |
 | any other | goes into the page spec as it is: `folder`, `file`, `drop`, `changed`, `imported`, `meta`, `restore`, `cleared` (`pagestate.js`) |
 
@@ -502,7 +507,9 @@ text of a section belongs to one. With a core checkout,
 `schema/fields/instance.js` holds the limits, defaults, choices
 and `OL_` variables of `instance.json`: the form and `corecheck.js` read them
 there. With a core checkout, `scripts/test.sh` hands them to the core's code
-(`tests/instance/`), so a limit that differs from the core fails the run.
+(`tests/instance/`), so a limit that differs from the core fails the run. The
+limits, defaults and choices of `schema/fields/source.js` are held to it the same
+way (`tests/sourcetest/limits_test.go`).
 
 `tests/form/` checks the form builder: each control, the checks, sections,
 conditions and when a message is shown.
