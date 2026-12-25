@@ -244,7 +244,30 @@ function write(field, value, loaded, must, ctx) {
 }
 
 /**
- * The object with the keys of `field.fields`, in the order of the file.
+ * The order of the keys of an object: that of the loaded file, with each new
+ * key after the nearest one before it in `keyOrder`, or else before the
+ * nearest one after it. Without a loaded key it is `keyOrder`.
+ *
+ * @param {string[]} keyOrder
+ * @param {string[]} loaded The keys of the loaded object that are written.
+ * @param {Map<string, any>} written
+ */
+function orderOf(keyOrder, loaded, written) {
+	const names = [...loaded];
+	keyOrder.forEach((key, i) => {
+		if (!written.has(key) || names.includes(key)) return;
+		// the keys before it are in the list by now, if they are written
+		const previous = keyOrder.slice(0, i).findLast((name) => names.includes(name));
+		const next = keyOrder.slice(i + 1).find((name) => names.includes(name));
+		if (previous !== undefined) names.splice(names.indexOf(previous) + 1, 0, key);
+		else names.splice(next === undefined ? 0 : names.indexOf(next), 0, key);
+	});
+	return names;
+}
+
+/**
+ * The object with the keys of `field.fields` and the unknown ones of the
+ * loaded object, see `orderOf`.
  *
  * @param {Field} field
  * @param {Record<string, any>} values
@@ -268,7 +291,10 @@ function writeKeys({ fields, keyOrder }, values, loaded, ctx) {
 		}
 		return [key, write(field, values[key], old, !!field.required, { ...ctx, path, sections: [] })];
 	});
-	return Object.fromEntries([...entries.filter(([, value]) => value !== undefined), ...others]);
+	const written = new Map([...entries.filter(([, value]) => value !== undefined), ...others]);
+	const names = Object.keys(isObject(loaded) ? loaded : {}).map((name) => keyFor(fields, name) ?? name);
+	const kept = [...new Set(names)].filter((name) => written.has(name));
+	return Object.fromEntries(orderOf(keyOrder, kept, written).map((name) => [name, written.get(name)]));
 }
 
 /**

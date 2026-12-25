@@ -225,6 +225,11 @@ function text(path) {
 	return state && state.files[path] !== undefined ? state.files[path] : null;
 }
 
+/* the file as stored if its content is that of obj, else null */
+function textWith(path, obj) {
+	return canonical(get(path)) === canonical(obj) ? text(path) : null;
+}
+
 /* stores text at path unless it is already there */
 function saveText(path, value) {
 	if (!state || state.files[path] === String(value)) return false;
@@ -482,5 +487,6 @@ export {
 	schemaReady,
 	THEME,
 	text,
+	textWith,
 	zip,
 };

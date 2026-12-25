@@ -25,6 +25,7 @@ import '../theme/theme.js';
 import '../form/unit.js';
 import '../form/controls.js';
 import '../form/form.js';
+import '../forms/output.js';
 import '../forms/unit.js';
 import '../kinds/inbox.js';
 import '../kinds/source.js';
