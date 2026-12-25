@@ -1,115 +1,117 @@
 /* openLitfass config: sources/<name>.json: the steps, the repeated main
-   request and the placeholders of their URLs, as the core checks them.
-   No DOM. */
-import { ordered } from '../../objects.js';
+   request and the placeholders of their URLs, as the core checks them when
+   it fetches. No DOM. */
 import { RE } from '../../patterns.js';
 import * as SOURCE_TEST from '../../sourcetest.js';
-import { COLLECT_ORDER } from './requestfields.js';
+
+/** @typedef {import('../../form/checks.js').Problem} Problem */
 
 const BUILTIN_VARIABLES = ['today', 'until', 'months'];
+const MONTH_PARTS = ['year', 'month', 'month2'];
 const WHOLE_PLACEHOLDER = /^\{[A-Za-z0-9_]+\}$/;
 
-const collectRules = (collect) =>
-	Object.keys(collect || {}).map((name) => Object.assign({ name: name }, collect[name]));
+const isObject = (value) => !!value && typeof value === 'object' && !Array.isArray(value);
+/* what the file may hold instead is left to the check of the types */
+const objectOf = (value) => (isObject(value) ? value : {});
+const textOf = (value) => (typeof value === 'string' ? value : '');
+/** @param {Record<string, any>} file */
+const stepsOf = ({ steps }) => (Array.isArray(steps) ? steps : []).map(objectOf);
 
-function collectMap(rules) {
-	const out = {};
-	rules.forEach((r) => {
-		const rule = ordered(Object.assign({}, r), COLLECT_ORDER);
-		delete rule.name;
-		out[r.name] = rule;
-	});
-	return out;
+/**
+ * The names of the variables the steps collect.
+ *
+ * @param {Record<string, any>} file
+ */
+export const variablesOf = (file) => [
+	...new Set(stepsOf(file).flatMap(({ collect }) => Object.keys(objectOf(collect)))),
+];
+
+/** @param {string} url @param {string} label @returns {string} '' for an address or a collected link */
+export function addressProblem(url, label) {
+	if (!url || WHOLE_PLACEHOLDER.test(url) || RE.url.test(url)) return '';
+	return `Enter “${label}” as a full address that starts with https:// (or http://).`;
 }
 
-function unknownPlaceholders(url, known) {
-	return (String(url).match(/\{[A-Za-z0-9_]+\}/g) || []).filter((m) => known.indexOf(m.slice(1, -1)) < 0);
-}
-
-function placeholderProblem(what, url, known) {
-	const unknown = unknownPlaceholders(url, known);
+function placeholderProblem(url, label, known) {
+	const unknown = (url.match(/\{[A-Za-z0-9_]+\}/g) || []).filter((name) => !known.includes(name.slice(1, -1)));
 	if (!unknown.length) return '';
-	const month = unknown.some((m) => m === '{year}' || m === '{month}' || m === '{month2}');
-	return (
-		what +
-		': unknown placeholder ' +
-		unknown.join(', ') +
-		(month ? ' ({year}, {month} and {month2} need “Repeat for” months without a query parameter).' : '.')
-	);
+	const isMonth = unknown.some((name) => MONTH_PARTS.includes(name.slice(1, -1)));
+	const why = isMonth
+		? '{year}, {month} and {month2} need “Repeat for” months without a query parameter'
+		: 'no earlier step collects it';
+	return `Remove ${unknown.join(', ')} from “${label}”: ${why}.`;
 }
 
-function goRegexProblem(src) {
-	const test = SOURCE_TEST;
-	if (!src || !test) return '';
-	const result = test.internals.goRegexp(src);
-	return result.error && result.error.kind === 'go' ? result.error.message : '';
+function goRegexProblem(source) {
+	if (!source) return '';
+	const { error } = SOURCE_TEST.internals.goRegexp(source);
+	return error?.kind === 'go' ? error.message : '';
 }
 
-/* what the core rejects in one step on its own */
-function stepProblems(step) {
+/** @returns {Problem[]} what the core rejects in a variable of a step */
+function variableProblems(name, rule, type, path) {
 	const p = [];
-	const type = step.type || 'html';
-	if (type !== 'html' && type !== 'json') p.push(`unknown step type “${type}”.`);
-	if (!step.url) p.push('the URL is required.');
-	else if (!WHOLE_PLACEHOLDER.test(step.url) && !RE.url.test(step.url))
-		p.push('the URL must start with https:// (or http://).');
-	const names = Object.keys(step.collect || {});
-	if (!names.length) p.push('it needs at least one variable.');
-	names.forEach((name) => {
-		const rule = step.collect[name] || {};
-		if (name === 'months') p.push('“months” is built in; choose another variable name.');
-		if (type === 'html' && !rule.selector) p.push(`variable “${name}”: the selector is required.`);
-		if (type === 'json' && !rule.path) p.push(`variable “${name}”: the path is required.`);
-		const regex = goRegexProblem(rule.regex);
-		if (regex) p.push(`variable “${name}”: invalid regex (${regex}).`);
-	});
-	return p;
-}
-
-/* the repeated main request; `inUrl` collects the placeholders its URL
-   may use */
-function forEachProblems(each, url, known, inUrl) {
-	const p = [];
-	if (!each.var) p.push('Repeat the main request: give the variable in “Repeat for”.');
-	else if (known.indexOf(each.var) < 0) p.push(`Repeat the main request: no step collects “${each.var}”.`);
-	if (each.param) return p;
-	const months = each.var === 'months';
-	if (url.indexOf('{item}') < 0 && !(months && url.indexOf('{year}') >= 0)) {
-		p.push(
-			`Repeat the main request: without a query parameter the URL needs ${months ? '{year} or {item}.' : '{item}.'}`,
-		);
-	}
-	inUrl.push('item');
-	if (months) inUrl.push('year', 'month', 'month2');
-	return p;
-}
-
-/* steps, forEach and the placeholders of the URLs, as the core checks them
-   when it fetches */
-function requestProblems(obj) {
-	const p = [];
-	const known = BUILTIN_VARIABLES.slice();
-	(Array.isArray(obj.steps) ? obj.steps : []).forEach((step, i) => {
-		const what = `Step ${i + 1}`;
-		stepProblems(step).forEach((problem) => p.push(`${what}: ${problem}`));
-		const unknown = placeholderProblem(`${what} URL`, step.url || '', known);
-		if (unknown) p.push(unknown);
-		Object.keys(step.collect || {}).forEach((name) => {
-			if (known.indexOf(name) < 0) known.push(name);
+	if (name === 'months')
+		p.push({ path, text: 'Choose another “Variable name”: “months” is built in.', blocks: true, ofName: true });
+	const [key, label] = type === 'json' ? ['path', 'Variable path'] : ['selector', 'Variable selector'];
+	if (!rule[key])
+		p.push({
+			path: `${path}.${key}`,
+			text: `Enter “${label}”: ${type === 'json' ? 'a JSON' : 'an HTML'} step needs it.`,
+			blocks: true,
 		});
-	});
-	const url = obj.url || '';
-	const inUrl = known.slice();
-	if (obj.forEach) p.push(...forEachProblems(obj.forEach, url, known, inUrl));
-	const unknown = placeholderProblem('URL', url, inUrl);
-	if (unknown) p.push(unknown);
+	const wrong = goRegexProblem(textOf(rule.regex));
+	if (wrong) p.push({ path: `${path}.regex`, text: `Correct “Variable regex”: ${wrong}.`, blocks: true });
 	return p;
 }
-const requests = {
-	problems: requestProblems,
-	stepProblems: stepProblems,
-	collectRules: collectRules,
-	collectMap: collectMap,
-};
 
-export { collectMap, collectRules, requestProblems, requests, stepProblems, WHOLE_PLACEHOLDER };
+/** @returns {Problem[]} */
+function stepProblems({ type, url, collect }, path, known) {
+	const address = addressProblem(textOf(url), 'Step URL');
+	const placeholder = placeholderProblem(textOf(url), 'Step URL', known);
+	return [
+		...(address ? [{ path: `${path}.url`, text: address, blocks: true }] : []),
+		...(placeholder ? [{ path: `${path}.url`, text: placeholder }] : []),
+		...Object.entries(objectOf(collect)).flatMap(([name, rule]) =>
+			variableProblems(name, objectOf(rule), type || 'html', `${path}.collect.${name}`),
+		),
+	];
+}
+
+/** @returns {Problem[]} */
+function repeatProblems(repeat, url, known) {
+	const { var: name, param } = repeat;
+	const p = [];
+	if (!name) p.push({ path: 'forEach.var', text: 'Enter “Repeat for”, or clear the fields below it.' });
+	else if (!known.includes(name))
+		p.push({ path: 'forEach.var', text: `Choose another “Repeat for”: no step collects “${name}”.` });
+	const isMonths = name === 'months';
+	if (!param && !url.includes('{item}') && !(isMonths && url.includes('{year}')))
+		p.push({
+			path: 'forEach.param',
+			text: `Enter “Query parameter”, or put ${isMonths ? '{year} or {item}' : '{item}'} into “URL”.`,
+		});
+	return p;
+}
+
+/**
+ * @param {Record<string, any>} file
+ * @returns {Problem[]}
+ */
+export function requestProblems(file) {
+	const steps = stepsOf(file);
+	const url = textOf(file.url);
+	const ofSteps = steps.flatMap((step, i) =>
+		stepProblems(step, `steps[${i}]`, [...BUILTIN_VARIABLES, ...variablesOf({ steps: steps.slice(0, i) })]),
+	);
+	const known = [...BUILTIN_VARIABLES, ...variablesOf(file)];
+	const repeat = isObject(file.forEach) ? file.forEach : null;
+	const isInUrl = repeat && !repeat.param;
+	const inUrl = [...(isInUrl ? ['item'] : []), ...(isInUrl && repeat.var === 'months' ? MONTH_PARTS : [])];
+	const wrong = placeholderProblem(url, 'URL', [...known, ...inUrl]);
+	return [
+		...ofSteps,
+		...(repeat ? repeatProblems(repeat, url, known) : []),
+		...(wrong ? [{ path: 'url', text: wrong }] : []),
+	];
+}

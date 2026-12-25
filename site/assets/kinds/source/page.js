@@ -1,235 +1,107 @@
-/* openLitfass config: the page of sources/<name>.json. */
+/* openLitfass config: the page of sources/<name>.json: what the form built
+   from the schema cannot know about a source. */
 import { button, el } from '../../elements.js';
-import { autoFill, decorate, field, formOf, getValue, readObject, setValue, writeObject } from '../../formfields.js';
-import { instanceDatalists } from '../../instancerefs.js';
-import { isEmpty, ordered, setPath } from '../../objects.js';
+import { schemaPage } from '../../form/page.js';
+import { autoFill, getValue } from '../../formfields.js';
+import { knownCategories, knownPlaces } from '../../instancerefs.js';
 import { fileStem, slug } from '../../strings.js';
-import { listEditors } from './editors.js';
-import {
-	DEPRECATED,
-	hasHours,
-	PRESET_KEEP,
-	SOURCE_BY_TYPE,
-	SOURCE_COMMON,
-	SOURCE_FILTERS,
-	SOURCE_HOURS,
-	SOURCE_ORDER,
-	sourceFields,
-	TYPES,
-} from './fields.js';
-import { categorySettings, loadCategorySettings, sourceFilters } from './filters.js';
-import { PRICE } from './mappingfields.js';
-import { presetOption, renderPresetParams, setUpPresets } from './presets.js';
-import { SOURCE_FOREACH, SOURCE_LIMITS } from './requestfields.js';
-import { MAPPED_TYPES, sourceProblems, sourceRefProblems } from './rules.js';
-import { presetName, showSection, showSections, sourceType } from './sections.js';
-import { stepEditors } from './steps.js';
+import { t } from '../../texts/t.js';
+import { givenByPreset, preparePresets, presets, presetWidget } from './presets.js';
+import { variablesOf } from './requests.js';
+import { sourceRules } from './rules.js';
 import { SOURCE_TEMPLATES } from './templates.js';
 import { sourceTestPanel } from './testpanel.js';
-import {
-	categoryMapItems,
-	extractItems,
-	extractMap,
-	mappingOf,
-	matchItems,
-	presetParams,
-	ruleItems,
-	unknownForEach,
-} from './values.js';
+import { denyWidget, familyFriendlyWidget } from './widgets.js';
 
-const FILE_NAME_HINT = {
-	name: 'file_name',
-	hint: 'Without .json. The file name is the source name unless “Source name” is set; keep it stable.',
+const setFileName = (ctx, name) => {
+	ctx.form.setExtras({ file_name: name });
+	if (name) ctx.auto.keep();
+	else ctx.auto.reset();
 };
 
-/* the fields of the main form, whatever the type */
-function everyField() {
-	const all = [];
-	[
-		SOURCE_COMMON,
-		SOURCE_BY_TYPE.ical,
-		SOURCE_BY_TYPE.wcs,
-		SOURCE_BY_TYPE.json,
-		SOURCE_BY_TYPE.html,
-		SOURCE_HOURS,
-		SOURCE_FILTERS,
-		SOURCE_FOREACH,
-		SOURCE_LIMITS,
-	].forEach((list) =>
-		list.forEach((d) => {
-			if (all.indexOf(d) < 0) all.push(d);
-		}),
-	);
-	return all;
-}
-
-/* the fields a file with a preset has: the preset gives type and address */
-function presetFileFields() {
-	return SOURCE_COMMON.filter((d) => d.key !== 'type' && d.key !== 'url').concat(
-		SOURCE_HOURS,
-		SOURCE_FILTERS,
-		SOURCE_LIMITS,
-		DEPRECATED,
-	);
-}
-
-/* replaces the form's content with the example of the chosen type */
+/* replaces the content of the form with the example of the chosen type */
 function fillExample(ctx) {
-	const type = sourceType(ctx);
-	if (
-		(getValue(ctx.main, 'url') || ctx.steps.items().length) &&
-		!window.confirm(`Replace the current fields with the example for “${type}”?`)
-	)
-		return;
-	ctx.load(JSON.parse(JSON.stringify(SOURCE_TEMPLATES[type])));
-	setValue(ctx.main, 'file_name', '');
-	ctx.auto.reset();
-	field(ctx.main, 'label').dispatchEvent(new Event('input', { bubbles: true }));
+	const { type, url, steps } = ctx.form.content().file;
+	const label = t(`source.type.choice.${type}`);
+	if ((url || steps) && !window.confirm(`Replace the current fields with the example for “${label}”?`)) return;
+	ctx.load(structuredClone(SOURCE_TEMPLATES[type]));
+	setFileName(ctx, '');
+	ctx.form.find('label').dispatchEvent(new Event('input', { bubbles: true }));
 }
 
-/* the type select shows the sections of its type and offers its example */
-function setUpType(ctx) {
-	const typeSelect = field(ctx.main, 'type');
-	typeSelect.addEventListener('change', ctx.syncSections);
-	typeSelect.form.addEventListener('reset', () => setTimeout(ctx.syncSections));
-	typeSelect.form.appendChild(
-		el('p', { class: 'cfg-template' }, [button('Fill in the example for this type', () => fillExample(ctx))]),
-	);
+/* the button below the type, for a type that is chosen */
+function addExample(ctx) {
+	const box = el('p', { class: 'cfg-template' }, [button('Fill in the example for this type', () => fillExample(ctx))]);
+	ctx.form.section('address').body.append(box);
+	return (type) => {
+		box.hidden = !Object.hasOwn(SOURCE_TEMPLATES, type ?? '');
+	};
 }
 
-function init(ctx) {
-	ctx.allFields = everyField();
-	ctx.categoryAttributes = {};
-	ctx.forEach = {};
-	instanceDatalists();
-	decorate(ctx.main, DEPRECATED);
-	ctx.showDeprecated = (show) => showSection(ctx.main, 'allowed-categories-deprecated', !show);
-	ctx.showDeprecated(false);
-	decorate(ctx.main, ctx.allFields.concat([FILE_NAME_HINT]));
-	listEditors(ctx);
-	stepEditors(ctx);
-	ctx.auto = autoFill(ctx.main, 'label', 'file_name', () => slug(getValue(ctx.main, 'label')));
-	ctx.syncSections = () => showSections(ctx.main, sourceType(ctx), presetName(ctx));
-	setUpPresets(ctx);
-	setUpType(ctx);
-	ctx.syncSections();
-	ctx.sourceTest = sourceTestPanel(ctx);
+/* names the keys of the file that override its preset */
+function showKept(ctx, file) {
+	const { fields } = ctx.version.schema('source').root;
+	const keys = Object.keys(file).filter((key) => fields[key]?.when.some((one) => one.key === 'preset' && one.keep));
+	const note = ctx.main.querySelector('[data-cfg-preset-kept]');
+	note.hidden = !file.preset || !keys.length;
+	note.textContent = t('source.preset.kept', { keys: keys.join(', ') });
 }
 
-function buildWithPreset(ctx, preset) {
-	const obj = readObject(ctx.main, presetFileFields());
-	categorySettings(ctx, obj);
-	obj.preset = preset;
-	const params = presetParams(ctx.presetParams);
-	if (!isEmpty(params)) obj.params = params;
-	return ordered(sourceFilters(ctx, obj), SOURCE_ORDER);
-}
+const firstOf = (value, keys) => keys.map((key) => value?.[key]).find(Boolean) ?? '';
 
-function build(ctx) {
-	const preset = presetName(ctx);
-	if (preset) return buildWithPreset(ctx, preset);
-	const type = sourceType(ctx);
-	const obj = readObject(
-		ctx.main,
-		sourceFields(type).concat(hasHours(type) ? SOURCE_HOURS : [], SOURCE_FOREACH, SOURCE_LIMITS, DEPRECATED),
-	);
-	categorySettings(ctx, obj);
-	obj.type = type;
-	const steps = ctx.steps.items();
-	if (steps.length) obj.steps = steps;
-	const unknown = unknownForEach(ctx.forEach);
-	Object.keys(unknown).forEach((key) => {
-		setPath(obj, `forEach.${key}`, unknown[key]);
-	});
-	if (type === 'html') {
-		const extract = extractMap(ctx.extract.items());
-		if (!isEmpty(extract)) obj.extract = extract;
-	}
-	if (MAPPED_TYPES.indexOf(type) >= 0) {
-		const mapping = mappingOf(ctx.rules.items(), readObject(formOf(ctx.main, 'amount_path'), PRICE));
-		if (mapping) obj.mapping = mapping;
-	}
-	return ordered(sourceFilters(ctx, obj), SOURCE_ORDER);
-}
-
-/* the state a loaded file leaves next to the fields: the parameters of its
-   preset and what the form keeps untouched */
-function loadPresetState(ctx, obj, preset) {
-	ctx.presetParams = Object.assign({}, obj.params || {});
-	ctx.presetKept = [];
-	ctx.forEach = (!preset && obj.forEach) || {};
-	if (!preset) return;
-	if (!ctx.presets[preset]) presetOption(ctx, preset, preset);
-	PRESET_KEEP.forEach((key) => {
-		if (key in obj) {
-			ctx.extras[key] = obj[key];
-			ctx.presetKept.push(key);
-		}
-	});
-}
-
-/* the lists of the page; a preset has no steps, values or mapping */
-function loadLists(ctx, obj, preset) {
-	const mapping = (!preset && obj.mapping) || {};
-	ctx.collect.set([]);
-	ctx.steps.set(preset ? [] : (Array.isArray(obj.steps) ? obj.steps : []).map((step) => Object.assign({}, step)));
-	ctx.extract.set(preset ? [] : extractItems(obj.extract));
-	ctx.rules.set(ruleItems(mapping));
-	if (!preset) writeObject(formOf(ctx.main, 'amount_path'), PRICE, mapping.price || {});
-	ctx.categoryMap.set(categoryMapItems(obj.categoryMap));
-	ctx.categoryRules.set((Array.isArray(obj.categoryRules) ? obj.categoryRules : []).map((r) => Object.assign({}, r)));
-	ctx.matches.set(matchItems(obj));
-}
-
-function load(ctx, obj) {
-	const preset = typeof obj.preset === 'string' ? obj.preset : '';
-	loadPresetState(ctx, obj, preset);
-	setValue(ctx.main, 'preset', preset || 'none');
-	writeObject(ctx.main, ctx.allFields, preset ? {} : obj);
-	writeObject(ctx.main, presetFileFields(), obj);
-	loadCategorySettings(ctx, obj);
-	if (preset || TYPES.indexOf(obj.type) < 0) setValue(ctx.main, 'type', 'ical');
-	renderPresetParams(ctx);
-	loadLists(ctx, obj, preset);
-	ctx.syncSections();
-}
-
-function validate(obj, ctx) {
-	const problems = sourceProblems(obj, {
-		stem: fileStem(getValue(ctx.main, 'file_name')),
-		preset: ctx.presets[obj.preset],
-		presetsLoaded: ctx.presetsLoaded,
-		pendingVariables: ctx.stepDirty && ctx.collect.items().length > 0,
-	});
-	return problems.concat(sourceRefProblems(obj));
-}
-
-const spec = {
+const spec = schemaPage({
+	kind: 'source',
 	folder: 'sources/',
-	file: (_obj, ctx) => `${fileStem(getValue(ctx.main, 'file_name')) || 'source'}.json`,
-	keys: () => SOURCE_ORDER,
-	drop: ['status'],
-	/* a line beside the JSON */
-	note: 'The “status” block that “fetch” writes into the file is left out; it is written again on the next run.',
-	init: init,
-	changed: (obj, ctx) => {
-		if (ctx.sourceTest) ctx.sourceTest.update(obj);
+	file: (_obj, ctx) => `${fileStem(ctx.form.extras().file_name) || 'source'}.json`,
+	rules: (file, extras) => sourceRules(file, extras, { presets, categories: knownCategories(), places: knownPlaces() }),
+	given: givenByPreset,
+	widgets: { preset: presetWidget, deny: denyWidget, familyFriendly: familyFriendlyWidget },
+	suggestions: { stepVariables: (file) => [...variablesOf(file), 'months'] },
+	lists: {
+		steps: {
+			columns: [
+				{
+					label: t('source.steps.*.collect.label'),
+					render: ({ value }) => (value.collect || []).map(({ key }) => key).join(', '),
+				},
+			],
+		},
+		mapping: {
+			columns: [
+				{ label: t('source.mapping.target.path.label'), render: ({ value }) => firstOf(value, ['path', 'amountPath']) },
+				{ label: t('source.mapping.target.template.label'), render: ({ value }) => firstOf(value, ['template']) },
+				{ label: t('source.mapping.target.default.label'), render: ({ value }) => firstOf(value, ['default']) },
+			],
+		},
+		categoryRules: {
+			columns: [{ label: t('source.categoryRules.*.category.label'), render: ({ value }) => value.category || '' }],
+		},
 	},
-	build: build,
-	load: load,
-	meta: (ctx) => ({ file: getValue(ctx.main, 'file_name') }),
-	restore: (ctx, meta) => {
-		if (meta.file) {
-			setValue(ctx.main, 'file_name', meta.file);
-			ctx.auto.keep();
-		}
+	extras: { file_name: { section: 'file', control: 'text', required: true, pattern: '[A-Za-z0-9_.-]+' } },
+	ready(ctx) {
+		// the label makes the file name until the user types one
+		ctx.auto = autoFill(ctx.main, 'label', 'file_name', () => slug(getValue(ctx.main, 'label')));
+		ctx.showExample = addExample(ctx);
+		ctx.showExample();
+		ctx.sourceTest = sourceTestPanel(ctx.main);
 	},
-	imported: (ctx, name) => {
-		setValue(ctx.main, 'file_name', fileStem(name));
-		ctx.auto.keep();
+	changed(file, ctx) {
+		ctx.showExample(file.type);
+		showKept(ctx, file);
+		ctx.sourceTest?.update(file);
 	},
-	cleared: (ctx) => ctx.auto.reset(),
-	validate: validate,
+	meta: (ctx) => ({ file: ctx.form.extras().file_name }),
+	restore(ctx, meta) {
+		if (meta.file) setFileName(ctx, meta.file);
+	},
+	imported: (ctx, name) => setFileName(ctx, fileStem(name)),
+	cleared: (ctx) => setFileName(ctx, ''),
+});
+
+// the type of a source with a preset is known only with the presets
+const { prepare } = spec;
+spec.prepare = async () => {
+	await Promise.all([prepare(), preparePresets()]);
 };
 
 export { spec };

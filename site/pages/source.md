@@ -14,34 +14,32 @@ breaks when it changes.
 
 <div data-cfg-import></div>
 
-## Preset
+<div data-cfg-form></div>
+
+<div data-cfg-text="preset" markdown="1">
 
 For platforms that many sites use, the core ships a preset: choose it and
 fill in a few values instead of type, selectors and field mapping. Details:
 [Presets](https://docs.openlitfass.org/?page=source-types#presets).
 
-:::form
-Preset = {(none -> No preset: configure the source yourself)}
-:::
+</div>
 
-<div data-cfg-preset-params></div>
+<div data-cfg-text="openlitfass" markdown="1">
 
-## Type and address
+The URL is the other instance's site, for example
+`https://nachbarkiez.example.org`. The source takes over the events of that
+instance's own sources, not those it took over from a third instance, and
+no field mapping is needed. Each instance has its own `categories.json`:
+where the other instance names a category differently, translate it in the
+*Category map* below. Give it a negative priority, so that your own sources win when both report
+an event, and keep only the events near you with an area under *Filters*
+(or an include rule on the location, for example the postcodes
+`\b1234[56]\b`). Details:
+[openLitfass instances](https://docs.openlitfass.org/?page=source-types#openlitfass-instances).
 
-:::form
-Type* = {(ical -> iCalendar export .ics), rss -> RSS feed, json -> JSON API, html -> HTML page, wcs -> WordPress Weekly Class Schedule, openlitfass -> Another openLitfass instance}
-URL* = ___:url
-:::
+</div>
 
-## Opt-out signals and permission
-
-:::form
-Ignore robots = [] fetch even if robots.txt disallows it
-Ignore TDM = [] fetch even if the site reserves text and data mining
-Ignore noindex = [] keep events even if the page says noindex
-Permission = [___]:2
-Credentials variable = ___
-:::
+<div data-cfg-text="permission" markdown="1">
 
 openLitfass sends its own User-Agent and respects the site's `robots.txt`,
 TDM reservations and noindex signals before it uses a source. Tick an
@@ -62,23 +60,9 @@ of the URL. Details:
 [sources with credentials](https://docs.openlitfass.org/?page=sources#sources-with-credentials),
 [credentials in GitHub Actions](https://docs.openlitfass.org/?page=setup#credentials-for-sources).
 
-## Name and display
+</div>
 
-:::form
-Label = ___
-Homepage = ___:url
-Source name = ___
-Priority = ___:number
-Source disabled = [] skip this source
-:::
-
-## Fetching
-
-:::form
-Timeout seconds = ___:number
-:::
-
-## Opening hours
+<div data-cfg-text="hours" markdown="1">
 
 For a source with one venue that lists exhibitions, festivals or other
 events over several days: the core makes one event per opening day, with
@@ -87,162 +71,26 @@ then those of its place in places.json, then these. Without any, every day
 is an all-day event. Details:
 [Sources](https://docs.openlitfass.org/?page=sources).
 
-:::form
-Opening hours = ___
-:::
+</div>
 
-## Several requests
+<div data-cfg-text="requests" markdown="1">
 
 For pages that need more than one request, for example a widget that lists
 the event ids on one page and loads the entries from another address. Most
 sources need none of this; leave it empty. It works with every type.
 Details: [Steps](https://docs.openlitfass.org/?page=source-types#steps).
 
-### Steps
+</div>
 
-Each step fetches a page before the main request and collects variables
-from it. The steps run in the order of the list. Choose the type and the
-URL, add the variables, then add the step.
-
-:::form
-Step type = {(html -> HTML page), json -> JSON response}
-Step URL* = ___
-[[ Add step ]]
-:::
-
-#### Variables of the step
-
-:::form
-Variable name* = ___
-Variable selector = ___
-Variable attribute = ___
-Variable path = ___
-Variable regex = ___
-Variable split = ___
-[[ Add variable ]]
-:::
-
-### Repeat the main request
-
-One request per value of a variable, or per batch of values. The events of
-all requests are combined; repeats are dropped.
-
-:::form
-Repeat for = ___
-Query parameter = ___
-Batch size = ___:number
-:::
-
-### Limits of the requests
-
-:::form
-Maximum requests = ___:number
-Seconds between requests = ___:number
-:::
-
-## Options for iCalendar and WCS
-
-:::form
-Organizer = ___
-Default location = ___
-Family-friendly = [] every event
-:::
-
-## Options for iCalendar
-
-:::form
-UTC times as = ___
-:::
-
-## Options for WCS
-
-:::form
-WCS type IDs* = ___
-:::
-
-## Options for JSON
-
-:::form
-Items path = ___
-Next page path = ___
-Max pages = ___:number
-:::
-
-## Another openLitfass instance
-
-The URL is the other instance's site, for example
-`https://nachbarkiez.example.org`. The source takes over the events of that
-instance's own sources, not those it took over from a third instance, and
-no field mapping is needed. Each instance has its own `categories.json`:
-where the other instance names a category differently, translate it in the
-*Category map* below. Give it a negative priority, so that your own sources win when both report
-an event, and keep only the events near you with an area under *Filters*
-(or an include rule on the location, for example the postcodes
-`\b1308[68]\b`). Details:
-[openLitfass instances](https://docs.openlitfass.org/?page=source-types#openlitfass-instances).
-
-## Options for HTML
-
-:::form
-Item selector* = ___
-Section selector = ___
-:::
-
-### Values from the page
-
-Each value is read from every event container and can be used as a path
-in the field mapping below.
-
-:::form
-Value name* = ___
-Selector = ___
-Attribute = ___
-Extract options = [] inner HTML [] all matches
-Skip = ___:number
-Regex = ___
-[[ Add value ]]
-:::
-
-## Field mapping
+<div data-cfg-text="mapping" markdown="1">
 
 How one item of the source becomes an event: one rule per target field.
 An event needs at least a title and a date. Details:
 [Field mapping](https://docs.openlitfass.org/?page=field-mapping).
 
-For an event over several days, use one of these: `dateRange` reads both
-days from one value such as `5. Dezember 2026 – 15. Januar 2027` (or a
-single date), and sets the date over `start` and `date`; `endDate` is the
-last day of an event starting on `date` or `start`; an `end` on a later
-day, at least 24 hours after a timed start, does the same. `hours` reads
-the event's own opening hours in OpenStreetMap `opening_hours` syntax, for
-example `Tu-Su 11:00-18:00; PH off`. `dateRange` and `hours` take no
-`format`.
+</div>
 
-:::form
-Target field* = {(title), sourceId, description, category, organizer, url, image, locationName, locationAddress, locationLat, locationLng, placeRef, start, end, date, startTime, endTime, dateRange, endDate, hours, ticketRequired, registrationRequired, familyFriendly, cancelled, postponed, soldOut}
-Path = ___
-Template = ___
-Regex = ___
-Format = ___
-Default = ___
-Equals = ___
-[[ Add rule ]]
-:::
-
-### Price
-
-:::form
-Amount path = ___
-Free path = ___
-Price unknown = [] if no price is found
-Amount regex = ___
-Advance path = ___
-Advance regex = ___
-Door path = ___
-Door regex = ___
-:::
-
-## Filters
+<div data-cfg-text="filters" markdown="1">
 
 Filters apply after fetching and mapping. Past events are always dropped.
 
@@ -252,49 +100,24 @@ include and exclude rules below. An event counts with its own coordinates
 place in places.json; events without coordinates are dropped. Details:
 [Area](https://docs.openlitfass.org/?page=sources#area).
 
-:::form
-Days ahead = ___:number
-Place = ___
-Area latitude = ___:number
-Area longitude = ___:number
-Area radius km = ___:number
-Event images = [] keep the images the source provides
-:::
+</div>
 
-### Category filter
+<div data-cfg-text="categoryFilter" markdown="1">
 
 Decide by the source's own category names, before the category map
 translates them: which events to take and which of their categories to
 keep. One name per line.
 Details: [Category filter](https://docs.openlitfass.org/?page=categories#filtering-by-category).
 
-:::form
-Category separator = ___
-Deny categories = [___]:3
-Deny events without a category = [] drop events the source files under no category
-Allow categories = [___]:2
-Include categories = [___]:2
-Exclude categories = [___]:2
-Family-friendly categories = [___]:2
-:::
+</div>
 
-### Allowed categories (deprecated)
-
-:::form
-Allowed categories = ___
-:::
-
-### Category map
+<div data-cfg-text="categoryMap" markdown="1">
 
 Translate the source's categories into the instance's categories.
 
-:::form
-Source category* = ___
-Instance category* = ___
-[[ Add translation ]]
-:::
+</div>
 
-### Category rules
+<div data-cfg-text="categoryRules" markdown="1">
 
 Set the category by pattern, for sources that file very different events
 under one category (workshops, markets and tours all under “Extra”). The
@@ -302,25 +125,15 @@ rules are checked in order and the first match wins; without a match the
 category stays as it is. A rule on *category* sees the value after the
 category map.
 
-:::form
-Match field = {(title), location, organizer, category, description}
-Match pattern* = ___
-New category* = ___
-[[ Add category rule ]]
-:::
+</div>
 
-### Include and exclude rules
+<div data-cfg-text="rules" markdown="1">
 
 *Include* keeps only events where at least one include rule matches;
 *exclude* drops events where any exclude rule matches. The field
 *location* covers the venue name and the address.
 
-:::form
-Rule = (x) include () exclude
-Field = {(title), location, organizer, category, description}
-Pattern* = ___
-[[ Add rule ]]
-:::
+</div>
 
 ## Test with a sample
 
@@ -347,11 +160,5 @@ with a credentials variable, paste a sample you fetched yourself with the
 publisher's login.
 
 <div data-cfg-sourcetest></div>
-
-## File
-
-:::form
-File name* = ___
-:::
 
 <div data-cfg-output></div>

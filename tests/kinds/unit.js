@@ -19,30 +19,12 @@ import { spec as inbox } from '../../site/assets/kinds/inbox/page.js';
 import { spec as instance } from '../../site/assets/kinds/instance/page.js';
 import { spec as places } from '../../site/assets/kinds/places/page.js';
 import { placesRules, retype } from '../../site/assets/kinds/places/rules.js';
-import { SOURCE_BY_TYPE } from '../../site/assets/kinds/source/fields.js';
 import { spec as source } from '../../site/assets/kinds/source/page.js';
-import { requestProblems } from '../../site/assets/kinds/source/requests.js';
-import { ruleProblem, sourceProblems } from '../../site/assets/kinds/source/rules.js';
-import {
-	categoryAttributes,
-	categoryMapItems,
-	denyingNone,
-	extractItems,
-	extractMap,
-	familyFriendlyNames,
-	filterKeys,
-	mappingOf,
-	matchItems,
-	presetParams,
-	ruleItems,
-	unknownForEach,
-} from '../../site/assets/kinds/source/values.js';
 import { KINDS } from '../../site/assets/pages.js';
 import { type } from '../form/helpers.js';
 import { eq, ok, test } from '../sourcetest/harness.js';
 
 const iso = (dates) => dates.map((d) => d.toISOString().slice(0, 10));
-const has = (problems, part) => problems.some((p) => p.indexOf(part) >= 0);
 
 // imported here and not through KINDS: headless Chrome with a virtual time budget does not wait for import()
 const SPECS = { instance, categories, places, holidays, inbox, source };
@@ -286,126 +268,3 @@ test('places: the ID follows the name of a new place until it is typed', () =>
 		type(input('places.*.name'), 'Halle');
 		eq(input('places.*.id').value, 'hall');
 	}));
-
-test('source: iCalendar and WCS share fields, each has its own', () => {
-	const names = (type) => SOURCE_BY_TYPE[type].map((d) => d.name);
-	ok(names('ical').indexOf('utc_times_as') >= 0);
-	ok(names('wcs').indexOf('utc_times_as') < 0);
-	ok(names('wcs').indexOf('wcs_type_ids') >= 0);
-	ok(names('ical').indexOf('wcs_type_ids') < 0);
-	eq(names('ical')[0], names('wcs')[0]);
-	eq(Object.keys(SOURCE_BY_TYPE), ['ical', 'wcs', 'json', 'html']);
-});
-
-test('source: extract and mapping of the form and of the file', () => {
-	const extract = { title: 'h2', link: { selector: 'a', attr: 'href' } };
-	const items = extractItems(extract);
-	eq(items, [
-		{ name: 'title', selector: 'h2' },
-		{ name: 'link', selector: 'a', attr: 'href' },
-	]);
-	eq(extractMap(items), extract);
-	eq(extractItems(undefined), []);
-	const mapping = {
-		title: { path: 'title' },
-		price: { amountPath: 'price' },
-		start: { path: 'date', format: '02.01.2006' },
-	};
-	eq(ruleItems(mapping), [
-		{ target: 'title', path: 'title' },
-		{ target: 'start', path: 'date', format: '02.01.2006' },
-	]);
-	eq(mappingOf(ruleItems(mapping), { amountPath: 'price' }), mapping);
-	eq(mappingOf([], {}), undefined);
-});
-
-test('source: filters of the form and of the file', () => {
-	const obj = {
-		include: [{ field: 'title', regex: 'a' }],
-		exclude: [{ field: 'title', regex: 'b' }],
-		categoryMap: { Musik: 'music' },
-	};
-	const matches = matchItems(obj);
-	eq(matches, [
-		{ kind: 'include', field: 'title', regex: 'a' },
-		{ kind: 'exclude', field: 'title', regex: 'b' },
-	]);
-	const map = categoryMapItems(obj.categoryMap);
-	eq(map, [{ from: 'Musik', to: 'music' }]);
-	eq(filterKeys(matches, map, []), obj);
-	eq(filterKeys([], [], [{ field: 'title', regex: 'x', category: 'art', extra: 1 }]), {
-		categoryRules: [{ field: 'title', regex: 'x', category: 'art' }],
-	});
-	eq(matchItems({}), []);
-});
-
-test('source: family-friendly categories keep the other attributes of the file', () => {
-	const loaded = { Kinder: { familyFriendly: true }, Theater: { familyFriendly: true, other: 1 }, Musik: { other: 2 } };
-	eq(familyFriendlyNames(loaded), ['Kinder', 'Theater']);
-	eq(categoryAttributes(loaded, ['Musik']), { Theater: { other: 1 }, Musik: { other: 2, familyFriendly: true } });
-	eq(familyFriendlyNames(undefined), []);
-	eq(denyingNone(['x']), ['', 'x']);
-	eq(denyingNone(['', 'x']), ['', 'x']);
-	eq(denyingNone(undefined), ['']);
-});
-
-test('source: preset parameters and unknown forEach keys', () => {
-	eq(presetParams({ a: ' x ', b: '', c: undefined }), { a: 'x' });
-	eq(unknownForEach({ var: 'ids', param: 'id', batch: 5, other: true }), { other: true });
-});
-
-test('source: rules of the field mapping', () => {
-	eq(ruleProblem({ target: 'title', path: 'title' }), '');
-	ok(ruleProblem({ target: 'price', path: 'x' }) !== '');
-	ok(ruleProblem({ target: 'title' }) !== '');
-	ok(ruleProblem({ target: 'title', path: 'x', equals: 'y' }) !== '');
-	ok(ruleProblem({ target: 'title', path: 'x', format: 'y' }) !== '');
-	eq(ruleProblem({ target: 'start', path: 'x', format: '2006-01-02' }), '');
-});
-
-test('source: a file with a URL and a type passes; name, URL and mapping are checked', () => {
-	eq(sourceProblems({ type: 'ical', url: 'https://example.org/cal.ics' }, { stem: 'cal' }), []);
-	const problems = sourceProblems(
-		{ type: 'html', url: 'example.org', itemSelector: 'li, p' },
-		{ stem: 'a b', pendingVariables: true },
-	);
-	ok(has(problems, 'The file name should only contain'));
-	ok(has(problems, 'The URL must start with https://'));
-	ok(has(problems, 'are not part of the file yet'));
-	ok(has(problems, 'html: add the values'));
-	ok(has(problems, 'Selector lists'));
-	ok(has(problems, 'needs a rule for title'));
-	ok(has(problems, 'needs a rule for start'));
-});
-
-test('source: an html rule may only read extracted values', () => {
-	const obj = {
-		type: 'html',
-		url: 'https://example.org/',
-		itemSelector: 'li',
-		sectionSelector: 'h3',
-		extract: { title: 'h2', day: '.day' },
-		mapping: { title: { path: 'title' }, start: { template: '{section} {day|time}' } },
-	};
-	const problems = sourceProblems(obj, { stem: 'page' });
-	eq(problems, ['start: “time” is not one of the extracted values.']);
-});
-
-test('source: a preset is checked for its parameters only', () => {
-	const preset = { params: { id: { required: true, label: 'ID' } } };
-	const form = { stem: 'p', preset: preset, presetsLoaded: true };
-	eq(sourceProblems({ preset: 'infomax', params: { id: '7' } }, form), []);
-	const problems = sourceProblems({ preset: 'infomax', params: { other: 'x' } }, form);
-	eq(problems, ['Preset: “ID” is required.', 'Preset: “infomax” has no parameter “other”.']);
-	eq(sourceProblems({ preset: 'gone' }, { stem: 'p', presetsLoaded: true }).length, 1);
-	eq(sourceProblems({ preset: 'gone' }, { stem: 'p', presetsLoaded: false }), []);
-});
-
-test('source: a repeated request needs its variable and a place for it in the URL', () => {
-	const steps = [{ url: 'https://example.org/list', collect: { ids: { selector: 'a', attr: 'href' } } }];
-	eq(requestProblems({ url: 'https://example.org/e/{item}', steps: steps, forEach: { var: 'ids' } }), []);
-	ok(has(requestProblems({ url: 'https://example.org/e', steps: steps, forEach: { var: 'ids' } }), 'needs {item}'));
-	ok(has(requestProblems({ url: 'https://example.org/e/{item}', forEach: { var: 'ids' } }), 'no step collects “ids”'));
-	ok(has(requestProblems({ url: 'https://example.org/e', forEach: {} }), 'give the variable'));
-	eq(requestProblems({ url: 'https://example.org/{year}/{month}', forEach: { var: 'months' } }), []);
-});

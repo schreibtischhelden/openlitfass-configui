@@ -86,9 +86,11 @@ if [ -n "${1:-}" ]; then
   harness8="$core/backend/internal/instance/zz_configui_migrations_test.go"
   # the check of a loaded instance (tests/corecheck)
   harness9="$core/backend/internal/sources/zz_configui_corecheck_test.go"
-  trap 'rm -f "$harness" "$harness2" "$harness3" "$harness4" "$harness5" "$harness6" "$harness7" "$harness8" "$harness9"' EXIT
+  harness10="$core/backend/internal/sources/zz_configui_limits_test.go"
+  trap 'rm -f "$harness10" "$harness" "$harness2" "$harness3" "$harness4" "$harness5" "$harness6" "$harness7" "$harness8" "$harness9"' EXIT
   cp tests/corecheck/verdict_test.go "$harness9"
   cp tests/migrations/parity_test.go "$harness8"
+  cp tests/sourcetest/limits_test.go "$harness10"
   cp tests/fields/sources_test.go "$harness3"
   cp tests/fields/walk_test.go "$harness4"
   cp tests/fields/categories_test.go "$harness5"
@@ -96,14 +98,16 @@ if [ -n "${1:-}" ]; then
   printf 'window.CORE_FIELDS = {};\n' > "$out/fields.js"
   # the limits of instance.json in the schema, for the core's code
   dump tests/instance limits.html 2> "$out/chrome.log" | sed -n 's/.*<pre id="limits">\(.*\)<\/pre>.*/\1/p' > "$out/limits.json"
-  run="go test -count=1 -run ^TestConfigUIParity\$ ./internal/sources/"
+  # the limits of the source files as well
+  dump tests/sourcetest limits.html 2> "$out/chrome.log" | sed -n 's/.*<pre id="limits">\(.*\)<\/pre>.*/\1/p' > "$out/source-limits.json"
+  run="go test -count=1 -run ^TestConfigUIParity ./internal/sources/"
   run2="go test -count=1 -run ^TestConfigUIInstanceParity ./internal/settings/"
   run4="go test -count=1 -run ^TestConfigUIComposeParity\$ ./internal/settings/"
   run3="go test -count=1 -run ^TestConfigUIFields\$ ./internal/sources/ ./internal/categories/"
   run5="go test -count=1 -run ^TestConfigUIMigrations\$ ./internal/instance/"
   run6="go test -count=1 -run ^TestConfigUICoreCheck\$ ./internal/sources/"
   if command -v go >/dev/null 2>&1; then
-    (cd "$core/backend" && CONFIGUI_CASES="$root/tests/sourcetest/cases.json" CONFIGUI_EXPECTED="$root/$out/expected.json" $run)
+    (cd "$core/backend" && CONFIGUI_SOURCE_LIMITS="$root/$out/source-limits.json" CONFIGUI_CASES="$root/tests/sourcetest/cases.json" CONFIGUI_EXPECTED="$root/$out/expected.json" $run)
     (cd "$core/backend" && CONFIGUI_LIMITS="$root/$out/limits.json" CONFIGUI_LANGUAGES="$root/tests/instance/languages.json" $run2)
     (cd "$core/backend" && CONFIGUI_VARIABLES="$root/tests/compose/variables.json" $run4)
     (cd "$core/backend" && CONFIGUI_FIELDS="$root/$out/fields.js" $run3)
@@ -114,7 +118,7 @@ if [ -n "${1:-}" ]; then
     MSYS_NO_PATHCONV=1 docker run --rm \
       -v "$(winpath "$core/backend"):/core" -v "$(winpath "$root/tests/sourcetest"):/tests" -v "$(winpath "$root/tests/instance"):/instance" -v "$(winpath "$root/tests/migrations"):/migrations" -v "$(winpath "$root/tests/compose"):/compose" -v "$(winpath "$root/tests/corecheck"):/corecheck" -w /core \
       -e CONFIGUI_FIELDS=/tests/out/fields.js \
-      -e CONFIGUI_CASES=/tests/cases.json -e CONFIGUI_EXPECTED=/tests/out/expected.json -e CONFIGUI_LIMITS=/tests/out/limits.json -e CONFIGUI_LANGUAGES=/instance/languages.json \
+      -e CONFIGUI_SOURCE_LIMITS=/tests/out/source-limits.json -e CONFIGUI_CASES=/tests/cases.json -e CONFIGUI_EXPECTED=/tests/out/expected.json -e CONFIGUI_LIMITS=/tests/out/limits.json -e CONFIGUI_LANGUAGES=/instance/languages.json \
       -e CONFIGUI_MIGRATIONS=/migrations/cases.json \
       -e CONFIGUI_VARIABLES=/compose/variables.json \
       -e CONFIGUI_CORECHECK=/corecheck/cases.json \

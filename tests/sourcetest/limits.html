@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<title>The limits of the source files</title>
+</head>
+<body>
+	<!-- Opened by scripts/test.sh, which takes the limits, defaults and choices
+	     of the schema from here for the core's Go code (limits_test.go). -->
+	<pre id="limits"></pre>
+	<script type="module">
+		import { CURRENT, load } from '../../site/assets/schema/versions.js';
+
+		const limits = {};
+		const collect = (field) => {
+			const { path, min, max, default: byDefault, choices, zeroUnset } = field;
+			if (field.control === 'number' || choices) limits[path] = { min, max, default: byDefault, choices, zeroUnset };
+			for (const below of [...Object.values(field.fields || {}), field.item, field.value].filter(Boolean)) collect(below);
+		};
+		collect((await load(CURRENT)).schema('source').root);
+		document.getElementById('limits').textContent = JSON.stringify(limits);
+	</script>
+</body>
+</html>
