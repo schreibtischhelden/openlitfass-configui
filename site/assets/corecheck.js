@@ -114,10 +114,11 @@ function walk(node, value, path, out) {
 }
 
 /* the fields of obj, a file of the given kind, that the core does not
-   know or cannot decode */
+   know or cannot decode; kinds without rules below, such as the day lists
+   of holidays.json, are not checked */
 function fieldProblems(kind, obj) {
 	const out = [];
-	if (SCHEMA[kind] && isObject(obj)) walk(SCHEMA[kind], obj, '', out);
+	if (has(RULES, kind) && isObject(obj)) walk(SCHEMA[kind], obj, '', out);
 	return out;
 }
 

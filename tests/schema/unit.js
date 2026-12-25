@@ -45,7 +45,7 @@ test('schema: a description holds the type and the properties of the entry', () 
 
 test('schema: paths go through lists and maps with a *', () => {
 	const { steps, extract, labels } = fixture.root.fields;
-	eq(steps.item.url.path, 'steps.*.url');
+	eq([steps.item.path, steps.item.fields.url.path], ['steps.*', 'steps.*.url']);
 	eq(extract.value.fields.all.path, 'extract.*.all');
 	eq([labels.key.path, labels.value.path], ['labels.key', 'labels.*']);
 });
@@ -54,7 +54,7 @@ test('schema: the display order is that of the entries, the key order names its 
 	const { root } = fixture;
 	eq(Object.keys(root.fields), Object.keys(F.additions.fields));
 	eq(root.keyOrder.slice(0, 4), ['name', 'type', 'pages', 'open']);
-	eq(root.fields.steps.keyOrder, ['note', 'url']);
+	eq(root.fields.steps.item.keyOrder, ['note', 'url']);
 	eq(root.fields.area.keyOrder, ['lat', 'lng']);
 });
 
@@ -82,7 +82,7 @@ test('schema: entries for keys the core does not have are left out and listed', 
 		{
 			migrated: false,
 			keyOrder: ['later', 'a'],
-			fields: { a: { control: 'text', item: { x: { control: 'text' } } }, new: { control: 'text' } },
+			fields: { a: { control: 'text', item: { fields: { x: { control: 'text' } } } }, new: { control: 'text' } },
 		},
 	);
 	eq(Object.keys(schema.root.fields), ['a']);
@@ -103,6 +103,15 @@ test('schema: a file that is a map is described by its root', () => {
 test('schema: sections are closed and without a condition unless they say so', () => {
 	const { sections } = resolve('small', { o: {} }, { migrated: true, sections: [{ id: 'main' }] });
 	eq(sections, [{ id: 'main', open: false, when: [], textKeys: ['small.section.main'] }]);
+});
+
+test('schema: the elements of a list are described like an object, with sections of their own', () => {
+	const { item } = fixture.root.fields.steps;
+	eq([item.control, item.fields.note.section], ['object', 'notes']);
+	eq(item.sections, [
+		{ id: 'request', open: true, when: [], textKeys: ['fixture.steps.*.section.request'] },
+		{ id: 'notes', open: false, when: [{ key: 'url', in: ['x'] }], textKeys: ['fixture.steps.*.section.notes'] },
+	]);
 });
 
 /* ---------- t.js ---------- */
@@ -129,10 +138,27 @@ test('completeness: a complete schema has no problems', () => {
 });
 
 const { name, area, steps, labels, extract, params } = F.additions.fields;
+const { url, note } = steps.item.fields;
+const withItem = (item) => ({ steps: { ...steps, item: { ...steps.item, ...item } } });
 /* name, the replaced entries, the problem */
 const MISTAKES = [
 	['a missing entry', { name: undefined }, 'name: no entry'],
-	['a missing entry in a list', { steps: { ...steps, item: { url: steps.item.url } } }, 'steps.*.note: no entry'],
+	['a missing entry in a list', withItem({ fields: { url } }), 'steps.*.note: no entry'],
+	[
+		'an unknown section in a list',
+		withItem({ fields: { url: { ...url, section: 'main' }, note } }),
+		'steps.*.url: unknown section “main”',
+	],
+	[
+		'a section below an entry that is in one',
+		{ area: { ...area, fields: { ...area.fields, lat: { ...area.fields.lat, section: 'main' } } } },
+		'area.lat: unknown section “main”',
+	],
+	[
+		'a section of a list without a title',
+		withItem({ sections: [...steps.item.sections, { id: 'extra' }] }),
+		'steps.* section extra: no title',
+	],
 	['no reason', { status: { input: false } }, 'status: no input and no reason (“why”)'],
 	['a key the core lacks', { nme: name }, 'nme: the core has no such key'],
 	['a wrong control', { name: { ...name, control: 'number' } }, 'name: the control “number” does not fit the type "s"'],
@@ -167,6 +193,14 @@ MISTAKES.forEach(([what, fields, problem]) => {
 test('completeness: finds missing labels and section titles', () => {
 	const { 'fixture.name.label': _label, 'fixture.section.main.title': _title, ...rest } = F.texts;
 	eq(completenessProblems(fixture, rest, F.widgets), ['section main: no title', 'name: no label']);
+});
+
+test('completeness: finds the text of a section that does not exist', () => {
+	const table = { ...F.texts, 'fixture.section.gone.empty': 'Nothing', 'fixture.section.more.emtpy': 'Typo' };
+	eq(completenessProblems(fixture, table, F.widgets), [
+		'text without a section: fixture.section.gone.empty',
+		'text without a section: fixture.section.more.emtpy',
+	]);
 });
 
 test('completeness: every kind of file has additions', () => {
