@@ -48,6 +48,7 @@ import { createSection } from './sections.js';
  * @property {(file: import('../schema/values.js').Scope) => void} [refresh]
  * @property {() => boolean} [pending] Whether an entry is not saved to its list yet.
  * @property {() => Shown[]} [broken] Inputs that stand for no value, such as “12a” in a number.
+ * @property {() => void} [render] Of a list: writes its table again after its rows were changed from outside.
  * @property {boolean} [wide] Whether it brings its own box.
  */
 

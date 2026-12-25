@@ -1,41 +1,34 @@
-/* openLitfass config: the page of places.json. */
+/* openLitfass config: the page of places.json: what the form built from the
+   schema cannot know about places. */
 import { el } from '../../elements.js';
-import { autoFill, datalist, decorate, getValue, readObject, writeObject } from '../../formfields.js';
-import { iconField, iconPreview } from '../../iconfield.js';
+import { schemaPage } from '../../form/page.js';
+import { autoFill, field, getValue } from '../../formfields.js';
+import { iconPreview } from '../../iconfield.js';
 import { removeNote, renameElsewhere, usedIn } from '../../instancerefs.js';
-import { listEditor } from '../../listeditor.js';
 import { slug } from '../../strings.js';
 import * as WS from '../../workspace.js';
-import { PLACE, PLACE_TYPE, PLACES_TOP } from './fields.js';
-import { placeEntryProblem, placesProblems, retype } from './rules.js';
+import { placesRules, retype } from './rules.js';
 
-function typeEditor(ctx) {
-	return listEditor(ctx, {
-		anchor: 'type_name',
-		descs: PLACE_TYPE,
-		key: 'name',
-		empty: 'No place types yet.',
-		columns: [
-			{ label: 'Icon', render: (t) => iconPreview(t.icon) },
-			{ label: 'Name', render: (t) => t.name },
-		],
-		onChange: (items) =>
-			datalist(
-				'cfg-place-types',
-				items.map((t) => t.name),
-			),
-		onRename: (from, to) => {
-			const count = retype(ctx.places.items(), from, to);
-			if (count) ctx.places.render();
-			return count ? `The type of ${count}${count === 1 ? ' place' : ' places'} was changed as well.` : '';
-		},
-		removeNote: (t) => {
-			const count = ctx.places.items().filter((pl) => pl.type === t.name).length;
-			return count
-				? `${count + (count === 1 ? ' place has' : ' places have')} this type; give them another one afterwards.`
-				: '';
-		},
-	});
+const NAME = 'places.*.name';
+const ID = 'places.*.id';
+const TYPE = 'places.*.type';
+
+const placesOf = (form) => (form.at('places').get() || []).map(({ value }) => value);
+const countOf = (count, one, many) => `${count} ${count === 1 ? one : many}`;
+
+/* the new name of a type goes to its places, also to the one being edited */
+function typeRenamed(from, to, form) {
+	const count = retype(placesOf(form), from, to);
+	const input = field(form.element, TYPE);
+	if (input.value === from) input.value = to;
+	if (!count) return '';
+	form.at('places').render();
+	return `The type of ${countOf(count, 'place', 'places')} was changed as well.`;
+}
+
+function noteOnType({ value }, form) {
+	const count = placesOf(form).filter(({ type }) => type === value.name).length;
+	return count ? `${countOf(count, 'place has', 'places have')} this type; give them another one afterwards.` : '';
 }
 
 /* the files of the loaded instance that use a place by its id or a ref */
@@ -44,67 +37,54 @@ function usedInColumn() {
 	let refs = null;
 	return {
 		label: 'Used in',
-		render: (pl) => {
+		render({ value }) {
 			if (!refs) {
 				refs = WS.placeRefs();
 				setTimeout(() => {
 					refs = null;
 				});
 			}
-			return usedIn(refs, [pl.id].concat(pl.refs || []));
+			return usedIn(refs, [value.id, ...(value.refs || [])]);
 		},
 	};
 }
 
-function placeEditor(ctx) {
-	let auto = null;
-	const columns = [
-		{ label: 'ID', render: (pl) => el('code', { text: pl.id }) },
-		{ label: 'Name', render: (pl) => pl.name },
-		{ label: 'Type', render: (pl) => pl.type || '' },
-	];
-	if (WS.active()) columns.push(usedInColumn());
-	const places = listEditor(ctx, {
-		anchor: 'place_name',
-		descs: PLACE,
-		key: 'id',
-		empty: 'No places yet.',
-		columns: columns,
-		onRename: (from, to) => renameElsewhere('place id', from, to, WS.placeRefs(), WS.renamePlace),
-		removeNote: (pl) => removeNote(WS.placeRefs(), pl.id, 'Events linked to it lose the link to the place.'),
-		check: (pl) =>
-			placeEntryProblem(
-				pl,
-				ctx.types.items().map((t) => t.name),
-			),
-		onReset: () => {
-			if (auto) auto.reset();
-		},
-		onEdit: () => {
-			if (auto) auto.keep();
-		},
-	});
-	auto = autoFill(ctx.main, 'place_name', 'id', () => slug(getValue(ctx.main, 'place_name')));
-	return places;
-}
+const COLUMNS = [
+	{ label: 'ID', render: ({ value }) => el('code', { text: value.id }) },
+	{ label: 'Name', render: ({ value }) => value.name },
+	{ label: 'Type', render: ({ value }) => value.type || '' },
+];
 
-const spec = {
-	file: 'places.json',
-	keys: () => ['types', 'places', 'publicHolidays'],
-	init: (ctx) => {
-		decorate(ctx.main, PLACES_TOP);
-		ctx.types = typeEditor(ctx);
-		iconField(ctx.main, 'type_icon', 'type_name');
-		ctx.places = placeEditor(ctx);
+/* fills the ID from the name; the one of the page that is open */
+let autoId = null;
+
+const spec = schemaPage({
+	kind: 'places',
+	rules: (file) => placesRules(file),
+	suggestions: { placeTypes: ({ types }) => (types || []).map(({ name }) => name).filter(Boolean) },
+	lists: {
+		types: {
+			columns: [
+				{ label: 'Icon', render: ({ value }) => iconPreview(value.icon) },
+				{ label: 'Name', render: ({ value }) => value.name },
+			],
+			renamed: typeRenamed,
+			removeNote: noteOnType,
+		},
+		places: {
+			get columns() {
+				return WS.active() ? [...COLUMNS, usedInColumn()] : COLUMNS;
+			},
+			renamed: (from, to) => renameElsewhere('place id', from, to, WS.placeRefs(), WS.renamePlace),
+			removeNote: ({ value }) =>
+				removeNote(WS.placeRefs(), value.id, 'Events linked to it lose the link to the place.'),
+			opened: () => autoId?.keep(),
+			closed: () => autoId?.reset(),
+		},
 	},
-	build: (ctx) =>
-		Object.assign({ types: ctx.types.items(), places: ctx.places.items() }, readObject(ctx.main, PLACES_TOP)),
-	load: (ctx, obj) => {
-		writeObject(ctx.main, PLACES_TOP, obj);
-		ctx.types.set(obj.types);
-		ctx.places.set(obj.places);
+	ready({ form }) {
+		autoId = autoFill(form.element, NAME, ID, () => slug(getValue(form.element, NAME)));
 	},
-	validate: (obj) => placesProblems(obj),
-};
+});
 
 export { spec };

@@ -8,10 +8,9 @@
 import { forms as holidays } from './holidays/fields.js';
 import { forms as inbox } from './inbox/fields.js';
 import { forms as instance } from './instance/fields.js';
-import { forms as places } from './places/fields.js';
 import { forms as source } from './source/forms.js';
 
 /* the kinds whose form is not built from the schema yet */
-const forms = { instance, places, holidays, inbox, source };
+const forms = { instance, holidays, inbox, source };
 
 export { forms };

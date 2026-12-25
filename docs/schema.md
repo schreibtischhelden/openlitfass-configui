@@ -89,7 +89,7 @@ export const categories = {
 | `raw` | spaces at the ends of a text are kept |
 | `default` | the default of the core; shown, not written to a new file |
 | `choices` | allowed values of `select` and `choices` |
-| `suggest` | suggestions: `categories`, `places`, `dayLists` or `timezones` |
+| `suggest` | suggestions: `categories`, `places`, `dayLists`, `timezones`, or `placeTypes`, which its page gives |
 | `when` | `{ key: 'type', in: ['json'] }`: shown only when that key, of the same object or of the file, has one of the values; in a list, all conditions must hold |
 | `env` | the `OL_` variable that overrides the key |
 | `fields` | with `control: 'object'`: the entries below it |
@@ -275,7 +275,7 @@ A text with a [link](?page=places).
 
 | Member | Meaning |
 |---|---|
-| `at(key)` | the control of a key of the file, with `get()` and `set(value)`; `at('')` for a file that is a map |
+| `at(key)` | the control of a key of the file, with `get()` and `set(value)`, for a list also `render()` after its rows were changed; `at('')` for a file that is a map |
 | `content()` | `{ file, leftOut }`, as from `toFile` |
 | `problems()` | what is wrong with the file, with the field of each problem |
 | `extras()`, `setExtras(values)` | the values of the extra fields |
