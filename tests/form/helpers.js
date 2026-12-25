@@ -37,3 +37,12 @@ export function press(root, name) {
 
 export const errorsOf = (root) =>
 	[...root.querySelectorAll('.cfg-error:not([hidden])')].map((node) => node.textContent);
+
+/** Opens the entry of a list by the name in its row. */
+export function openRow(root, name) {
+	const row = [...root.querySelectorAll('.cfg-row')].find(
+		(node) => node.querySelector('.cfg-row-name').textContent === name,
+	);
+	if (!row) throw new Error(`no entry “${name}”`);
+	row.click();
+}

@@ -1,4 +1,4 @@
-# The schema of the instance files
+| `opened(row, form)`, `closed(form)` | an entry is opened in its row, or closed |# The schema of the instance files
 
 The schema describes every key of the JSON files of an instance once: its
 type, its form control, its limits and its texts. The check of a loaded
@@ -284,8 +284,30 @@ A text with a [link](?page=places).
 | `section(id)`, `sections` | `{ id, element, body, state }` of one section or all |
 | `update()` | evaluates the conditions and problems again |
 
-The `state` of a section is `{ hidden, filled, problems }`. The same is on its
-element as `data-filled` and `data-problems`.
+The `state` of a section is `{ hidden, filled, problems , holds }`. `filled` and
+`problems` are on its element as `data-filled` and `data-problems` too.
+
+### Sections
+
+A section is a native `<details>` with its title as a heading in the
+`<summary>`, its `intro` and then its fields. The builder opens and closes the
+sections when the form is filled and when an entry is opened; after that the
+user does, and nothing closes them again. It starts open
+
+- when it is `open` in the schema,
+- when a field that is shown in it is `required`, or
+- when it has a problem.
+
+A section that a condition brings is opened by the same rules. *Open all* and
+*Close all* stand above the sections. `find(path, true)` and the link of a
+problem open the sections around the field.
+
+The summary of a closed section says what it holds (`form/summary.js`) and
+shows its number of problems with a sign. It says the number of values with the
+first one, or `12 entries` for a section with only a list. Without a value of
+its own it says "Empty · …" with the text `<kind>.section.<id>.empty`, what the
+section is for; without that text "Defaults" if a field has a default, else
+"Empty".
 
 ### Fields
 
@@ -354,10 +376,18 @@ have no placeholders.
 |---|---|
 | `columns` | `[{ label, render(row) }]`; without it, the first four short fields |
 | `renamed(from, to, form)` | the name of an entry was changed; returns a note for the user |
-| `removeNote(row, form)` | what the question before a removal adds |
+| `removeNote(row, form)` | what the message after a removal adds |
 | `opened(row, form)`, `closed(form)` | an entry is opened in the form above the table, or closed |
 
 An entry is named by its `unique` field, or by its first text.
+
+Every entry is one row with its name, the pictures of columns that have no text
+(such as an icon) and the first other column with a value. A row opens its
+entry in place, one at a time; the move buttons and *Remove “name”* stand in the
+open entry. A removal can be undone. Opening another row saves what was
+changed in the open one, or leaves it open with the problems. A new entry is
+begun with the button below the rows. From 20 entries a *Find* field shows the
+hits. An entry with `item.sections` has sections by the rules above.
 
 ### Widgets
 
