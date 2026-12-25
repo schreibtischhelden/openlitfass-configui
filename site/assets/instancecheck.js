@@ -1,6 +1,8 @@
 /* openLitfass config: the problems of a loaded instance, for the start
    page: files that are no JSON, the format version, what the core refuses
    (assets/corecheck.js) and references across files. files: { path: text }.
+   A problem is { path, type, text } and, by its type, what the start page
+   words it from (workspaceui/problemtext.js): kind, detail, where, value.
    Pure functions, no DOM. */
 import * as CORE from './corecheck.js';
 import { dayListProblems, dayLists } from './daylists.js';
@@ -16,6 +18,8 @@ function formatProblems(files) {
 		return [
 			{
 				path: 'instance.json',
+				type: 'format-invalid',
+				value: now.version,
 				text:
 					'has an invalid schemaVersion (' +
 					JSON.stringify(now.version) +
@@ -28,6 +32,8 @@ function formatProblems(files) {
 		return [
 			{
 				path: 'instance.json',
+				type: 'format-newer',
+				value: now.version,
 				text:
 					'has the format of openLitfass ' +
 					now.version +
@@ -43,6 +49,9 @@ function formatProblems(files) {
 		? [
 				{
 					path: THEME,
+					type: 'theme-names',
+					value: now.version,
+					detail: list.join(', '),
 					text:
 						'uses names that openLitfass ' +
 						now.version +
@@ -74,7 +83,13 @@ function coreProblems(files, presets) {
 		// day lists that do not exist are reported with the other references
 		const fileCtx = kind === 'inbox' ? {} : ctx;
 		CORE.file(path, obj, fileCtx).forEach((text) =>
-			problems.push({ path: path, text: `${CORE.effect(kind)}: ${text}.` }),
+			problems.push({
+				path: path,
+				type: 'core',
+				kind: kind,
+				detail: text,
+				text: `${CORE.effect(kind)}: ${text}.`,
+			}),
 		);
 	});
 	return problems;
@@ -88,10 +103,19 @@ function categoryProblems(files) {
 			.filter((r) => cats.indexOf(r.value) < 0)
 			.map((r) => ({
 				path: r.path,
+				type: 'category',
+				where: r.where,
+				value: r.value,
 				text: `${r.where}: “${r.value}” is not a category in categories.json (shown with the fallback icon).`,
 			}));
 	return refs.length
-		? [{ path: 'categories.json', text: 'is missing; the categories of sources and inbox events cannot be checked.' }]
+		? [
+				{
+					path: 'categories.json',
+					type: 'categories-missing',
+					text: 'is missing; the categories of sources and inbox events cannot be checked.',
+				},
+			]
 		: [];
 }
 
@@ -100,27 +124,41 @@ function placeProblems(files) {
 	if (!places) return [];
 	return REFS.placeRefs(files)
 		.filter((r) => places.indexOf(r.value) < 0)
-		.map((r) => ({ path: r.path, text: `${r.where}: “${r.value}” is not an id or ref in places.json.` }));
+		.map((r) => ({
+			path: r.path,
+			type: 'place',
+			where: r.where,
+			value: r.value,
+			text: `${r.where}: “${r.value}” is not an id or ref in places.json.`,
+		}));
 }
 
 /* the mistakes of holidays.json and the names that are no list of it */
 function holidayProblems(files) {
 	const holidays = parsed(files, 'holidays.json');
-	const own = holidays ? dayListProblems(holidays).map((text) => ({ path: 'holidays.json', text: text })) : [];
+	const found = holidays ? dayListProblems(holidays) : [];
+	/** @type {Problem[]} */
+	const own = found.map((text) => ({ path: 'holidays.json', type: 'holidays', detail: text, text: text }));
 	const lists = REFS.dayListNames(files) || [];
 	const missing = REFS.dayListRefs(files)
 		.filter((r) => lists.indexOf(r.value) < 0)
 		.map((r) => ({
 			path: r.path,
+			type: 'daylist',
+			where: r.where,
+			value: r.value,
 			text: `${r.where}: “${r.value}” is neither a day nor a list in holidays.json${holidays ? '' : ' (there is none)'}.`,
 		}));
 	return own.concat(missing);
 }
 
+/** @typedef {{ path: string, type: string, text: string, kind?: string, detail?: string, where?: string, value?: unknown }} Problem */
+
 function problems(files, presets) {
+	/** @type {Problem[]} */
 	const invalid = sortedPaths(files)
 		.filter((path) => !isText(path) && !parsed(files, path))
-		.map((path) => ({ path: path, text: 'is not valid JSON.' }));
+		.map((path) => ({ path: path, type: 'json', text: 'is not valid JSON.' }));
 	return invalid.concat(
 		formatProblems(files),
 		coreProblems(files, presets),

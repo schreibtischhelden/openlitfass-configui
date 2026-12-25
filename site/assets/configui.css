@@ -1017,11 +1017,27 @@ main form button[type="submit"]:hover {
 	border-color: var(--text-link);
 	border-style: solid;
 }
+/* with an instance loaded the overview is no box of its own */
+.cfg-workspace.cfg-loaded:not(.cfg-drop) {
+	padding: 0;
+	border-color: transparent;
+	background: none;
+}
+.cfg-workspace h2 {
+	margin: 0 0 var(--space-2);
+	padding: 0;
+	border: 0;
+	overflow-wrap: anywhere;
+}
+.cfg-workspace .cfg-status {
+	margin: 0 0 var(--space-3);
+	overflow-wrap: anywhere;
+}
+.cfg-workspace .cfg-status:empty {
+	margin: 0;
+}
 .cfg-workspace .cfg-actions {
 	margin: 0 0 var(--space-3);
-}
-.cfg-workspace-head {
-	margin: var(--space-3) 0 var(--space-2);
 }
 .cfg-workspace form.cfg-repo {
 	margin: 0 0 var(--space-3);
@@ -1032,31 +1048,99 @@ main form button[type="submit"]:hover {
 .cfg-workspace form.cfg-repo .cfg-actions button {
 	margin-top: 0;
 }
-.cfg-workspace .cfg-list {
-	max-height: 22rem;
-	overflow-y: auto;
+.cfg-workspace .cfg-update {
+	margin: var(--space-3) 0 var(--space-4);
+	padding: var(--space-3) var(--space-4);
+	background: var(--color-warning-surface);
+	border: 1px solid var(--color-warning-500);
+	border-left-width: 4px;
+	border-radius: var(--radius-s);
+	overflow-wrap: anywhere;
 }
-.cfg-migration {
-	margin: 0 0 var(--space-4);
+.cfg-update h3 {
+	margin: 0 0 var(--space-2);
+}
+.cfg-update h3::before {
+	content: "\26A0\20";
+}
+.cfg-update h4 {
+	margin: var(--space-3) 0 var(--space-1);
+}
+.cfg-update summary {
+	min-height: var(--control-min);
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+}
+.cfg-update summary::before {
+	content: "\25B8";
+}
+.cfg-update details[open] summary::before {
+	content: "\25BE";
+}
+.cfg-update ul {
+	margin: var(--space-1) 0 var(--space-2);
+	padding-left: var(--space-5);
+}
+.cfg-problems {
+	list-style: none;
+	margin: var(--space-2) 0 var(--space-4);
+	padding: 0;
+	overflow-wrap: anywhere;
+}
+.cfg-problems li {
+	margin: 0 0 var(--space-3);
 	padding: var(--space-3) var(--space-4);
 	background: var(--bg-surface);
 	border: 1px solid var(--color-warning-500);
+	border-left-width: 4px;
 	border-radius: var(--radius-s);
 }
-.cfg-migration h3 {
-	margin: 0 0 var(--space-2);
+.cfg-problems p {
+	margin: 0 0 var(--space-1);
 }
-.cfg-migration h4 {
-	margin: var(--space-3) 0 var(--space-1);
+.cfg-problems li a {
+	display: inline-block;
+	padding: var(--space-1) 0;
 }
-.cfg-migration ul:not(.cfg-warnings) {
-	margin: var(--space-1) 0 var(--space-2);
-	padding-left: var(--space-5);
+.cfg-files {
+	display: table;
+	width: 100%;
+	margin: var(--space-4) 0 0;
+}
+.cfg-files caption {
+	text-align: left;
+	font-weight: 600;
+}
+.cfg-files td {
+	vertical-align: middle;
 	overflow-wrap: anywhere;
 }
-.cfg-problems-head {
-	margin: var(--space-3) 0 var(--space-1);
-	font-weight: 600;
+.cfg-dialog {
+	max-width: min(30rem, calc(100vw - 2 * var(--space-4)));
+	padding: var(--space-5);
+	color: var(--text-primary);
+	background: var(--bg-surface);
+	border: 1px solid var(--border-strong);
+	border-radius: var(--radius-m);
+	box-shadow: 0 8px 24px var(--color-shadow);
+	overflow-wrap: anywhere;
+}
+.cfg-dialog::backdrop {
+	background: var(--color-backdrop);
+}
+.cfg-dialog h2 {
+	margin: 0 0 var(--space-3);
+}
+.cfg-dialog .cfg-actions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	margin: var(--space-4) 0 0;
+}
+.cfg-dialog .cfg-destructive {
+	color: var(--text-danger);
+	border-color: var(--text-danger);
 }
 .cfg-ok {
 	color: var(--text-muted);
