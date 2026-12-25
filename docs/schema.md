@@ -126,6 +126,7 @@ export const categories = {
 | Control | For the type |
 |---|---|
 | `text`, `textarea`, `select`, `colour` | text |
+| `hours` | text in opening_hours syntax: edited as rows of weekdays and times, or as text where the rows cannot show it |
 | `number` | number |
 | `checkbox` | true or false |
 | `lines` (one per line), `choices` (checkboxes), `icon` | list of texts; `lines` also of whole numbers |

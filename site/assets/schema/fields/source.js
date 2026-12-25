@@ -147,7 +147,7 @@ export const source = {
 			default: 20,
 		},
 
-		hours: { section: 'hours', control: 'text', maxLength: 2000 },
+		hours: { section: 'hours', control: 'hours', maxLength: 2000 },
 
 		steps: {
 			section: 'requests',

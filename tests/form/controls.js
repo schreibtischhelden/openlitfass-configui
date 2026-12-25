@@ -1,5 +1,6 @@
 /* Every control of the form builder (site/assets/form/controls/), in a form
    with one field. */
+import { DAYS, readRows, writeRows } from '../../site/assets/hoursrows.js';
 import { pageSchema } from '../../site/assets/schema/pagekinds.js';
 import { eq, ok, test } from '../sourcetest/harness.js';
 import { errorsOf, openRow, press, schemaOf, settle, type, withForm } from './helpers.js';
@@ -611,4 +612,64 @@ test('form control select: the empty choice has a text of its own if there is on
 		eq(textOfEmpty('static_pages'), 'As in instance.json');
 		eq(textOfEmpty('update_check'), 'Default: on');
 		eq(textOfEmpty('restart_policy'), 'Default (Unless stopped by hand)');
+	}));
+
+test('hours rows: plain rules are read and written as the same text', () => {
+	for (const text of [
+		'Mo-Fr 10:00-18:00; Sa 10:00-14:00; PH off',
+		'Mo,Tu 09:00-12:00,14:00-18:00; Fr-Su,PH 10:00-24:00',
+		'Mo-We,Sa,Su off',
+	])
+		eq(writeRows(readRows(text)), text);
+});
+
+test('hours rows: other ways to write the same are read, the rest is not', () => {
+	eq(writeRows(readRows('mo – we 9:00 - 17:00;')), 'Mo-We 9:00-17:00');
+	eq(writeRows(readRows('Su-Tu closed')), 'Mo,Tu,Su off');
+	eq(readRows('10:00-18:00')[0].days, DAYS.slice(0, 7));
+	for (const text of ['Apr-Oct Mo 10:00-18:00', '24/7', 'Mo off "x"', 'Mo 10:00-12:00, Tu 14:00-16:00', 'whenever'])
+		eq(readRows(text), null);
+});
+
+const withHours = (use) => withField('s', { control: 'hours' }, use);
+const boxOf = (form, label) =>
+	[...form.element.querySelectorAll('.cfg-hours label')].find((node) => node.textContent === label).control;
+
+test('form control hours: a value is shown as rows, kept as it is and rewritten only when changed', () =>
+	withHours((form) => {
+		form.load({ x: 'mo-fr 10:00-18:00' });
+		eq(fileOf(form), { x: 'mo-fr 10:00-18:00' });
+		ok(boxOf(form, 'Fri').checked && !boxOf(form, 'Sat').checked, 'wrong days');
+		boxOf(form, 'Sat').click();
+		eq(fileOf(form), { x: 'Mo-Sa 10:00-18:00' });
+	}));
+
+test('form control hours: rows are added, closed and removed, an incomplete one says what it lacks', () =>
+	withHours((form) => {
+		form.load({});
+		press(form.element, 'Add opening times');
+		eq(fileOf(form), {});
+		boxOf(form, 'Sun').click();
+		eq(
+			form.update().map((problem) => problem.text),
+			['Enter “From” and “Until” of opening times 1 as hours and minutes, for example 09:00.'],
+		);
+		boxOf(form, 'Closed').click();
+		eq(fileOf(form), { x: 'Su off' });
+		press(form.element, 'Remove opening times 1');
+		eq(fileOf(form), {});
+	}));
+
+test('form control hours: a text the rows cannot show is edited as text', () =>
+	withHours((form) => {
+		form.load({ x: 'Apr-Oct Mo 10:00-18:00' });
+		const input = form.element.querySelector('input[type="text"]');
+		eq([input.value, input.name], ['Apr-Oct Mo 10:00-18:00', 'x']);
+		const rows = [...form.element.querySelectorAll('button')].find((node) => node.textContent === 'Edit as rows');
+		eq(rows.getAttribute('aria-disabled'), 'true');
+		type(input, 'Mo 10:00-18:00');
+		rows.click();
+		ok(boxOf(form, 'Mon').checked, 'no rows');
+		press(form.element, 'Edit as text');
+		eq(fileOf(form), { x: 'Mo 10:00-18:00' });
 	}));

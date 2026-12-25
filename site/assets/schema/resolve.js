@@ -24,7 +24,7 @@
  * What an entry and its description have in common.
  *
  * @typedef {object} Properties
- * @property {'text' | 'textarea' | 'number' | 'checkbox' | 'select' | 'choices' | 'lines' | 'icon' | 'colour' | 'object' | 'list' | 'map' | 'members' | 'custom'} [control]
+ * @property {'text' | 'textarea' | 'number' | 'checkbox' | 'select' | 'choices' | 'lines' | 'icon' | 'colour' | 'hours' | 'object' | 'list' | 'map' | 'members' | 'custom'} [control]
  * @property {string} [section]
  * @property {boolean} [required]
  * @property {boolean} [unique]

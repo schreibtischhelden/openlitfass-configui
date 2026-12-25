@@ -17,6 +17,7 @@ const FITS = {
 	lines: (type) => listOf(type, ['s', 'i', 'u']),
 	icon: (type) => listOf(type, ['s']),
 	colour: isText,
+	hours: isText,
 	object: (type) => !!keysOf(type),
 	list: (type) => !!type.l && !!keysOf(type.l),
 	map: (type) => !!type.m,
