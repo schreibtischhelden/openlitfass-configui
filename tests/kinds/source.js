@@ -170,11 +170,11 @@ test('source: a new file asks for the type and shows no part of a type', () =>
 
 /** @type {[string, string[]][]} */
 const PARTS = [
-	['ical', ['hours', 'icalWcs', 'ical']],
-	['rss', ['hours', 'mapping']],
-	['json', ['hours', 'json', 'mapping']],
-	['html', ['hours', 'html', 'mapping']],
-	['wcs', ['icalWcs', 'wcs']],
+	['ical', ['hours', 'icalWcs', 'ical', 'translations']],
+	['rss', ['hours', 'mapping', 'translations']],
+	['json', ['hours', 'json', 'mapping', 'translations']],
+	['html', ['hours', 'html', 'mapping', 'translations']],
+	['wcs', ['icalWcs', 'wcs', 'translations']],
 	['openlitfass', ['openlitfass']],
 ];
 PARTS.forEach(([name, parts]) => {
@@ -365,3 +365,21 @@ Object.entries(window.CORE_EXAMPLES || {})
 				);
 			}));
 	});
+
+test('source: a further language keeps what differs from the source', () =>
+	withPage((ctx) => {
+		const file = {
+			...HTML,
+			translations: {
+				en: {
+					url: 'https://example.test/en/',
+					extract: { day: { selector: 'p', regex: '\\d+ [ap]m' } },
+					mapping: { start: { format: '2 Jan 2006 3 pm' } },
+				},
+			},
+		};
+		eq(rulesOf(file), []);
+		spec.load(ctx, file);
+		eq(fileOf(ctx), file);
+		eq(ctx.form.content().leftOut, []);
+	}));

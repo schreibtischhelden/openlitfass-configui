@@ -86,5 +86,12 @@ export const PENDING = {
 		mapMinZoom: null,
 		mapMaxZoom: null,
 	},
-	source: { hours: null, 'mapping.dateRange': null, 'mapping.endDate': null, 'mapping.hours': null },
+	source: {
+		hours: null,
+		'mapping.dateRange': null,
+		'mapping.endDate': null,
+		'mapping.hours': null,
+		translations: null,
+	},
+	places: { 'places.*.translations': null },
 };

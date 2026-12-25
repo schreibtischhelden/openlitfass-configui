@@ -44,6 +44,9 @@ export const problems = {
 	'problem.preset-unknown': 'Choose another “{label}”: the core of this config UI has none named “{value}”.',
 	'problem.preset-param': 'Clear “{value}”: the preset has no such parameter.',
 	'problem.preset-required': 'Enter “{name}”.',
+	'problem.language': 'Choose a language from the list: “{value}” is none.',
+	'problem.translations-type': 'Remove “{label}”: another openLitfass instance has its events in one language only.',
+	'problem.params-preset': 'Remove “{label}”: the source has no preset.',
 	'problem.area-incomplete': 'Enter latitude, longitude and radius, or clear all three.',
 	'problem.radius': 'Enter an “{label}” greater than 0.',
 	'problem.auth-secret':
@@ -52,6 +55,7 @@ export const problems = {
 		'Enter a “{label}” that starts with OL_AUTH_ followed by A–Z, 0–9 or _, for example OL_AUTH_VERANSTALTER.',
 	'problem.auth-https':
 		'Enter a “URL” that starts with https://, or clear “{label}”: credentials are only sent over https.',
+	'problem.translation-https': 'Enter a “{label}” that starts with https://: credentials are only sent over https.',
 
 	'problem.date-or-repeat': 'Enter “Date”, or fill in “Recurring event”.',
 	'problem.weekday': 'Choose “{label}” from the list: “{value}” is none of them.',

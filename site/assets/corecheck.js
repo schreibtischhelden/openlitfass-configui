@@ -288,6 +288,15 @@ function typeProblem(type, types) {
 	return types.has(type) ? null : found('type', 'place-type', { value: type });
 }
 
+/* the shape of the languages of an instance (instance.InterfaceLanguages) */
+const CONTENT_LANGUAGE = /^[a-z]{2,3}$/;
+
+/* the languages of "translations" the core does not take */
+const languageProblems = (translations) =>
+	Object.keys(isObject(translations) ? translations : {})
+		.filter((language) => !CONTENT_LANGUAGE.test(language))
+		.map((value) => found(`translations.${value}`, 'language', { value }));
+
 /* what is wrong with one place apart from its id and refs; the paths are
    below the place */
 function placeProblems(place, types, hasHolidays) {
@@ -296,6 +305,7 @@ function placeProblems(place, types, hasHolidays) {
 	if (str(place.url) && !safeURL(place.url)) p.push(found('url', 'pattern'));
 	p.push(typeProblem(str(place.type), types), ...originProblems(place));
 	p.push(hoursProblem(str(place.hours), hasHolidays));
+	p.push(...languageProblems(place.translations));
 	return p.filter(Boolean);
 }
 
@@ -441,6 +451,25 @@ function typeOfSource(type) {
 	return type ? found('type', 'choice', { value: type }) : found('type', 'required');
 }
 
+/* what is wrong with the languages of a source (config.resolveTranslations);
+   source: the type and the variable with the credentials of the source itself */
+function translationProblems({ preset, translations }, source) {
+	if (!isObject(translations) || !Object.keys(translations).length) return [];
+	if (source.type === 'openlitfass') return [found('translations', 'translations-type')];
+	const ofLanguage = ([language, value]) => {
+		const own = isObject(value) ? value : {};
+		const at = `translations.${language}`;
+		const needsHttps = source.authEnv && str(own.url) && !httpsURL(own.url);
+		return [
+			...(!preset && isObject(own.params) && Object.keys(own.params).length
+				? [found(`${at}.params`, 'params-preset')]
+				: []),
+			...(needsHttps ? [found(`${at}.url`, 'translation-https')] : []),
+		];
+	};
+	return [...languageProblems(translations), ...Object.entries(translations).flatMap(ofLanguage)];
+}
+
 /* ctx.presets: the presets of the core ({ name: preset }), or not set if
    they are not known; then what a preset provides is not checked. */
 function sourceProblems(obj, ctx) {
@@ -450,6 +479,7 @@ function sourceProblems(obj, ctx) {
 	const pick = (key) => (obj[key] === null || obj[key] === undefined ? base[key] : obj[key]);
 	p.push(areaProblem(pick('area')), authProblem(str(pick('authEnv')), str(pick('url')), complete));
 	if (complete) p.push(typeOfSource(str(pick('type'))));
+	p.push(...translationProblems(obj, { type: str(pick('type')), authEnv: str(pick('authEnv')) }));
 	return p.filter(Boolean);
 }
 

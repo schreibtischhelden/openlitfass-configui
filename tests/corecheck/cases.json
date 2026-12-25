@@ -557,6 +557,37 @@
 		}
 	},
 	{
+		"name": "places: texts in a further language",
+		"file": "places.json",
+		"want": "ok",
+		"files": {
+			"places.json": {
+				"types": [{ "name": "Park", "icon": ["M0 0"] }],
+				"places": [
+					{
+						"id": "park",
+						"name": "Park",
+						"type": "Park",
+						"translations": { "en": { "description": "A park.", "season": "in summer" } }
+					}
+				]
+			}
+		}
+	},
+	{
+		"name": "places: texts in a language that is none",
+		"file": "places.json",
+		"want": "rejected",
+		"files": {
+			"places.json": {
+				"types": [{ "name": "Park", "icon": ["M0 0"] }],
+				"places": [
+					{ "id": "park", "name": "Park", "type": "Park", "translations": { "English": { "description": "A park." } } }
+				]
+			}
+		}
+	},
+	{
 		"name": "places: mistyped field",
 		"file": "places.json",
 		"want": "rejected",
@@ -1040,6 +1071,84 @@
 					}
 				],
 				"forEach": { "var": "ids" }
+			}
+		}
+	},
+	{
+		"name": "source: a further language",
+		"file": "sources/verein.json",
+		"want": "ok",
+		"files": {
+			"sources/verein.json": {
+				"type": "rss",
+				"url": "https://verein.example.test/feed",
+				"translations": {
+					"en": {
+						"url": "https://verein.example.test/en/feed",
+						"mapping": { "start": { "format": "2 Jan 2006 3:04 pm" } }
+					}
+				}
+			}
+		}
+	},
+	{
+		"name": "source: a further language that is none",
+		"file": "sources/verein.json",
+		"want": "rejected",
+		"files": {
+			"sources/verein.json": {
+				"type": "rss",
+				"url": "https://verein.example.test/feed",
+				"translations": { "en-GB": {} }
+			}
+		}
+	},
+	{
+		"name": "source: mistyped field in a further language",
+		"file": "sources/verein.json",
+		"want": "rejected",
+		"files": {
+			"sources/verein.json": {
+				"type": "rss",
+				"url": "https://verein.example.test/feed",
+				"translations": { "en": { "adress": "x" } }
+			}
+		}
+	},
+	{
+		"name": "source: further language of another instance",
+		"file": "sources/verein.json",
+		"want": "rejected",
+		"files": {
+			"sources/verein.json": {
+				"type": "openlitfass",
+				"url": "https://verein.example.test/feed",
+				"translations": { "en": {} }
+			}
+		}
+	},
+	{
+		"name": "source: preset values in a further language without a preset",
+		"file": "sources/verein.json",
+		"want": "rejected",
+		"files": {
+			"sources/verein.json": {
+				"type": "rss",
+				"url": "https://verein.example.test/feed",
+				"translations": { "en": { "params": { "language": "en" } } }
+			}
+		}
+	},
+	{
+		"name": "source: credentials over http in a further language",
+		"file": "sources/verein.json",
+		"want": "rejected",
+		"files": {
+			"sources/verein.json": {
+				"type": "rss",
+				"url": "https://verein.example.test/feed",
+				"authEnv": "OL_AUTH_VEREIN",
+				"translations": { "en": { "url": "http://verein.example.test/en/feed" } }
 			}
 		}
 	},

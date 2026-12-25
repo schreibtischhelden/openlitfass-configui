@@ -33,6 +33,69 @@ const collect = {
 };
 
 /** @type {Entry} */
+const steps = {
+	control: 'list',
+	item: {
+		keyOrder: ['type', 'url', 'collect'],
+		fields: {
+			url: { control: 'text', required: true },
+			type: { control: 'select', choices: ['html', 'json'], default: 'html' },
+			collect,
+		},
+	},
+};
+
+/** @type {Entry} the values an html source reads from an item */
+const extract = {
+	control: 'map',
+	key: { control: 'text' },
+	value: {
+		control: 'object',
+		short: 'selector',
+		keyOrder: ['selector', 'attr', 'html', 'all', 'skip', 'regex'],
+		fields: {
+			selector: { control: 'text' },
+			attr: { control: 'text' },
+			html: { control: 'checkbox' },
+			all: { control: 'checkbox' },
+			skip: { control: 'number', min: 0, default: 0 },
+			regex: { control: 'text' },
+		},
+	},
+};
+
+/** @type {Entry} what a source has differently in a further language */
+const translations = {
+	section: 'translations',
+	control: 'map',
+	key: { control: 'select', choices: ['de', 'en'] },
+	value: {
+		control: 'object',
+		keyOrder: ['url', 'params', 'itemsPath', 'itemSelector', 'sectionSelector', 'extract', 'mapping', 'steps'],
+		fields: {
+			url: { control: 'text' },
+			params: {
+				control: 'map',
+				key: { control: 'text' },
+				value: { control: 'text', required: true },
+				when: { key: 'preset', filled: true },
+			},
+			itemsPath: { control: 'text', text: 'source.itemsPath', when: ofType('json') },
+			itemSelector: { control: 'text', text: 'source.itemSelector', when: ofType('html') },
+			sectionSelector: { control: 'text', text: 'source.sectionSelector', when: ofType('html') },
+			extract: { ...extract, text: 'source.extract', when: ofType('html') },
+			mapping: {
+				control: 'members',
+				text: 'source.mapping',
+				when: ofType('rss', 'json', 'html'),
+				fields: mappingFields,
+			},
+			steps: { ...steps, text: 'source.steps' },
+		},
+	},
+};
+
+/** @type {Entry} */
 const matches = {
 	section: 'rules',
 	control: 'list',
@@ -71,6 +134,7 @@ export const source = {
 		'sectionSelector',
 		'extract',
 		'mapping',
+		'translations',
 		'steps',
 		'forEach',
 		'maxRequests',
@@ -108,6 +172,7 @@ export const source = {
 		{ id: 'json', open: true, when: ofType('json') },
 		{ id: 'html', open: true, when: ofType('html') },
 		{ id: 'mapping', open: true, when: ofType('rss', 'json', 'html') },
+		{ id: 'translations', when: ofType('ical', 'rss', 'json', 'html', 'wcs') },
 		{ id: 'filters' },
 		{ id: 'categoryFilter' },
 		{ id: 'categoryMap' },
@@ -149,19 +214,7 @@ export const source = {
 
 		hours: { section: 'hours', control: 'hours', maxLength: 2000 },
 
-		steps: {
-			section: 'requests',
-			control: 'list',
-			when: withoutPreset,
-			item: {
-				keyOrder: ['type', 'url', 'collect'],
-				fields: {
-					url: { control: 'text', required: true },
-					type: { control: 'select', choices: ['html', 'json'], default: 'html' },
-					collect,
-				},
-			},
-		},
+		steps: { ...steps, section: 'requests', when: withoutPreset },
 		forEach: {
 			section: 'requests',
 			control: 'object',
@@ -199,27 +252,11 @@ export const source = {
 
 		itemSelector: { section: 'html', control: 'text', required: true, when: withoutPreset },
 		sectionSelector: { section: 'html', control: 'text', when: withoutPreset },
-		extract: {
-			section: 'html',
-			control: 'map',
-			when: withoutPreset,
-			key: { control: 'text' },
-			value: {
-				control: 'object',
-				short: 'selector',
-				keyOrder: ['selector', 'attr', 'html', 'all', 'skip', 'regex'],
-				fields: {
-					selector: { control: 'text' },
-					attr: { control: 'text' },
-					html: { control: 'checkbox' },
-					all: { control: 'checkbox' },
-					skip: { control: 'number', min: 0, default: 0 },
-					regex: { control: 'text' },
-				},
-			},
-		},
+		extract: { ...extract, section: 'html', when: withoutPreset },
 
 		mapping: { section: 'mapping', control: 'members', when: withoutPreset, fields: mappingFields },
+
+		translations,
 
 		daysAhead: { section: 'filters', control: 'number', min: 1, zeroUnset: true },
 		place: { section: 'filters', control: 'text', suggest: 'places' },
