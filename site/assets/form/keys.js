@@ -5,6 +5,7 @@ import { applies, isBlank } from '../schema/values.js';
 import { custom } from './controls/custom.js';
 import { intoKey, join } from './paths.js';
 import { createSection } from './sections.js';
+import { summaryOf } from './summary.js';
 
 /** @typedef {import('../schema/resolve.js').Field} Field */
 /** @typedef {import('../schema/resolve.js').Section} Section */
@@ -90,6 +91,17 @@ function setValues(children, values) {
 const isFilled = (child) =>
 	Object.values(keysAndValue(child)).some((value) => !isBlank(value) && value !== (child.field.default ?? false));
 
+/* what the summary of a section says of its fields; a widget is described by
+   its first key */
+const holdsText = (section, children) =>
+	summaryOf(
+		section,
+		children.map((child) => {
+			const value = child.shared ? child.control.get()?.[child.keys[0]] : child.control.get();
+			return { field: child.field, value, filled: isFilled(child) };
+		}),
+	);
+
 /* the problems of a child, with the paths from it on; those of a widget
    keep the key */
 function problemsOf(child, items) {
@@ -156,16 +168,32 @@ class Keys {
 		for (const section of this.sections) {
 			const children = this.in(section);
 			const isEmpty = children.length > 0 && children.every(({ control }) => control.element.hidden);
+			const shown = children.filter((child) => !child.control.element.hidden);
+			const wasHidden = section.state.hidden;
 			section.update({
 				hidden: isEmpty || !applies(section.section.when, own, file),
-				filled: children.some((child) => !child.control.element.hidden && isFilled(child)),
+				filled: shown.some(isFilled),
+				holds: holdsText(section.section, shown),
 			});
+			// a section that a condition has just brought is as new
+			if (wasHidden && !section.state.hidden) section.element.open = this.startsOpen(section);
 			for (const box of section.body.children) {
 				const isBox = !children.some(({ control }) => control.element === box) && box.childElementCount > 0;
 				if (isBox)
 					/** @type {HTMLElement} */ (box).hidden = [...box.children].every((node) => node.hasAttribute('hidden'));
 			}
 		}
+	}
+
+	/** whether it starts open: marked so, with a required field or with a problem */
+	startsOpen(section) {
+		if (section.section.open || section.state.problems > 0) return true;
+		return this.in(section).some(({ field, control }) => field.required && !control.element.hidden);
+	}
+
+	/** Opens and closes the sections as a file that is opened anew has them. */
+	arrange() {
+		for (const section of this.sections) section.element.open = this.startsOpen(section);
 	}
 
 	show(saved, drafted) {
@@ -230,6 +258,7 @@ export function createKeys(fields, sections, ctx, scope, layout) {
 		setExtras: (values) => keys.setExtras(values),
 		refresh: (file) => keys.refresh(file),
 		show: (saved, drafted) => keys.show(saved, drafted),
+		arrange: () => keys.arrange(),
 		find: (rest, open) => keys.find(rest, open),
 		pending: () => keys.pending(),
 		broken: () => keys.broken(),

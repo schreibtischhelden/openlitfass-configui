@@ -74,8 +74,12 @@ function opener(bar, text, kind, cls, kinds = [kind]) {
 }
 
 function download(bar, from) {
-	if (bar.count) open(bar, 'problems', from);
-	else bar.options.download();
+	if (!bar.count) {
+		bar.options.download();
+		return;
+	}
+	bar.options.reveal?.();
+	open(bar, 'problems', from);
 }
 
 function problemsPart(bar) {
@@ -129,6 +133,8 @@ function panelParts(bar) {
 function row(bar) {
 	const { options } = bar;
 	bar.status = opener(bar, '', 'problems', 'cfg-button cfg-result-status');
+	// asking for the problems shows them at their fields too
+	bar.status.addEventListener('click', () => options.reveal?.());
 	bar.ready = el('span', { class: 'cfg-result-ready' }, ['✓ Ready']);
 	bar.file = el('span', { class: 'cfg-result-name' });
 	bar.state = el('span', { class: 'cfg-result-state' });
@@ -274,8 +280,9 @@ function create(options) {
  * Puts the bar in the place of `mount`.
  *
  * @param {Element} mount
- * @param {{ download: () => void, downloadLabel?: string, preview?: Node[], previewLabel?: string,
+ * @param {{ download: () => void, reveal?: () => void, downloadLabel?: string, preview?: Node[], previewLabel?: string,
  *   note?: string, actions?: [string, () => void][] }} options
+ *   `reveal` shows the problems at their fields, when the user asks for them;
  *   `actions` are the secondary buttons beside the preview button
  */
 function resultBar(mount, options) {

@@ -10,7 +10,7 @@ export function choices(field, ctx, scope) {
 	const boxes = el('div', { class: 'cfg-choices' });
 	/** @type {HTMLElement[]} */
 	const inputs = [];
-	const frame = groupFrame(field, [boxes], ctx, scope, inputs);
+	const frame = groupFrame(field, [boxes], ctx, scope, () => inputs);
 	let given;
 	let shown = '';
 	const checked = () => inputs.filter((/** @type {any} */ input) => input.checked).map((input) => input.dataset.value);

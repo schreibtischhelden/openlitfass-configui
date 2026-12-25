@@ -138,6 +138,11 @@ test('instance: addresses, time zone, short name and contact are checked', () =>
 	eq(found({ userAgentContact: 'me (at) kiez.example' }), ['userAgentContact']);
 });
 
+test('instance: a value of another type is reported once', async () => {
+	for (const key of ['shortName', 'baseUrl', 'timezone', 'issuesUrl', 'userAgentContact'])
+		eq(await pathsOf({ [key]: 1234567890123 }), [key]);
+});
+
 test('instance: the theme colour is a hex colour', async () => {
 	eq(await pathsOf({ themeColor: '#2F3E4E' }), []);
 	eq(await pathsOf({ themeColor: '#abc' }), []);

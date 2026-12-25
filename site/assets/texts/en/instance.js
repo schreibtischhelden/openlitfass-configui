@@ -40,14 +40,14 @@ export const instance = {
 	'instance.language.label': 'Language',
 	'instance.language.hint':
 		'Language of the content and default interface language: a tag such as en, de or de-AT. The addresses of the default language (events/ or termine/) follow it.',
-	'instance.language.error.pattern': 'Language should be a language tag such as en, de or de-AT.',
+	'instance.language.error.pattern': 'Enter “Language” as a language tag such as en, de or de-AT.',
 	'instance.languages.label': 'Further languages',
 	'instance.languages.hint':
 		'Further interface languages, in addition to the one above: de (German), en (British English). Each gets its own pages under /de/ or /en/.',
 	'instance.themeColor.label': 'Theme colour',
 	'instance.themeColor.hint': 'Browser theme colour, PWA colours and favicon background.',
 	'instance.themeColor.example': '#2F3E4E',
-	'instance.themeColor.error.pattern': 'Theme colour should be a hex colour such as #2F3E4E.',
+	'instance.themeColor.error.pattern': 'Enter “Theme colour” as a hex colour such as #2F3E4E.',
 
 	'instance.imprintUrl.label': 'Imprint URL',
 	'instance.imprintUrl.hint': 'Legal notice: absolute URL or a page in site/.',

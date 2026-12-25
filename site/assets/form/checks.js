@@ -1,7 +1,7 @@
 /* What a form finds wrong with a file by the schema alone: required values
-   that are missing and values outside their limits. Fields a condition hides
-   are not checked, values of another type are left to corecheck.js. Pure
-   functions, no DOM. */
+   that are missing, values of another type and values outside their limits.
+   Fields a condition hides are not checked, keys the schema does not know are
+   left to corecheck.js. Pure functions, no DOM. */
 import { applies, choiceFor, isBlank } from '../schema/values.js';
 import { intoIndex, intoKey, join } from './paths.js';
 import { entryName, labelOf, problemText, quoted } from './wording.js';
@@ -14,9 +14,10 @@ import { entryName, labelOf, problemText, quoted } from './wording.js';
 /**
  * A problem of the file. `path` is the JSON path of the value, such as
  * `places[2].url`. One that `blocks` keeps an entry of a list from being
- * saved in the form.
+ * saved in the form. `group`: `path` is the field of an object that needs the
+ * change, and the message stands once at the group of that object.
  *
- * @typedef {{ path: string, text: string, blocks?: boolean }} Problem
+ * @typedef {{ path: string, text: string, blocks?: boolean, group?: boolean }} Problem
  */
 
 const isObject = (value) => !!value && typeof value === 'object' && !Array.isArray(value);
@@ -44,9 +45,30 @@ function textProblems(field, value) {
 	return [];
 }
 
+/* per type of the core, the values it takes and the check that names others */
+const SCALARS = {
+	s: [(value) => typeof value === 'string', 'text'],
+	b: [(value) => typeof value === 'boolean', 'boolean'],
+	i: [(value) => typeof value === 'number', 'integer'],
+	u: [(value) => typeof value === 'number', 'integer'],
+	f: [(value) => typeof value === 'number', 'number'],
+};
+
+/** @param {any} type As the generated part of the schema names it. @returns the check that fails, or '' */
+function otherType(type, value) {
+	if (value === undefined || value === null || type === '*' || !type) return '';
+	if (typeof type === 'string') return SCALARS[type]?.[0](value) === false ? SCALARS[type][1] : '';
+	if (type.l) return Array.isArray(value) ? '' : 'list';
+	if (type.c && typeof value === 'string') return '';
+	return isObject(value) ? '' : 'object';
+}
+
 /** @param {Field} field @returns {string[]} */
 function valueProblems(field, value) {
+	const other = otherType(field.type, value);
+	if (other) return [problemText(field, other)];
 	if (isMissing(field, value)) return field.required ? [problemText(field, 'required')] : [];
+	if (field.type === 'u' && value < 0 && field.min === undefined) return [problemText(field, 'min', { min: 0 })];
 	if (typeof value === 'number' && typeof field.type === 'string') return numberProblems(field, value);
 	if (typeof value === 'string' && field.type === 's') return textProblems(field, value);
 	return [];

@@ -22,23 +22,28 @@ function timeZones() {
 	}
 }
 
+/* a value that is no text is reported by the form already */
+const isOtherType = (key, value) =>
+	!['schemaVersion', 'languages'].includes(key) && !!value && typeof value !== 'string';
+
 /* schemaVersion has no input, see page.js */
 function formatProblems(obj) {
 	const now = MIGRATIONS.status(obj);
-	if (now.state === 'invalid') return [`schemaVersion must be a version such as “${MIGRATIONS.LATEST}”.`];
+	if (now.state === 'invalid')
+		return [`Enter “schemaVersion” in the file as a version such as “${MIGRATIONS.LATEST}”.`];
 	if (now.state === 'outdated')
 		return [
-			`This file has the format of openLitfass ${now.version}; version ${MIGRATIONS.LATEST} and later do not start with it. Load the whole instance on the start page to migrate it.`,
+			`Load the whole instance on the start page to migrate it: openLitfass ${MIGRATIONS.LATEST} and later do not start with a file in the format of ${now.version}.`,
 		];
 	return [];
 }
 
 /** @param {Record<string, any>} file */
 function baseUrlProblems({ baseUrl, sitemap }) {
-	if (!baseUrl) return sitemap ? ['The sitemap needs the base URL.'] : [];
+	if (!baseUrl) return sitemap ? ['Enter the “Base URL”, or clear “Sitemap”, which needs it.'] : [];
 	return [
-		...(RE.url.test(baseUrl) ? [] : ['Base URL must start with https:// (or http://).']),
-		...(/\/$/.test(baseUrl) ? ['Base URL: leave out the trailing slash.'] : []),
+		...(RE.url.test(baseUrl) ? [] : ['Enter the “Base URL” with https:// (or http://) at the start.']),
+		...(/\/$/.test(baseUrl) ? ['Leave out the slash at the end of the “Base URL”.'] : []),
 	];
 }
 
@@ -46,14 +51,16 @@ function baseUrlProblems({ baseUrl, sitemap }) {
 function furtherLanguageProblems(code, i, all, base) {
 	if (!INTERFACE_LANGUAGES.includes(code))
 		return [
-			`Further languages: there are no interface texts for “${code}”, only for ${INTERFACE_LANGUAGES.join(' and ')}.`,
+			`Clear “${code}” in “Further languages”: there are interface texts only for ${INTERFACE_LANGUAGES.join(' and ')}.`,
 		];
 	return [
-		...(all.indexOf(code) === i ? [] : [`“${code}” is listed twice.`]),
+		...(all.indexOf(code) === i ? [] : [`Enter “${code}” only once in “Further languages”.`]),
 		...(code === base
-			? [`Leave out “${code}”, it is already the language of the site (empty Language means ${DEFAULT_LANGUAGE}).`]
+			? [
+					`Clear “${code}” in “Further languages”: it is already the “Language” of the site (empty means ${DEFAULT_LANGUAGE}).`,
+				]
 			: []),
-	].map((text) => `Further languages: ${text}`);
+	];
 }
 
 /**
@@ -83,18 +90,21 @@ function instanceRules(file, _extras, zones = timeZones()) {
 		schemaVersion: formatProblems(file),
 		shortName:
 			String(shortName ?? '').length > SHORT_NAME_LENGTH
-				? [`Short name is longer than ${SHORT_NAME_LENGTH} characters and may be cut off below the app icon.`]
+				? [`Shorten “Short name” to ${SHORT_NAME_LENGTH} characters: a longer one may be cut off below the app icon.`]
 				: [],
 		baseUrl: baseUrlProblems(file),
-		timezone: isKnownZone ? [] : [`Time zone “${timezone}” is not a known IANA time zone.`],
+		timezone: isKnownZone ? [] : [`Choose a “Time zone” from the list: “${timezone}” is none of them.`],
 		languages: languagesProblems(file),
-		issuesUrl: issuesUrl && !RE.url.test(issuesUrl) ? ['Issues URL must be an absolute URL.'] : [],
+		issuesUrl:
+			issuesUrl && !RE.url.test(issuesUrl) ? ['Enter the “Issues URL” with https:// (or http://) at the start.'] : [],
 		userAgentContact:
 			userAgentContact && !CONTACT.test(userAgentContact)
-				? ['User-Agent contact must be a URL (https://…) or a mailto: address, without spaces or brackets.']
+				? ['Enter the “User-Agent contact” as a URL (https://…) or mailto: address, without spaces or brackets.']
 				: [],
 	};
-	return Object.entries(found).flatMap(([path, texts]) => texts.map((text) => ({ path, text })));
+	return Object.entries(found)
+		.filter(([path]) => !isOtherType(path, file[path]))
+		.flatMap(([path, texts]) => texts.map((text) => ({ path, text })));
 }
 
 export { instanceRules };
