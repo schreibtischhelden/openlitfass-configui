@@ -3,9 +3,24 @@ import { goRegexp, mustRegexp, replaceAll } from '../regexp/regexp.js';
 import { goParseFloat } from '../strconv.js';
 import { equalFold, trimSet, trimSpace } from '../strings.js';
 import { parseLayout } from '../time/format.js';
-import { textRegexps } from '../textclean/text.js';
 import { addDate, toInstant, wallAt, wallToInstant } from '../time/zone.js';
 import { getBool, getString } from './path.js';
+
+let RULE_RE = null;
+
+function ruleRegexps() {
+	if (!RULE_RE) {
+		RULE_RE = {
+			placeholder: mustRegexp('\\{([^{}]+)\\}'),
+			emptySep: mustRegexp('\\s*,(\\s*,)+'),
+			multiSpace: mustRegexp('\\s{2,}'),
+			germanMonth: mustRegexp(
+				'(?i)\\b(januar|jänner|jan|februar|feb|märz|maerz|mär|mrz|april|apr|mai|juni|jun|juli|jul|august|aug|september|sept|sep|oktober|okt|november|nov|dezember|dez)\\b\\.?',
+			),
+		};
+	}
+	return RULE_RE;
+}
 
 /* mapping.RegexValue */
 function regexValue(rx, s) {
@@ -82,14 +97,14 @@ const GERMAN_MONTHS = {
 };
 
 function germanMonthsToEnglish(s) {
-	return replaceAll(textRegexps().germanMonth, s, (m) => {
+	return replaceAll(ruleRegexps().germanMonth, s, (m) => {
 		const key = m.replace(/\.$/, '').toLowerCase();
 		return GERMAN_MONTHS[key] || m;
 	});
 }
 
 function renderTemplate(item, tmpl) {
-	const R = textRegexps();
+	const R = ruleRegexps();
 	let s = replaceAll(R.placeholder, tmpl, (m) => {
 		const alts = m.slice(1, -1).split('|');
 		for (let k = 0; k < alts.length; k++) {

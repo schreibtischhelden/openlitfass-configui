@@ -15,12 +15,6 @@ function textRegexps() {
 			tag: mustRegexp('<[^>]*>'),
 			spaces: mustRegexp('[ \\t\\f\\v\\x{00A0}]+'),
 			blankLines: mustRegexp('\\n\\s*\\n\\s*\\n+'),
-			placeholder: mustRegexp('\\{([^{}]+)\\}'),
-			emptySep: mustRegexp('\\s*,(\\s*,)+'),
-			multiSpace: mustRegexp('\\s{2,}'),
-			germanMonth: mustRegexp(
-				'(?i)\\b(januar|jänner|jan|februar|feb|märz|maerz|mär|mrz|april|apr|mai|juni|jun|juli|jul|august|aug|september|sept|sep|oktober|okt|november|nov|dezember|dez)\\b\\.?',
-			),
 		};
 	}
 	return TEXT_RE;
@@ -112,4 +106,4 @@ function safeURL(raw, allowMailto) {
 	return authority !== '' && validHost(authority) ? s : '';
 }
 
-export { cleanMultiline, cleanText, safeURL, textRegexps };
+export { cleanMultiline, cleanText, safeURL };

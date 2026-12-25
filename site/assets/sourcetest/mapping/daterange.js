@@ -2,7 +2,7 @@
 import { mustRegexp } from '../regexp/regexp.js';
 import { trimSpace } from '../strings.js';
 import { cleanText } from '../textclean/text.js';
-import { daysIn, SHORT_MONTHS } from '../time/format.js';
+import { daysIn, SHORT_MONTHS } from '../time/calendar.js';
 import { pad, wallAt } from '../time/zone.js';
 import { GERMAN_MONTHS, inferYear } from './rules.js';
 
@@ -35,28 +35,28 @@ const validDate = (d, year) => d.month >= 1 && d.month <= 12 && d.day >= 1 && d.
 const before = (a, b) => a.month * 100 + a.day < b.month * 100 + b.day;
 const isoDay = (d, year) => `${pad(year, 4)}-${pad(d.month, 2)}-${pad(d.day, 2)}`;
 
-/* mapping.ParseDateRange: the first date range in s, else the first single
-   date, as { first, last }, or null */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: split in #114
-function parseDateRange(s, ctx) {
-	const text = cleanText(s);
-	let start;
-	let end;
+/* the first range in text, else the first single date, as written:
+   [start, end], or null */
+function writtenRange(text) {
 	let g = mustRegexp(RANGE_PATTERN).re.exec(text);
 	if (g) {
-		start = g[10] ? { day: Number(g[10]), month: 0, year: 0 } : readDate(g.slice(1, 10));
-		end = readDate(g.slice(11, 20));
-	} else {
-		g = mustRegexp(SINGLE_PATTERN).re.exec(text);
-		if (!g) return null;
-		start = readDate(g.slice(1, 10));
-		end = Object.assign({}, start);
+		const start = g[10] ? { day: Number(g[10]), month: 0, year: 0 } : readDate(g.slice(1, 10));
+		return [start, readDate(g.slice(11, 20))];
 	}
+	g = mustRegexp(SINGLE_PATTERN).re.exec(text);
+	if (!g) return null;
+	const start = readDate(g.slice(1, 10));
+	return [start, Object.assign({}, start)];
+}
+
+/* fills in the month and years a range leaves out; false for an end that
+   can't be a date */
+function completeRange(start, end, ctx) {
 	if (!start.month) start.month = end.month;
 	if (!end.year) {
 		end.year = start.year;
 		if (!end.year) {
-			if (!validDate(end, 2000)) return null; // a leap year, so 29 February counts
+			if (!validDate(end, 2000)) return false; // a leap year, so 29 February counts
 			const wall = { month: end.month, day: end.day, hour: 0, min: 0, sec: 0 };
 			end.year = wallAt(inferYear({ wall: wall }, ctx.tz, ctx.now), ctx.tz).year;
 		} else if (before(end, start)) {
@@ -64,7 +64,16 @@ function parseDateRange(s, ctx) {
 		}
 	}
 	if (!start.year) start.year = before(end, start) ? end.year - 1 : end.year;
-	if (!validDate(start, start.year)) return null;
+	return true;
+}
+
+/* mapping.ParseDateRange: the first date range in s, else the first single
+   date, as { first, last }, or null */
+function parseDateRange(s, ctx) {
+	const range = writtenRange(cleanText(s));
+	if (!range) return null;
+	const [start, end] = range;
+	if (!completeRange(start, end, ctx) || !validDate(start, start.year)) return null;
 	const first = isoDay(start, start.year);
 	// A reversed or impossible end leaves the start alone.
 	let last = validDate(end, end.year) ? isoDay(end, end.year) : first;

@@ -134,112 +134,134 @@ function anyIn(set, names) {
 	return names.some((n) => set[categoryKey(n)]);
 }
 
-/* withCommonFilters: what the core keeps, and why it drops the rest */
-// biome-ignore lint/complexity/noExcessiveLinesPerFunction: split in #114
-function applyFilters(rows, cfg, ctx, warnings) {
+/* the last date daysAhead keeps, or '' */
+function lastDate(today, daysAhead) {
+	if (!(daysAhead > 0)) return '';
+	const [y, mo, d] = today.split('-').map(Number);
+	const w = normalizedWall({ year: y, month: mo, day: d + Number(daysAhead) });
+	return `${pad(w.year, 4)}-${pad(w.month, 2)}-${pad(w.day, 2)}`;
+}
+
+/* an object by category key; value maps what is stored under it */
+function byCategory(obj, value) {
+	const out = {};
+	Object.keys(obj || {}).forEach((k) => {
+		out[categoryKey(k)] = value(obj[k]);
+	});
+	return out;
+}
+
+/* the filters of a source config, ready to apply */
+function compileFilters(cfg, ctx, warnings) {
 	const today = localParts(ctx.now, ctx.tz)[0];
-	let maxDate = '';
-	if (cfg.daysAhead > 0) {
-		const [y, mo, d] = today.split('-').map(Number);
-		const w = normalizedWall({ year: y, month: mo, day: d + Number(cfg.daysAhead) });
-		maxDate = `${pad(w.year, 4)}-${pad(w.month, 2)}-${pad(w.day, 2)}`;
-	}
-	const map = {};
-	Object.keys(cfg.categoryMap || {}).forEach((k) => {
-		map[categoryKey(k)] = cfg.categoryMap[k];
-	});
 	const f = cfg.categoryFilter || {};
-	const deny = keySet(f.deny);
-	const allow = keySet(f.allow);
-	const include = keySet(f.include);
-	const exclude = keySet(f.exclude);
-	const attrs = {};
-	Object.keys(cfg.categoryAttributes || {}).forEach((k) => {
-		attrs[categoryKey(k)] = cfg.categoryAttributes[k] || {};
+	const categoryRules = (cfg.categoryRules || []).filter((r) => {
+		if (trimSpace(String(r.category || ''))) return true;
+		warnings.push(`categoryRules: rule “${r.regex}” on “${r.field}” has no category; the core skips it.`);
+		return false;
 	});
-	const allowed = Array.isArray(cfg.categories) && cfg.categories.length ? cfg.categories : null;
-	const categoryRules = compileMatchRules(
-		'categoryRules',
-		(cfg.categoryRules || []).filter((r) => {
-			if (trimSpace(String(r.category || ''))) return true;
-			warnings.push(`categoryRules: rule “${r.regex}” on “${r.field}” has no category; the core skips it.`);
-			return false;
-		}),
-		warnings,
-	);
-	const includeRules = compileMatchRules('include', cfg.include, warnings);
-	const excludeRules = compileMatchRules('exclude', cfg.exclude, warnings);
-	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: split in #114
+	return {
+		cfg: cfg,
+		today: today,
+		maxDate: lastDate(today, cfg.daysAhead),
+		map: byCategory(cfg.categoryMap, (v) => v),
+		deny: keySet(f.deny),
+		allow: keySet(f.allow),
+		include: keySet(f.include),
+		exclude: keySet(f.exclude),
+		attrs: byCategory(cfg.categoryAttributes, (v) => v || {}),
+		allowed: Array.isArray(cfg.categories) && cfg.categories.length ? cfg.categories : null,
+		categoryRules: compileMatchRules('categoryRules', categoryRules, warnings),
+		includeRules: compileMatchRules('include', cfg.include, warnings),
+		excludeRules: compileMatchRules('exclude', cfg.exclude, warnings),
+	};
+}
+
+/* why the date drops the row, or '' */
+function droppedByDate(row, e, f) {
+	if (row.outside) {
+		const days = f.cfg.daysAhead > 0 ? f.cfg.daysAhead : 180;
+		return `outside the iCalendar fetch window (today and the next ${days} days)`;
+	}
+	// an event over several days stays as long as its last day is ahead
+	if (e.date !== '' && (row.lastDay || e.date) < f.today) return 'in the past';
+	if (f.maxDate !== '' && e.date > f.maxDate) return `after daysAhead (${f.maxDate})`;
+	return '';
+}
+
+/* cancellation, image and place, as the core sets them on every event */
+function normalise(e, cfg) {
+	markCancelledByTitle(e);
+	if (e.postponed) e.cancelled = true;
+	e.image = keptImage(e.image, !!cfg.images);
+	if (e.place === '') e.place = cfg.place || '';
+}
+
+function categoryNames(e, separator) {
+	let names = e.categories?.length ? e.categories : [];
+	if (!names.length && e.category !== '') names = separator ? e.category.split(separator) : [e.category];
+	return uniqueCategories(names);
+}
+
+/* categoryFilter.include and exclude, then categoryMap: the categories of
+   the event, a mapped one first */
+function mapCategories(e, names, f) {
+	let kept = [];
+	let main = '';
+	names.forEach((n) => {
+		const k = categoryKey(n);
+		if ((f.include && !f.include[k]) || f.exclude?.[k]) return;
+		if (Object.hasOwn(f.map, k)) {
+			n = f.map[k];
+			if (main === '') main = n;
+		}
+		kept.push(n);
+	});
+	kept = uniqueCategories(kept);
+	if (main === '' && kept.length) main = kept[0];
+	e.category = main;
+	e.categories = kept;
+}
+
+const matches = (e) => (r) => matchString(r.rx, fieldValue(e, r.field));
+
+/* sets the category by the first matching rule; why the rules on the
+   result drop the event, or '' */
+function applyRules(row, e, f) {
+	const rule = f.categoryRules.find(matches(e));
+	if (rule) {
+		e.category = trimSpace(rule.category);
+		row.rule = `${rule.field} ~ ${rule.regex}`;
+	}
+	if (f.allowed && f.allowed.indexOf(e.category) < 0) return `“categories” doesn’t list “${e.category}”`;
+	if (f.includeRules.length && !f.includeRules.some(matches(e))) return 'no include rule matches';
+	const ex = f.excludeRules.find(matches(e));
+	return ex ? `exclude rule ${ex.field} ~ ${ex.regex}` : '';
+}
+
+/* why the core would drop the event e of a row, or ''; changes e as the
+   core's filters do */
+function filterRow(row, e, f) {
+	const byDate = droppedByDate(row, e, f);
+	if (byDate) return byDate;
+	normalise(e, f.cfg);
+	const names = categoryNames(e, f.cfg.categorySeparator);
+	if (anyIn(f.deny, names) && !anyIn(f.allow, names)) return 'categoryFilter.deny';
+	if (names.some((n) => f.attrs[categoryKey(n)]?.familyFriendly)) e.familyFriendly = true;
+	mapCategories(e, names, f);
+	return applyRules(row, e, f);
+}
+
+/* withCommonFilters: what the core keeps, and why it drops the rest */
+function applyFilters(rows, cfg, ctx, warnings) {
+	const filters = compileFilters(cfg, ctx, warnings);
 	rows.forEach((row) => {
 		const e = Object.assign({}, row.event, {
 			location: Object.assign({}, row.event.location),
 			price: Object.assign({}, row.event.price),
 		});
 		row.kept = e;
-		row.dropped = '';
-		if (row.outside) {
-			row.dropped =
-				'outside the iCalendar fetch window (today and the next ' +
-				(cfg.daysAhead > 0 ? cfg.daysAhead : 180) +
-				' days)';
-			return;
-		}
-		// an event over several days stays as long as its last day is ahead
-		if (e.date !== '' && (row.lastDay || e.date) < today) {
-			row.dropped = 'in the past';
-			return;
-		}
-		if (maxDate !== '' && e.date > maxDate) {
-			row.dropped = `after daysAhead (${maxDate})`;
-			return;
-		}
-		markCancelledByTitle(e);
-		if (e.postponed) e.cancelled = true;
-		e.image = keptImage(e.image, !!cfg.images);
-		if (e.place === '') e.place = cfg.place || '';
-		let names = e.categories?.length ? e.categories : [];
-		if (!names.length && e.category !== '')
-			names = cfg.categorySeparator ? e.category.split(cfg.categorySeparator) : [e.category];
-		names = uniqueCategories(names);
-		if (anyIn(deny, names) && !anyIn(allow, names)) {
-			row.dropped = 'categoryFilter.deny';
-			return;
-		}
-		names.forEach((n) => {
-			if (attrs[categoryKey(n)] && attrs[categoryKey(n)].familyFriendly) e.familyFriendly = true;
-		});
-		let kept = [];
-		let main = '';
-		names.forEach((n) => {
-			const k = categoryKey(n);
-			if ((include && !include[k]) || exclude?.[k]) return;
-			if (Object.hasOwn(map, k)) {
-				n = map[k];
-				if (main === '') main = n;
-			}
-			kept.push(n);
-		});
-		kept = uniqueCategories(kept);
-		if (main === '' && kept.length) main = kept[0];
-		e.category = main;
-		e.categories = kept;
-		for (const r of categoryRules) {
-			if (matchString(r.rx, fieldValue(e, r.field))) {
-				e.category = trimSpace(r.category);
-				row.rule = `${r.field} ~ ${r.regex}`;
-				break;
-			}
-		}
-		if (allowed && allowed.indexOf(e.category) < 0) {
-			row.dropped = `“categories” doesn’t list “${e.category}”`;
-			return;
-		}
-		if (includeRules.length && !includeRules.some((r) => matchString(r.rx, fieldValue(e, r.field)))) {
-			row.dropped = 'no include rule matches';
-			return;
-		}
-		const ex = excludeRules.find((r) => matchString(r.rx, fieldValue(e, r.field)));
-		if (ex) row.dropped = `exclude rule ${ex.field} ~ ${ex.regex}`;
+		row.dropped = filterRow(row, e, filters);
 	});
 }
 

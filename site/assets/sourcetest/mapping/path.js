@@ -4,25 +4,17 @@ import { parseGoFloat } from '../strconv.js';
 import { trimSpace } from '../strings.js';
 import { isMap, JSONNumber } from './jsonutil.js';
 
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: split in #114
+/* one step of a path: a key of an object or an index of an array */
+function child(node, part) {
+	if (isMap(node)) return Object.hasOwn(node, part) ? node[part] : undefined;
+	if (!Array.isArray(node) || !/^[+-]?\d+$/.test(part)) return undefined;
+	const idx = Number(part);
+	return idx >= 0 && idx < node.length ? node[idx] : undefined;
+}
+
 function getPath(node, path) {
-	if (path === '') return node === null || node === undefined ? undefined : node;
 	let cur = node;
-	const parts = path.split('.');
-	for (let k = 0; k < parts.length; k++) {
-		const p = parts[k];
-		if (isMap(cur)) {
-			if (!Object.hasOwn(cur, p)) return undefined;
-			cur = cur[p];
-		} else if (Array.isArray(cur)) {
-			if (!/^[+-]?\d+$/.test(p)) return undefined;
-			const idx = Number(p);
-			if (idx < 0 || idx >= cur.length) return undefined;
-			cur = cur[idx];
-		} else {
-			return undefined;
-		}
-	}
+	if (path !== '') for (const part of path.split('.')) cur = child(cur, part);
 	return cur === null ? undefined : cur;
 }
 

@@ -122,34 +122,31 @@ function unescapeICal(s) {
 	);
 }
 
+/* one line inside or outside a VEVENT */
+function calendarLine(cal, p) {
+	const begin = p.name === 'BEGIN';
+	const end = p.name === 'END';
+	if ((begin || end) && equalFold(p.value, 'VEVENT')) {
+		if (end && cal.cur) cal.events.push(cal.cur);
+		cal.cur = begin ? {} : null;
+		cal.depth = 0;
+	} else if (!cal.cur) {
+		if (p.name === 'X-WR-TIMEZONE') cal.calTZ = trimSpace(p.value);
+	} else if (begin || end) {
+		cal.depth += begin ? 1 : -1;
+	} else if (cal.depth === 0) {
+		cal.cur[p.name] ||= [];
+		cal.cur[p.name].push(p);
+	}
+}
+
 function parseCalendar(s) {
-	const events = [];
-	let calTZ = '';
-	let cur = null;
-	let depth = 0;
-	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: split in #114
-	unfold(s).forEach((line) => {
-		if (line === '') return;
-		const p = parseICalLine(line);
-		if (!p) return;
-		if (p.name === 'BEGIN' && equalFold(p.value, 'VEVENT')) {
-			cur = {};
-			depth = 0;
-		} else if (p.name === 'END' && equalFold(p.value, 'VEVENT')) {
-			if (cur) events.push(cur);
-			cur = null;
-		} else if (cur && p.name === 'BEGIN') {
-			depth++;
-		} else if (cur && p.name === 'END') {
-			depth--;
-		} else if (cur && depth === 0) {
-			cur[p.name] ||= [];
-			cur[p.name].push(p);
-		} else if (!cur && p.name === 'X-WR-TIMEZONE') {
-			calTZ = trimSpace(p.value);
-		}
-	});
-	return { events: events, calTZ: calTZ };
+	const cal = { events: [], calTZ: '', cur: null, depth: 0 };
+	for (const line of unfold(s)) {
+		const p = line === '' ? null : parseICalLine(line);
+		if (p) calendarLine(cal, p);
+	}
+	return { events: cal.events, calTZ: cal.calTZ };
 }
 
 const first = (v, name) => v[name]?.[0] || null;

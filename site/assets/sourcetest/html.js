@@ -19,32 +19,37 @@ function decodeEntity(text) {
 	return v;
 }
 
+/* &#…; and &#x…;: num is "&#" or "&#x", name what follows it */
+function numericEntity(all, num, name) {
+	const hex = num.length === 2;
+	const digits = (hex ? /^[0-9A-Fa-f]*/ : /^[0-9]*/).exec(name)[0];
+	if (!digits) return all;
+	let cp = parseInt(digits, hex ? 16 : 10);
+	if (cp >= 0x80 && cp <= 0x9f) cp = REPLACEMENT_TABLE[cp - 0x80];
+	else if (cp === 0 || (cp >= 0xd800 && cp <= 0xdfff) || cp > 0x10ffff) cp = 0xfffd;
+	const used = `&${num}${digits}${all.endsWith(';') && name === digits ? ';' : ''}`;
+	return String.fromCodePoint(cp) + all.slice(used.length);
+}
+
+function namedEntity(all, name) {
+	if (!name) return all;
+	if (all.endsWith(';')) {
+		const v = decodeEntity(`&${name};`);
+		if (v !== null) return v;
+	}
+	// legacy names without ";" (at most 6 letters), longest first
+	for (let j = Math.min(name.length, 6); j > 1; j--) {
+		const v = decodeEntity(`&${name.slice(0, j)}`);
+		if (v !== null) return v + all.slice(1 + j);
+	}
+	return all;
+}
+
 function unescapeHTML(s) {
 	if (s.indexOf('&') < 0) return s;
-	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: split in #114
-	return s.replace(/&(#[xX]?)?([0-9A-Za-z]*);?/g, (all, num, name) => {
-		if (num) {
-			const hex = num.length === 2;
-			const digits = (hex ? /^[0-9A-Fa-f]*/ : /^[0-9]*/).exec(name)[0];
-			if (!digits) return all;
-			let cp = parseInt(digits, hex ? 16 : 10);
-			if (cp >= 0x80 && cp <= 0x9f) cp = REPLACEMENT_TABLE[cp - 0x80];
-			else if (cp === 0 || (cp >= 0xd800 && cp <= 0xdfff) || cp > 0x10ffff) cp = 0xfffd;
-			const used = `&${num}${digits}${all.endsWith(';') && name === digits ? ';' : ''}`;
-			return String.fromCodePoint(cp) + all.slice(used.length);
-		}
-		if (!name) return all;
-		if (all.endsWith(';')) {
-			const v = decodeEntity(`&${name};`);
-			if (v !== null) return v;
-		}
-		// legacy names without ";" (at most 6 letters), longest first
-		for (let j = Math.min(name.length, 6); j > 1; j--) {
-			const v = decodeEntity(`&${name.slice(0, j)}`);
-			if (v !== null) return v + all.slice(1 + j);
-		}
-		return all;
-	});
+	return s.replace(/&(#[xX]?)?([0-9A-Za-z]*);?/g, (all, num, name) =>
+		num ? numericEntity(all, num, name) : namedEntity(all, name),
+	);
 }
 
 export { unescapeHTML };

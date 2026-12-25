@@ -11,7 +11,70 @@ function readIdent(s) {
 	return [s.slice(0, k), s.slice(k)];
 }
 
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: split in #114
+/* "[name]", "[name=value]", "[name~=value]" or "[name*=value]" without the brackets */
+function attrCondition(body) {
+	const cond = { name: body, op: '', value: '' };
+	for (const op of ['~=', '*=', '=']) {
+		const at = body.indexOf(op);
+		if (at >= 0) {
+			cond.name = body.slice(0, at);
+			cond.op = op;
+			cond.value = body.slice(at + op.length);
+			break;
+		}
+	}
+	cond.name = trimSpace(cond.name).toLowerCase();
+	cond.value = trimSet(trimSpace(cond.value), '"\'');
+	if (!cond.name) throw new Error('empty attribute name');
+	return cond;
+}
+
+/* reads ":first-of-type" or ":nth-of-type(n)" after the ":" into c; returns the rest */
+function pseudoClass(c, s) {
+	const [name, rest] = readIdent(s);
+	if (name === 'first-of-type') {
+		c.nthOfType = 1;
+		return rest;
+	}
+	if (name !== 'nth-of-type') throw new Error(`pseudo-class :${name} not supported`);
+	if (rest[0] !== '(') throw new Error(':nth-of-type needs (n)');
+	const end = rest.indexOf(')');
+	if (end < 0) throw new Error('unclosed :nth-of-type(');
+	const v = trimSpace(rest.slice(1, end));
+	if (!/^[+-]?\d+$/.test(v) || Number(v) < 1) throw new Error(':nth-of-type only supports a plain number');
+	c.nthOfType = Number(v);
+	return rest.slice(end + 1);
+}
+
+/* reads one ".class", "#id", "[…]" or pseudo-class into c; returns the rest */
+function simpleSelector(c, s) {
+	switch (s[0]) {
+		case '.': {
+			const [name, rest] = readIdent(s.slice(1));
+			if (!name) throw new Error('empty class name');
+			c.classes.push(name);
+			return rest;
+		}
+		case '#': {
+			const [name, rest] = readIdent(s.slice(1));
+			if (!name) throw new Error('empty id');
+			c.id = name;
+			return rest;
+		}
+		case '[': {
+			const end = s.indexOf(']');
+			if (end < 0) throw new Error("unclosed '['");
+			c.attrs.push(attrCondition(s.slice(1, end)));
+			return s.slice(end + 1);
+		}
+		case ':':
+			return pseudoClass(c, s.slice(1));
+		default:
+			throw new Error(`unexpected ${JSON.stringify(s[0])}`);
+	}
+}
+
+/* a compound selector at the start of s: [compound, rest] */
 function parseCompound(s) {
 	const c = { tag: '', id: '', classes: [], attrs: [], nthOfType: 0 };
 	if (s[0] === '*') {
@@ -21,66 +84,8 @@ function parseCompound(s) {
 		[c.tag, s] = readIdent(s);
 		c.tag = c.tag.toLowerCase();
 	}
-	while (s.length > 0) {
-		let name;
-		switch (s[0]) {
-			case '.':
-				[name, s] = readIdent(s.slice(1));
-				if (!name) throw new Error('empty class name');
-				c.classes.push(name);
-				break;
-			case '#':
-				[name, s] = readIdent(s.slice(1));
-				if (!name) throw new Error('empty id');
-				c.id = name;
-				break;
-			case '[': {
-				const end = s.indexOf(']');
-				if (end < 0) throw new Error("unclosed '['");
-				const body = s.slice(1, end);
-				s = s.slice(end + 1);
-				const cond = { name: '', op: '', value: '' };
-				for (const op of ['~=', '*=', '=']) {
-					const at = body.indexOf(op);
-					if (at >= 0) {
-						cond.name = body.slice(0, at);
-						cond.op = op;
-						cond.value = body.slice(at + op.length);
-						break;
-					}
-				}
-				if (!cond.op) cond.name = body;
-				cond.name = trimSpace(cond.name).toLowerCase();
-				cond.value = trimSet(trimSpace(cond.value), '"\'');
-				if (!cond.name) throw new Error('empty attribute name');
-				c.attrs.push(cond);
-				break;
-			}
-			case ':':
-				[name, s] = readIdent(s.slice(1));
-				if (name === 'first-of-type') {
-					c.nthOfType = 1;
-				} else if (name === 'nth-of-type') {
-					if (s[0] !== '(') throw new Error(':nth-of-type needs (n)');
-					const end = s.indexOf(')');
-					if (end < 0) throw new Error('unclosed :nth-of-type(');
-					const v = trimSpace(s.slice(1, end));
-					if (!/^[+-]?\d+$/.test(v) || Number(v) < 1) throw new Error(':nth-of-type only supports a plain number');
-					c.nthOfType = Number(v);
-					s = s.slice(end + 1);
-				} else {
-					throw new Error(`pseudo-class :${name} not supported`);
-				}
-				break;
-			case ' ':
-			case '\t':
-			case '\n':
-			case '>':
-				return [c, s];
-			default:
-				throw new Error(`unexpected ${JSON.stringify(s[0])}`);
-		}
-	}
+	// white space and ">" end the compound
+	while (s.length > 0 && ' \t\n>'.indexOf(s[0]) < 0) s = simpleSelector(c, s);
 	return [c, s];
 }
 
@@ -120,32 +125,38 @@ function attrOf(n, name) {
 	return null;
 }
 
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: split in #114
+function attrMatches(n, cond) {
+	const v = attrOf(n, cond.name);
+	if (v === null) return false;
+	if (cond.op === '=') return v === cond.value;
+	if (cond.op === '~=') return fields(v).indexOf(cond.value) >= 0;
+	if (cond.op === '*=') return v.indexOf(cond.value) >= 0;
+	return true;
+}
+
+function hasClasses(n, classes) {
+	if (!classes.length) return true;
+	const have = fields(attrOf(n, 'class') || '');
+	return classes.every((want) => have.indexOf(want) >= 0);
+}
+
+/* the position of n among its siblings with the same tag, from 1 */
+function indexOfType(n) {
+	let idx = 0;
+	for (let s = n.parentNode.firstChild; s; s = s.nextSibling) {
+		if (s.nodeType === 1 && s.localName === n.localName) idx++;
+		if (s === n) break;
+	}
+	return idx;
+}
+
 function compoundMatch(c, n) {
 	if (n.nodeType !== 1) return false;
-	const tag = n.localName;
-	if (c.tag && c.tag !== '*' && tag !== c.tag) return false;
+	if (c.tag && c.tag !== '*' && n.localName !== c.tag) return false;
 	if (c.id && (attrOf(n, 'id') || '') !== c.id) return false;
-	if (c.classes.length) {
-		const have = fields(attrOf(n, 'class') || '');
-		if (!c.classes.every((want) => have.indexOf(want) >= 0)) return false;
-	}
-	for (const a of c.attrs) {
-		const v = attrOf(n, a.name);
-		if (v === null) return false;
-		if (a.op === '=' && v !== a.value) return false;
-		if (a.op === '~=' && fields(v).indexOf(a.value) < 0) return false;
-		if (a.op === '*=' && v.indexOf(a.value) < 0) return false;
-	}
-	if (c.nthOfType > 0) {
-		let idx = 0;
-		for (let s = n.parentNode.firstChild; s; s = s.nextSibling) {
-			if (s.nodeType === 1 && s.localName === tag) idx++;
-			if (s === n) break;
-		}
-		if (idx !== c.nthOfType) return false;
-	}
-	return true;
+	if (!hasClasses(n, c.classes)) return false;
+	if (!c.attrs.every((cond) => attrMatches(n, cond))) return false;
+	return !(c.nthOfType > 0) || indexOfType(n) === c.nthOfType;
 }
 
 function matchAt(sel, i, n, scope) {
