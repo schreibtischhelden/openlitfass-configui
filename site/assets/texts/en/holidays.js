@@ -4,6 +4,9 @@
 /** @type {import('../t.js').Texts} */
 export const holidays = {
 	'holidays.section.lists.title': 'Day lists',
+	'holidays.section.lists.intro': 'One broken list makes all single events fail for that run.',
+	'holidays.section.lists.docs': 'Day lists in the docs',
+	'holidays.section.lists.docsPage': 'inbox#day-lists-holidaysjson',
 	'holidays.section.lists.empty': 'Named days for single events',
 
 	'holidays.label': 'Day lists',
@@ -11,8 +14,7 @@ export const holidays = {
 	'holidays.empty': 'No day lists yet.',
 
 	'holidays.key.label': 'List name',
-	'holidays.key.hint':
-		'Used in “Additional dates” and “Except” of inbox events. Must not look like a day (easter, 12-25).',
+	'holidays.key.hint': 'A name for “Additional dates” and “Except” that does not look like a day (easter, 12-25).',
 	'holidays.key.example': 'feiertage',
 	'holidays.*.label': 'Days',
 	'holidays.*.hint':
