@@ -48,8 +48,8 @@ jobs:
           persist-credentials: false
 
       # The core as it is on its main branch at the time of the run: its
-      # source presets for the site, its Go code and stylesheets for the
-      # parity tests.
+      # source presets for the site, its Go code, stylesheets and example
+      # instance for the tests.
       - name: Check out the core
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -57,6 +57,7 @@ jobs:
           path: .core
           sparse-checkout: |
             backend/internal
+            example-instance
             web/css
           persist-credentials: false
 

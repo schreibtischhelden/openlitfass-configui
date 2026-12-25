@@ -2,8 +2,9 @@
    the forms give, the file of the loaded instance it is bound to, the
    output below the forms. `shell` is made by assets/pageshell.js. */
 import { keepBinding, keepDraft } from './drafts.js';
-import { el } from './elements.js';
+import { field } from './formfields.js';
 import { extraKeys, fileText, unknownFieldProblems, withExtras } from './pagefile.js';
+import { fileState } from './resulttext.js';
 import * as WS from './workspace.js';
 
 /* the object of the file as the forms give it */
@@ -96,17 +97,20 @@ function saveToInstance(shell, obj) {
 /* shows the file the forms give and what is wrong with it, saves it to the
    loaded instance and keeps the draft */
 function show(shell, obj) {
-	const { spec, ctx } = shell;
-	shell.code.textContent = fileText(obj);
+	const { spec, ctx, main } = shell;
+	const text = fileText(obj);
+	shell.code.textContent = text;
 	if (spec.changed) spec.changed(obj, ctx);
 	const problems = (spec.validate ? spec.validate(obj, ctx) : []).concat(unknownFieldProblems(shell.page, obj));
 	const taken = saveToInstance(shell, obj);
-	if (taken) problems.unshift(taken);
-	shell.warnings.textContent = '';
-	problems.forEach((p) => shell.warnings.appendChild(el('li', { text: p })));
-	shell.warnings.hidden = !problems.length;
-	shell.fileLabel.textContent = '';
-	shell.fileLabel.append('File: ', el('code', { text: filePath(shell, obj) }));
+	if (taken) problems.unshift({ text: taken, field: field(main, 'file_name') });
+	const untouched = !ctx.touched && !ctx.bound && text === shell.emptyText;
+	shell.result.update({
+		problems: problems,
+		file: filePath(shell, obj),
+		state: fileState({ instance: !!WS.active(), saved: !!ctx.bound && !taken }),
+		untouched: untouched,
+	});
 	keepDraft(shell.page, { obj: obj, meta: spec.meta ? spec.meta(ctx) : null });
 }
 

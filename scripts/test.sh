@@ -103,6 +103,17 @@ if [ -n "${1:-}" ]; then
   # generated part of the schema for the comparison (tests/schema)
   scripts/schema.sh -o "$out/schema.js" "$core"
   sed -n 's/^export const CORE_SCHEMA = /window.CORE_SCHEMA = /; /^window.CORE_SCHEMA = /,$p' "$out/schema.js" > "$out/schema-fresh.js"
+  # the config files of the example instance, by path (tests/schema/values.js)
+  {
+    printf 'window.CORE_EXAMPLES = {\n'
+    for file in "$core"/example-instance/*.json "$core"/example-instance/sources/*.json "$core"/example-instance/inbox/*.json; do
+      [ -f "$file" ] || continue
+      printf '"%s": ' "${file#"$core"/example-instance/}"
+      cat "$file"
+      printf ',\n'
+    done
+    printf '};\n'
+  } > "$out/examples.js"
   # the source presets of the core, as the site loads them (scripts/assemble.sh)
   {
     printf 'window.CORE_PRESETS = {\n'

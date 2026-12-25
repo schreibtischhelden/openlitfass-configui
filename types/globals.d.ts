@@ -18,6 +18,7 @@ interface Window {
 	CONFIG_PAGES?: Record<string, string>;
 	CORECHECK_CASES?: any[];
 	DOCS_PAGES?: Record<string, string>;
+	CORE_EXAMPLES?: Record<string, any>;
 	CORE_FIELDS?: Record<string, string[]>;
 	CORE_MIN_SCHEMA_VERSION?: string;
 	CORE_PRESETS?: Record<string, any>;

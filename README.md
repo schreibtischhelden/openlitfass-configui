@@ -59,7 +59,9 @@ site/
     pageshell.js       sets up a page that edits one file, from its spec
     pagestate.js       … the file it is bound to and the object of the forms
     pagebar.js         … the bar that chooses the file of the loaded instance
-    pageoutput.js      … the output: JSON, download, copy, import
+    pageoutput.js      … the result of such a file: download, copy, import
+    resultbar.js       … the bar at the bottom of the form pages: status, problems, preview
+    resulttext.js      … the words of that bar; no DOM
     pagefile.js        … keys beside the form, import, start file (no DOM)
     drafts.js          what the pages keep in localStorage
     instancerefs.js    categories, places and day lists of the loaded instance
@@ -109,7 +111,7 @@ tests/forms/           unit tests of what all forms share: field values, list en
 tests/kinds/           unit tests of the kinds of files: rules and values of each form
 tests/pages/           unit tests of the Pages, Legal and start page logic
 tests/corecheck/       what the core refuses in a loaded instance: cases and the Go harness
-tests/schema/          the schema: resolving, completeness, parity with the core's structs
+tests/schema/          the schema: resolving, completeness, loading and saving, parity with the core's structs
 tests/docs/            the field reference of docs.openlitfass.org against the schema
 tests/theme/           colours of the theme form; parity with the core's tokens.css
 tests/tokens/          design tokens of the stylesheet; parity with the core's tokens.css

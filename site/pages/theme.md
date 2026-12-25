@@ -30,6 +30,4 @@ visitors. You can keep it all the same.
 
 <div data-cfg-theme-contrast></div>
 
-## Result
-
 <div data-cfg-theme-output></div>
