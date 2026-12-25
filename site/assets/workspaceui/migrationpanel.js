@@ -74,7 +74,7 @@ function migrationPanel(ws, plan) {
 	const panel = el('section', { class: 'cfg-update', 'aria-labelledby': 'cfg-update-head' }, [
 		el('h3', { id: 'cfg-update-head', text: `This instance has an older format: ${WS.schema().label}` }),
 		el('p', {
-			text: `openLitfass ${plan.to} does not start with it. The forms and the saved files keep the older format until you update. The update changes the files in this browser only; they then need openLitfass ${plan.to} or newer.`,
+			text: `openLitfass ${plan.to} still runs with it, but logs an error on every run. The forms and the saved files keep the older format until you update. The update changes the files in this browser only; they then need openLitfass ${plan.to} or newer.`,
 		}),
 		...themeMissingNote(plan),
 	]);
