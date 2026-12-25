@@ -40,9 +40,11 @@ site/
     instanceschema.js  the schema an instance is edited and checked with
     instancecheck.js   the problems of a loaded instance
     corecheck.js       what the core refuses in the files of an instance
-    schema/            keys, types and form fields of the instance files, see docs/schema.md
+    schema/            keys, types and form fields of the instance files and of the
+                       Compose, Legal and theme pages, see docs/schema.md
     form/              builds the form of a page from the schema, see docs/schema.md;
                        form/controls/ holds one file per control
+    form/plaindraft.js the draft of a page without a file of the core
     texts/             the texts of the forms built from the schema
     openinghours.js    opening_hours as the core reads it
     days.js            dates and day patterns as the core reads them
@@ -54,8 +56,7 @@ site/
                        places, holidays, inbox, source):
       rules.js         what the form reports about a file besides the schema (no DOM)
       page.js          the page spec, made by schemaPage of form/page.js
-    formfields.js      reads and fills inputs by name; the :::form blocks of the
-                       Compose and Legal pages
+    formfields.js      reads inputs by name, suggestions, fields that follow others
     listitems.js       the entries of a list (no DOM)
     pageshell.js       sets up a page that edits one file, from its spec
     pagestate.js       … the file it is bound to and the object of the forms
@@ -83,7 +84,7 @@ site/
     theme.js           reading and writing theme.css, contrast of its pairs
     themetokens.js     the colour tokens, roles and pairs of the core
     colour.js          reading, mixing and comparing colours
-    themeform.js       the page Colours and logo: inputs, contrast table
+    themeform.js       the page Colours and logo: colour fields, contrast table
     themepreview.js    its preview of the calendar
     sourcetest.js      test mode of the page Sources: the entry module
     sourcetest/        the core's evaluation in JS, one module per Go file or package:
@@ -209,7 +210,8 @@ the check on pull requests fails until it does.
 The compose generator (`site/assets/composegen.js`) is checked by the same
 run: its unit tests, `docker compose config` on the files in `tests/compose/`
 (validation against the Compose specification) and, with a checkout, the
-parity of its `OL_` variables with the core.
+parity of its `OL_` variables with the core. The unit tests also compare these
+variables with the schema of `instance.json`, in both directions.
 
 With a checkout, the tests also compare the keys and types of the core's
 config structs with the schema, and they fail for a key without an entry in
