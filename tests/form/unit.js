@@ -78,17 +78,31 @@ test('form checks: limits of numbers and texts', () => {
 		'least: Enter a number of at least 1 for “least”.',
 		'most: Enter a number of at most 5 for “most”.',
 		'short: Shorten “short” to at most 3 characters.',
-		'code: Check “code”: it does not have the expected form.',
+		'code: Correct “code”: it does not have the expected form.',
 		'kind: Choose one of the listed values for “kind”; the file has “c”.',
 	]);
 });
 
-test('form checks: a value of another type is left to the check of the core', () => {
+test('form checks: a value of another type is reported with what to enter', () => {
 	const schema = schemaOf(
-		{ n: 'i', o: { o: { a: 's' } } },
-		{ n: { control: 'number', min: 1 }, o: { control: 'object', fields: { a: { control: 'text', required: true } } } },
+		{ n: 'i', u: 'u', b: 'b', s: 's', l: { l: 's' }, o: { o: { a: 's' } } },
+		{
+			n: { control: 'number', min: 1 },
+			u: { control: 'number' },
+			b: { control: 'checkbox' },
+			s: { control: 'text' },
+			l: { control: 'lines' },
+			o: { control: 'object', fields: { a: { control: 'text', required: true } } },
+		},
 	);
-	eq(checkFile(schema, { n: 'many', o: 'text' }), []);
+	eq(found(schema, { n: 'many', u: -1, b: 'yes', s: 1, l: 'a', o: 'text' }), [
+		'n: Enter “n” as a whole number.',
+		'u: Enter a number of at least 0 for “u”.',
+		'b: Tick or clear “b”: the file has another value there.',
+		's: Enter “s” as text.',
+		'l: Enter “l” anew: the file has no list there.',
+		'o: Enter “o” anew: the file has another kind of value there.',
+	]);
 });
 
 test('form checks: of two entries with the same unique value the later one is reported', () => {
@@ -97,7 +111,7 @@ test('form checks: of two entries with the same unique value the later one is re
 		{ rows: { control: 'list', item: { fields: { id: { control: 'text', unique: true } } } } },
 	);
 	eq(found(schema, { rows: [{ id: 'a' }, { id: 'a' }, { id: '' }, { id: '' }] }), [
-		'rows[1].id: There is already an entry “a”.',
+		'rows[1].id: Choose another “rows.*.id”: there is already an entry “a”.',
 	]);
 });
 

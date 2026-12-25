@@ -23,17 +23,16 @@ export const categories = {
 	'categories.categories.*.name.hint': 'As it appears in events and in the filter.',
 	'categories.categories.*.name.example': 'Kultur',
 	'categories.categories.*.icon.label': 'Icon',
-	'categories.categories.*.icon.hint':
-		'SVG path data, one path per line, drawn in a 24 × 24 box. Or paste a whole <svg>.',
+	'categories.categories.*.icon.hint': 'SVG path data, one path per line in a 24 × 24 box, or a whole <svg>.',
 	'categories.categories.*.icon.example': 'M12 21a9 9 0 0 1 0 -18…',
-	'categories.categories.*.icon.error.required': 'Pick an icon or paste its path data.',
+	'categories.categories.*.icon.error.required': 'Pick an “Icon” or paste its path data.',
 	'categories.categories.*.group.label': 'Group',
 	'categories.categories.*.group.hint': 'Optional: another category this one belongs to (one level deep).',
 	'categories.categories.*.familyFriendly.label': 'Family-friendly',
 	'categories.categories.*.familyFriendly.hint': 'Every event that has this category is marked as family-friendly.',
 
 	'categories.fallback.label': 'Fallback category',
-	'categories.fallback.hint': 'For events without a category. Must be one of the categories above.',
+	'categories.fallback.hint': 'One of the categories above, for events without a category.',
 	'categories.fallback.example': 'Unkategorisiert',
-	'categories.fallback.error.required': 'The fallback category is required.',
+	'categories.fallback.error.required': 'Enter the “Fallback category”, for example Unkategorisiert.',
 };
