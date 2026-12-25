@@ -7,8 +7,17 @@ const under = (section, labels) =>
 	Object.fromEntries(Object.entries(labels).map(([key, label]) => [key, [section, label]]));
 
 const SOURCE = {
-	...under('Preset', { preset: 'Preset', params: 'Preset values' }),
-	...under('Type and address', { type: 'Type', url: 'URL' }),
+	...under('Basics', {
+		preset: 'Preset',
+		params: 'Preset values',
+		type: 'Type',
+		url: 'URL',
+		label: 'Label',
+		homepage: 'Homepage',
+		name: 'Source name',
+		disabled: 'Source disabled',
+		status: 'Status',
+	}),
 	...under('Opt-out signals and permission', {
 		ignoreRobots: 'Ignore robots',
 		ignoreTdm: 'Ignore TDM',
@@ -16,17 +25,10 @@ const SOURCE = {
 		permission: 'Permission',
 		authEnv: 'Credentials variable',
 	}),
-	...under('Name and display', {
-		label: 'Label',
-		homepage: 'Homepage',
-		name: 'Source name',
-		priority: 'Priority',
-		disabled: 'Source disabled',
-		status: 'Status',
-	}),
-	...under('Fetching', { timeoutSeconds: 'Timeout seconds' }),
 	...under('Opening hours', { hours: 'Opening hours' }),
-	...under('Several requests', {
+	...under('Fetching and several requests', {
+		timeoutSeconds: 'Timeout seconds',
+		priority: 'Priority',
 		steps: 'Steps',
 		forEach: 'Repeat the main request',
 		maxRequests: 'Maximum requests',
