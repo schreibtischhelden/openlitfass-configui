@@ -7,6 +7,7 @@
    a ZIP. Files that are not changed are written back byte for byte.
    Nothing is sent anywhere. */
 import * as CORE from './corecheck.js';
+import { parseDay } from './days.js';
 import * as MIGRATIONS from './migrations.js';
 
 const KEY = 'ol-config-workspace';
@@ -378,8 +379,6 @@ function placeRefs(only) {
 
 /* ---------- day patterns and day lists (holidays.json) ---------- */
 
-/* one day pattern as the core reads it: assets/corecheck.js */
-const parseDay = CORE.parseDay;
 
 /* the named lists of a holidays.json object (only array values count) */
 function dayLists(obj) {
