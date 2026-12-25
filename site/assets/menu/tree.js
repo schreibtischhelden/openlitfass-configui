@@ -29,14 +29,19 @@ function marks(state) {
 	return nodes;
 }
 
-function link(href, text, current, extra = []) {
-	const node = el('a', { href: href }, [el('span', { class: 'cfg-entry-name', text: text }), ...extra]);
+/* detail: a second line below the name */
+function link(href, text, current, extra = [], detail = '') {
+	const name = el('span', { class: 'cfg-entry-name', text: text });
+	// the space keeps both apart in the accessible name of the link
+	if (detail) name.append(' ', el('span', { class: 'cfg-entry-detail', text: detail }));
+	const node = el('a', { href: href }, [name, ...extra]);
 	if (current) node.setAttribute('aria-current', 'page');
 	return node;
 }
 
 /* the entry of a file of a folder */
-const fileEntry = (item) => el('li', {}, [link(item.href, item.name, item.current, marks(item))]);
+const fileEntry = (item) =>
+	el('li', {}, [link(item.href, item.label || item.name, item.current, marks(item), item.label ? item.name : '')]);
 
 /* "Sources" or "Single events" as a list that opens and closes */
 function folderEntry(page, model, open) {
@@ -111,7 +116,14 @@ function model(presets) {
 	const page = params.get('page') || '';
 	const folder = FOLDER_PAGES[page];
 	const paths = WS.paths();
+	const labels = Object.fromEntries(
+		paths
+			.filter((path) => path.startsWith(FOLDER_PAGES.source))
+			.map((path) => [path, WS.get(path)?.label])
+			.filter(([, label]) => typeof label === 'string' && label.trim()),
+	);
 	return buildTree({
+		labels: labels,
 		name: WS.instanceName(),
 		schema: WS.schema().label,
 		paths: paths,

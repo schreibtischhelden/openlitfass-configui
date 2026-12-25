@@ -57,6 +57,7 @@ function group(now, page, counts) {
 		.map((path) => ({
 			path: path,
 			name: stemOf(path),
+			label: now.labels?.[path] || '',
 			href: fileHref(page, path),
 			problems: counts[path] || 0,
 			changed: now.changed.has(path),
@@ -82,8 +83,10 @@ function mark(now, paths, counts) {
 
 /**
  * @param {{ name: string, schema: string, paths: string[], changed: Set<string>,
- *   problems: { path: string }[], page: string, file: string | null }} now
- *   `page` is the ?page= of the current view, `file` the path of the file it edits
+ *   problems: { path: string }[], page: string, file: string | null,
+ *   labels?: Record<string, string> }} now
+ *   `page` is the ?page= of the current view, `file` the path of the file it
+ *   edits, `labels` the names the sources give themselves
  */
 function buildTree(now) {
 	const counts = countByPath(now.problems);

@@ -2,6 +2,7 @@
    (site/assets/kinds/<kind>/): what the forms report about a file and the
    values that differ between form and file. */
 
+import { usageColumn } from '../../site/assets/instancerefs.js';
 import { spec as categories } from '../../site/assets/kinds/categories/page.js';
 import { categoriesRules, membersOf } from '../../site/assets/kinds/categories/rules.js';
 import {
@@ -264,3 +265,15 @@ test('places: the ID follows the name of a new place until it is typed', () =>
 		type(input('places.*.name'), 'Halle');
 		eq(input('places.*.id').value, 'hall');
 	}));
+
+test('places: a place with refs that no file names is matched at run time, not unused', () => {
+	const column = usageColumn(
+		() => [{ path: 'sources/a.json', value: 'saal' }],
+		({ value }) => [value.id, ...(value.refs || [])],
+		({ value }) => !!value.refs?.length,
+	);
+	const says = (value) => column.render({ value });
+	eq(says({ id: 'halle', refs: ['saal'] }), 'used in 1 file');
+	eq(says({ id: 'park', refs: ['gruen'] }), 'matched at run time');
+	eq(says({ id: 'platz', refs: [] }), 'not used');
+});
