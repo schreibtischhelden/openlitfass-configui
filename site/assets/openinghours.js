@@ -362,4 +362,19 @@ function parseHours(text) {
 	return { ph: ph };
 }
 
-export { HoursError, parseHours };
+/**
+ * Why the core cannot read an opening_hours text, '' if it can.
+ *
+ * @param {string} text
+ */
+function hoursProblem(text) {
+	try {
+		parseHours(text);
+		return '';
+	} catch (e) {
+		if (e instanceof HoursError) return e.message;
+		throw e;
+	}
+}
+
+export { HoursError, hoursProblem, parseHours };

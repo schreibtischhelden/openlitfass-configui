@@ -23,7 +23,7 @@ const FITS = {
 	custom: () => true,
 };
 const SECTION_TEXTS = ['title', 'intro', 'empty'];
-const SUGGESTIONS = ['categories', 'places', 'dayLists', 'timezones'];
+const SUGGESTIONS = ['categories', 'places', 'dayLists', 'placeTypes', 'timezones'];
 
 function controlProblems(field, { widgets }) {
 	const fits = Object.hasOwn(FITS, field.control) ? FITS[field.control] : null;

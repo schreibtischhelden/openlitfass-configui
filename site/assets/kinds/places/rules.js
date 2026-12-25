@@ -1,111 +1,109 @@
-/* openLitfass config: places.json: what the form reports about a file.
-   No DOM. */
-import { isEmpty } from '../../objects.js';
-import { RE } from '../../patterns.js';
-import { ORIGIN_DETAILS } from './fields.js';
+/* openLitfass config: places.json: what the schema alone cannot say about a
+   file. No DOM. */
+import { validDate } from '../../days.js';
+import { hoursProblem, parseHours } from '../../openinghours.js';
+import { isBlank } from '../../schema/values.js';
+import { t, texts } from '../../texts/t.js';
 
-/* the day a detail was checked: a real date, not after `today` */
+/** @typedef {import('../../form/checks.js').Problem} Problem */
+
+const isObject = (value) => !!value && typeof value === 'object' && !Array.isArray(value);
+/* the entries of a list of the file, which may hold anything */
+const listOf = (value) => (Array.isArray(value) ? value : []);
+const objectsOf = (value) => listOf(value).map((one) => (isObject(one) ? one : {}));
+
+/* the day a detail was checked: a real date, at most one day after `today`,
+   as in the core */
 function checkedProblem(checked, today) {
-	const [y, mo, day] = checked.split('-').map(Number);
-	const dt = new Date(y, mo - 1, day);
-	if (!RE.date.test(checked) || dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== day)
-		return '“checked” must be a date YYYY-MM-DD.';
+	if (!validDate(checked)) return 'Enter “Checked” as a date, YYYY-MM-DD.';
+	const [year, month, day] = checked.split('-').map(Number);
 	const limit = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
-	return dt > limit ? '“checked” lies in the future.' : '';
+	return new Date(year, month - 1, day) > limit ? 'Enter a day for “Checked” that is not in the future.' : '';
 }
 
-/* the source of one detail of a place */
-function detailOriginProblems(pl, key, today) {
-	const p = [];
-	const o = pl.origin[key] || {};
-	const d = ORIGIN_DETAILS.find((x) => x.key === key);
-	const what = d ? d.label : key;
-	if (!d) p.push(`“${key}” cannot have a source.`);
-	else if (isEmpty(pl[key])) p.push(`${what} has a source but no value.`);
-	if (!(o.name || '').trim()) p.push(`${what}: the source needs a name.`);
-	else if (o.name.length > 100) p.push(`${what}: the source name is longer than 100 characters.`);
-	if (o.url && !/^https?:\/\/[^\s/?#]+/i.test(o.url))
-		p.push(`${what}: the source link must start with http:// or https://.`);
-	const checked = o.checked ? checkedProblem(o.checked, today) : '';
-	if (checked) p.push(`${what}: ${checked}`);
-	return p;
+/* what is wrong with the source of one detail; the paths are below it */
+function sourceProblems(place, key, today) {
+	const label = `places.places.*.origin.key.choice.${key}`;
+	const checked = place.origin[key]?.checked;
+	const late = checked ? checkedProblem(String(checked), today) : '';
+	const problems = late ? [{ path: 'checked', text: late, blocks: true }] : [];
+	if (!Object.hasOwn(texts, label))
+		return [
+			{ path: 'name', text: `Choose another “Detail”, or remove this source: “${key}” cannot have one.`, blocks: true },
+			...problems,
+		];
+	if (!isBlank(place[key])) return problems;
+	return [{ path: 'name', text: `Enter “${t(label)}” above, or remove its source.`, blocks: true }, ...problems];
+}
+
+const originProblems = (place, today) =>
+	Object.keys(isObject(place.origin) ? place.origin : {}).flatMap((key) =>
+		sourceProblems(place, key, today).map((problem) => ({ ...problem, path: `origin.${key}.${problem.path}` })),
+	);
+
+function typeProblems({ type }, types) {
+	if (!type || types.includes(type)) return [];
+	// without any type yet, the places may come first
+	return [
+		{
+			path: 'type',
+			text: `Choose one of the place types as “Type”: “${type}” is none of them.`,
+			blocks: types.length > 0,
+		},
+	];
+}
+
+function coordinateProblems({ lat, lon }) {
+	if (isBlank(lat) === isBlank(lon)) return [];
+	const [path, missing, other] = isBlank(lat) ? ['lat', 'Latitude', 'Longitude'] : ['lon', 'Longitude', 'Latitude'];
+	return [{ path, text: `Enter “${missing}”, or clear “${other}”.` }];
+}
+
+function openingProblems({ hours }, publicHolidays) {
+	if (typeof hours !== 'string' || !hours.trim()) return [];
+	const wrong = hoursProblem(hours);
+	if (wrong) return [{ path: 'hours', text: `Correct “Hours OSM”: ${wrong}.` }];
+	if (publicHolidays || !parseHours(hours).ph) return [];
+	return [{ path: 'hours', text: 'Enter “Public holidays” below: “Hours OSM” uses PH.' }];
+}
+
+/* a ref leads to one place: it is neither an id nor a ref of another one */
+function refProblems(place, i, places) {
+	return listOf(place.refs).flatMap((ref) => {
+		if (ref === place.id) return [{ path: 'refs', text: 'Remove the ID of the place from “Refs”.', blocks: true }];
+		const other = places.find((one, at) => at !== i && (one.id === ref || (at < i && listOf(one.refs).includes(ref))));
+		return other ? [{ path: 'refs', text: `Remove “${ref}” from “Refs”: it leads to “${other.id}” already.` }] : [];
+	});
 }
 
 /**
- * Problems of one place's origin, as the core checks them.
+ * The type of a place is one of the types, refs are unique, coordinates come
+ * in pairs, the core can read the hours, and a source belongs to a detail
+ * that has a value.
  *
- * @param {Record<string, any>} pl
+ * @param {{ types?: any, places?: any, publicHolidays?: string }} file
  * @param {Date} [today]
- * @returns {string[]}
+ * @returns {Problem[]}
  */
-function originProblems(pl, today = new Date()) {
-	const p = [];
-	Object.keys(pl.origin || {}).forEach((key) => {
-		p.push(...detailOriginProblems(pl, key, today));
-	});
-	return p;
-}
-
-/* one place; `seen` maps the ids and refs of the places before it to
-   their place */
-function placeProblems(pl, obj, types, seen) {
-	const p = [];
-	if (!RE.id.test(pl.id || ''))
-		p.push(`Place “${pl.name || pl.id}”: the ID may only contain lower-case letters, digits and hyphens.`);
-	if (types.indexOf(pl.type) < 0)
-		p.push(`Place “${pl.id}”: the type “${pl.type || ''}” is not one of the place types.`);
-	[pl.id].concat(pl.refs || []).forEach((ref) => {
-		if (!ref) return;
-		if (seen[ref] && seen[ref] !== pl.id)
-			p.push(`“${ref}” is used by “${seen[ref]}” and “${pl.id}”; IDs and refs must be unique.`);
-		seen[ref] = pl.id;
-	});
-	if ((pl.lat === undefined) !== (pl.lon === undefined))
-		p.push(`Place “${pl.id}”: give both latitude and longitude, or neither.`);
-	if (/\bPH\b/i.test(pl.hours || '') && !obj.publicHolidays)
-		p.push(`Place “${pl.id}”: the hours use PH, so name the day list of the public holidays below.`);
-	return p;
-}
-
-/**
- * What is wrong with a places.json, as sentences for the user.
- *
- * @param {{ types: Record<string, any>[], places: Record<string, any>[], publicHolidays?: string }} obj
- * @param {Date} [today]
- * @returns {string[]}
- */
-function placesProblems(obj, today = new Date()) {
-	const p = [];
-	const types = obj.types.map((t) => t.name);
-	if (!obj.types.length) p.push('Add at least one place type.');
-	obj.types.forEach((t) => {
-		if (!t.icon?.length) p.push(`Type “${t.name}” has no icon.`);
-	});
-	const seen = {};
-	obj.places.forEach((pl) => {
-		p.push(...placeProblems(pl, obj, types, seen));
-		originProblems(pl, today).forEach((msg) => p.push(`Place “${pl.id}”: ${msg}`));
-	});
-	return p;
-}
-
-/* what the place form refuses in an entry, '' if nothing */
-function placeEntryProblem(pl, types) {
-	if (types.length && types.indexOf(pl.type) < 0) return `The type “${pl.type}” is not one of the place types.`;
-	if ((pl.refs || []).indexOf(pl.id) >= 0) return 'A ref must not equal the ID.';
-	return originProblems(pl)[0] || '';
+function placesRules(file, today = new Date()) {
+	const types = objectsOf(file.types).map(({ name }) => name);
+	const places = objectsOf(file.places);
+	return places.flatMap((place, i) =>
+		[
+			...typeProblems(place, types),
+			...coordinateProblems(place),
+			...openingProblems(place, file.publicHolidays),
+			...refProblems(place, i, places),
+			...originProblems(place, today),
+		].map((problem) => ({ ...problem, path: `places[${i}].${problem.path}` })),
+	);
 }
 
 /* gives the places of one type another type; returns how many */
 function retype(places, from, to) {
-	let count = 0;
-	places.forEach((pl) => {
-		if (pl.type === from) {
-			pl.type = to;
-			count++;
-		}
-	});
-	return count;
+	const ofType = places.filter(({ type }) => type === from);
+	for (const place of ofType) place.type = to;
+	return ofType.length;
 }
 
-export { originProblems, placeEntryProblem, placesProblems, retype };
+export { placesRules, retype };

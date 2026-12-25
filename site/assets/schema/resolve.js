@@ -31,7 +31,7 @@
  * @property {number | 'any'} [step]
  * @property {string | number | boolean | string[]} [default]
  * @property {(string | number)[]} [choices]
- * @property {'categories' | 'places' | 'dayLists' | 'timezones'} [suggest]
+ * @property {'categories' | 'places' | 'dayLists' | 'placeTypes' | 'timezones'} [suggest]
  * @property {string} [env]
  * @property {string} [short]
  * @property {false} [input]

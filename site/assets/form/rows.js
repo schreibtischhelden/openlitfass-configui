@@ -351,6 +351,7 @@ export function createRows(options) {
 			rows.save();
 		},
 		items: () => rows.items.slice(),
+		render: () => rows.render(),
 		set: (list) => rows.set(list),
 		edit: (index) => rows.edit(index),
 		editing: () => rows.editing,
