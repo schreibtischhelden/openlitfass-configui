@@ -221,10 +221,7 @@ function writeMap(field, rows, loaded, must, ctx) {
 /** @param {Field | undefined} field @param {Context} ctx */
 function write(field, value, loaded, must, ctx) {
 	const writeNested =
-		(field?.fields && writeObject) ||
-		(field?.item && writeList) ||
-		(isMap(field) && writeMap) ||
-		null;
+		(field?.fields && writeObject) || (field?.item && writeList) || (isMap(field) && writeMap) || null;
 	if (!writeNested) return writePlain(field, value, loaded, must);
 	// of a type that does not fit: the form could not show it
 	if (loaded !== undefined && isBlank(value) && read(field, loaded) === undefined) return loaded;
