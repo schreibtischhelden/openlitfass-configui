@@ -274,7 +274,8 @@ A text with a [link](?page=places).
 | `ready(ctx)` | called once, when the form is in the page and still empty |
 | any other | goes into the page spec as it is: `folder`, `file`, `drop`, `changed`, `imported`, `meta`, `restore`, `cleared` (`pagestate.js`) |
 
-`ctx.form` is the form:
+`ctx.version` is the version of the schema, see
+[Which version is used](#which-version-is-used). `ctx.form` is the form:
 
 | Member | Meaning |
 |---|---|
@@ -439,6 +440,24 @@ in `ignored`), and `schema/overrides/<version>.js` replaces what differs: per
 kind, the keys of the file, with `fields`, `item`, `key` and `value` for the
 entries below them. `tests/schema/` checks that the overrides name only keys of
 their version.
+
+### Which version is used
+
+`schemaId` in `migrations.js` maps the format of an instance to the `id`: the
+last step that is not newer, else `none`. `instanceschema.js` applies it to the
+loaded files, so the version follows from `instance.json`:
+
+| Loaded | Schema |
+|---|---|
+| an older format, kept | that of the format |
+| an older format, updated | the current one |
+| a newer format, an invalid `schemaVersion`, no `instance.json`, no instance | the current one |
+
+`WS.schema()` (`workspace.js`) returns `{ id, label }`, `WS.schemaCore()` the
+generated part for the field check. `schemaPage` builds the form from that
+version and passes it on as `ctx.version`, the result of `load`. A page needs
+to do nothing for it, except where its own code names a key that an older format
+does not have: check `ctx.version.schema(kind).root.fields` for it.
 
 ### A new format version
 

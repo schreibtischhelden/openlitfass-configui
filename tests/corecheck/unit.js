@@ -220,15 +220,37 @@ test('loaded instance: a missing day list of an inbox event is reported once', a
 	ok(problems[0].text.indexOf('karneval') >= 0, problems[0].text);
 });
 
-test('loaded instance: an instance in an older format is migrated first, not checked', async () => {
+test('loaded instance: an instance in an older format is checked before it is migrated', async () => {
 	await WS.importEntries(
-		entries({ 'instance.json': { name: 'Kiez', fuzzy_merge: true }, 'inbox/fest.json': { titel: 'x' } }),
+		entries({
+			'instance.json': { name: 'Kiez', fuzzy_merge: true },
+			'inbox/fest.json': { titel: 'x', title: 'Fest', date: '2031-05-01' },
+		}),
 		true,
 	);
 	const problems = WS.check();
 	const due = !!WS.migration();
 	WS.clear();
-	eq([problems, due], [[], true]);
+	eq(
+		[problems.map((p) => p.detail), due],
+		[
+			['unknown field “fuzzy_merge” (did you mean “fuzzyMerge”?)', 'unknown field “titel” (did you mean “title”?)'],
+			true,
+		],
+	);
+});
+
+test('loaded instance: one in a format newer than the config UI knows is not checked', async () => {
+	await WS.importEntries(
+		entries({ 'instance.json': { schemaVersion: '99.0.0', name: 'Kiez', fuzzy_merge: true } }),
+		true,
+	);
+	const problems = WS.check();
+	WS.clear();
+	eq(
+		problems.map((p) => p.type),
+		['format-newer'],
+	);
 });
 
 test('core check: the day lists of holidays.json are checked by their types', () => {
