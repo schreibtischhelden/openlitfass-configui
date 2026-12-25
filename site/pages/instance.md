@@ -160,6 +160,4 @@ of this file, so one Compose file or CI job can change a setting without
 editing it. Details:
 [precedence](https://docs.openlitfass.org/?page=configuration#precedence).
 
-## Result
-
 <div data-cfg-output></div>

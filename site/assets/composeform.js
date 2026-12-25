@@ -5,6 +5,8 @@ import { downloadBlob } from './downloads.js';
 import { DRAFT_PREFIX } from './drafts.js';
 import { button, el } from './elements.js';
 import { decorate, getValue, setValue } from './formfields.js';
+import { resultBar } from './resultbar.js';
+import { fileState } from './resulttext.js';
 
 /* the pinned release, kept up to date by Dependabot */
 const PIN_FILE = 'assets/openlitfass/Dockerfile';
@@ -147,25 +149,42 @@ function download(page, output) {
 	page.status.textContent = `Downloaded ${output.file}.`;
 }
 
-/* the heading, text and buttons of one result */
-function appendOutput(box, page, output) {
+/* the heading, text and buttons of one result, in the panel of the bar */
+function outputOf(page, output) {
 	const code = el('code');
 	page.outputs[output.key] = code;
-	const actions = [button('Copy', () => copy(page, output))];
-	if (output.key !== 'run')
-		actions.unshift(button(`Download ${output.file}`, () => download(page, output), 'cfg-button cfg-primary'));
-	box.append(el('h3', {}, [output.file]));
-	if (output.hint) box.append(el('p', { class: 'cfg-hint', text: output.hint }));
-	box.append(el('div', { class: 'cfg-output' }, [el('pre', {}, [code])]), el('p', { class: 'cfg-actions' }, actions));
+	const actions = [button(`Copy ${output.file}`, () => copy(page, output))];
+	if (output.key === 'env') actions.unshift(button(`Download ${output.file}`, () => download(page, output)));
+	return el('div', {}, [
+		el('h3', {}, [output.file]),
+		...(output.hint ? [el('p', { class: 'cfg-hint', text: output.hint })] : []),
+		el('pre', { tabindex: '0', 'aria-label': output.file }, [code]),
+		el('p', { class: 'cfg-actions' }, actions),
+	]);
+}
+
+/* puts the result bar in the place of [data-cfg-compose] */
+function attachBar(box, page) {
+	const [compose] = OUTPUTS;
+	page.result = resultBar(box, {
+		download: () => download(page, compose),
+		preview: OUTPUTS.map((output) => outputOf(page, output)),
+		previewLabel: 'Show files',
+		actions: [['Copy', () => copy(page, compose)]],
+	});
+	page.status = page.result.message;
 }
 
 function render(main, page) {
 	page.current = build(readInput(main), page.pin);
-	page.warnings.textContent = '';
-	page.current.problems.concat(page.current.notes).forEach((p) => page.warnings.appendChild(el('li', { text: p })));
-	page.warnings.hidden = !page.warnings.firstChild;
 	OUTPUTS.forEach((o) => {
 		page.outputs[o.key].textContent = page.current[o.key];
+	});
+	page.result.update({
+		problems: page.current.problems,
+		notes: page.current.notes,
+		file: OUTPUTS[0].file,
+		state: fileState({ instance: false, saved: false }),
 	});
 }
 
@@ -174,6 +193,17 @@ function startOver(main, page) {
 	dropDraft();
 	main.querySelectorAll('form').forEach((form) => form.reset());
 	render(main, page);
+	page.status.textContent = 'All fields cleared.';
+}
+
+/* the line above the form */
+function renderBar(main, page) {
+	const bar = main.querySelector('[data-cfg-compose-bar]');
+	bar.classList.add('cfg-import');
+	bar.append(
+		button('Start over', () => startOver(main, page)),
+		' Your input is kept in this browser until you start over.',
+	);
 }
 
 /* the pinned release; without it the version has to be entered */
@@ -195,8 +225,9 @@ function setUp(main, box) {
 		pin: null,
 		current: build({}, null),
 		outputs: {},
-		warnings: el('ul', { class: 'cfg-warnings', hidden: '' }),
-		status: el('span', { class: 'cfg-status', role: 'status' }),
+		/* the bar and its message line, set by attachBar */
+		result: null,
+		status: null,
 	};
 	decorate(
 		main,
@@ -204,9 +235,8 @@ function setUp(main, box) {
 	);
 	main.addEventListener('mdp:form-submit', (event) => event.preventDefault());
 
-	OUTPUTS.forEach((o) => appendOutput(box, page, o));
-	box.insertBefore(page.warnings, box.firstChild);
-	box.append(el('p', { class: 'cfg-actions' }, [button('Start over', () => startOver(main, page)), page.status]));
+	attachBar(box, page);
+	renderBar(main, page);
 
 	const changed = () => {
 		keepDraft(main);

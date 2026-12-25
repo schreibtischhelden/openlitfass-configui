@@ -18,11 +18,13 @@ import '../fields/fields.js';
 import '../corecheck/unit.js';
 import '../schema/unit.js';
 import '../schema/values.js';
+import '../schema/versions.js';
 import '../workspace/unit.js';
 import '../theme/theme.js';
 import '../forms/unit.js';
 import '../kinds/unit.js';
 import '../pages/unit.js';
+import '../result/unit.js';
 import '../tokens/tokens.js';
 
 const lines = [];

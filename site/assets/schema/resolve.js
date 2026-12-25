@@ -1,8 +1,9 @@
 /* Joins the two parts of the schema of a kind of file: the keys and types
    generated from the core (core/<version>.js) and the hand-written additions
-   (fields/<kind>.js). The result has one description per key, with the
-   properties of the additions as they are. Both formats are described in
-   docs/schema.md. Pure functions, no DOM. */
+   (fields/<kind>.js), for an older format with its overrides
+   (overrides/<version>.js) on top. The result has one description per key,
+   with the properties of the additions as they are. The formats are described
+   in docs/schema.md. Pure functions, no DOM. */
 
 /**
  * A node of the generated part; the notation is described in
@@ -220,15 +221,48 @@ function describe(entry, node, place, ignored) {
 }
 
 /**
+ * An entry with the properties an older format replaces; the entries below it
+ * are merged key by key.
+ *
+ * @param {Entry | undefined} entry
+ * @param {Entry} change
+ * @returns {Entry}
+ */
+function override(entry, change) {
+	const { fields, item, key, value, ...own } = change;
+	/** @type {Entry} */
+	const out = { ...entry, ...own };
+	if (fields) out.fields = overrideKeys(entry?.fields, fields);
+	// an item has `fields` like an entry, its other properties are replaced
+	if (item) out.item = /** @type {Item} */ (override(/** @type {Entry} */ (entry?.item), /** @type {Entry} */ (item)));
+	if (key) out.key = override(entry?.key, key);
+	if (value) out.value = override(entry?.value, value);
+	return out;
+}
+
+/**
+ * @param {Record<string, Entry> | undefined} entries
+ * @param {Record<string, Entry>} changes
+ * @returns {Record<string, Entry>}
+ */
+function overrideKeys(entries, changes) {
+	const changed = Object.entries(changes).map(([name, change]) => [name, override(entries?.[name], change)]);
+	return { ...entries, ...Object.fromEntries(changed) };
+}
+
+/**
  * The schema of a kind of file.
  *
  * @param {string} kind
  * @param {CoreNode} node The kind's part of CORE_SCHEMA.
  * @param {Additions} additions
+ * @param {Record<string, Entry>} [overrides] For an older format: the keys of
+ *   the file whose entries differ.
  * @returns {Schema}
  */
-export function resolve(kind, node, additions) {
-	const { migrated, file, sections, keyOrder, fields, root } = additions;
+export function resolve(kind, node, additions, overrides) {
+	const { migrated, file, sections, keyOrder, root } = additions;
+	const fields = overrides ? overrideKeys(additions.fields, overrides) : additions.fields;
 	/** @type {Set<string>} */
 	const ignored = new Set();
 	/** @type {Entry | undefined} */

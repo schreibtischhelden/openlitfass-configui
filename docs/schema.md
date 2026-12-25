@@ -222,6 +222,57 @@ core, and gets the spelling of the schema.
 Keys are in the order of `keyOrder`, unknown ones follow in their loaded order.
 A condition whose key has no value looks at the default of that key.
 
+## Versions of the format
+
+There is one schema per format version, not per core release: keys the core
+adds without a new format join the current schema. `schema/versions.js` lists
+them, newest last:
+
+| `id` | For instances | Generated part |
+|---|---|---|
+| `none` | up to 0.15.x, without `schemaVersion` | frozen at `v0.15.0` |
+| `0.16.0` | current | follows core `main` |
+
+```js
+const loaded = await load('none'); // older versions are loaded on demand
+loaded.schema('source'); // the resolved schema of a kind
+CORE.fields('source', obj, loaded.core); // the field check against that version
+```
+
+`CORE.file` and `CORE.source` take `loaded.core` as `ctx.schema`. Without it,
+the check uses the current schema. The rules for values are always those of the
+current core.
+
+The additions are written once, for the current version. For an older one,
+entries for keys its generated part does not have are left out (they are listed
+in `ignored`), and `schema/overrides/<version>.js` replaces what differs: per
+kind, the keys of the file, with `fields`, `item`, `key` and `value` for the
+entries below them. `tests/schema/` checks that the overrides name only keys of
+their version.
+
+### A new format version
+
+The parity run fails once the core asks for a format that the current schema
+does not have (`instance.MinSchemaVersion`). Then, with `<old>` the current
+format and `<new>` the one the core asks for:
+
+1. Freeze the old file: generate it once more from the last tag of the old
+   format and commit it. It is not generated again after that.
+
+   ```sh
+   scripts/schema.sh -o site/assets/schema/core/<old>.js ../openlitfass <tag>
+   ```
+
+2. Generate the new file from core `main`:
+   `scripts/schema.sh ../openlitfass`.
+3. Add the step to `STEPS` in `site/assets/migrations.js` and a case to
+   `tests/migrations/cases.json`.
+4. Add `schema/overrides/<old>.js` with what differs for the old format. A key
+   the new format removes moves its entry from `schema/fields/` to this file.
+5. In `schema/versions.js`, add `<new>` to `VERSIONS`, import its file as
+   `CURRENT_SCHEMA`, and let `<old>` load its file and overrides on demand.
+   Point `tests/schema/unit.js` to the new file.
+
 ## Tests
 
 `tests/schema/` checks, for every migrated kind, that each key has an entry

@@ -1,19 +1,11 @@
 /* Loading and saving by the schema (site/assets/schema/values.js): each
    rule on kinds that only the tests know, then the files of the core's
    example instance, which scripts/test.sh puts into out/examples.js. */
-import { CORE_SCHEMA } from '../../site/assets/schema/core/0.16.0.js';
-import { categories } from '../../site/assets/schema/fields/categories.js';
-import { holidays } from '../../site/assets/schema/fields/holidays.js';
-import { inbox } from '../../site/assets/schema/fields/inbox.js';
-import { instance } from '../../site/assets/schema/fields/instance.js';
-import { places } from '../../site/assets/schema/fields/places.js';
-import { source } from '../../site/assets/schema/fields/source.js';
 import { resolve } from '../../site/assets/schema/resolve.js';
 import { applies, toFile, toForm, unknown } from '../../site/assets/schema/values.js';
+import { ADDITIONS, CURRENT_SCHEMA } from '../../site/assets/schema/versions.js';
 import { eq, ok, test } from '../sourcetest/harness.js';
 import * as F from './fixture.js';
-
-const ADDITIONS = { categories, holidays, inbox, instance, places, source };
 
 const fixture = resolve('fixture', F.node, F.additions);
 
@@ -380,14 +372,14 @@ if (window.CORE_EXAMPLES) {
 
 	examples.forEach(({ path, obj, kind }) => {
 		test(`values: ${path} is unchanged with an input for every key`, () => {
-			eqSaved(resolve(kind, CORE_SCHEMA[kind], { migrated: true, root: entryFor(CORE_SCHEMA[kind]) }), obj);
+			eqSaved(resolve(kind, CURRENT_SCHEMA[kind], { migrated: true, root: entryFor(CURRENT_SCHEMA[kind]) }), obj);
 		});
 	});
 
 	const migrated = examples.filter(({ kind }) => ADDITIONS[kind]?.migrated);
 	migrated.forEach(({ path, obj, kind }) => {
 		test(`values: ${path} is unchanged with its schema`, () => {
-			eqSaved(resolve(kind, CORE_SCHEMA[kind], ADDITIONS[kind]), obj);
+			eqSaved(resolve(kind, CURRENT_SCHEMA[kind], ADDITIONS[kind]), obj);
 		});
 	});
 	if (!migrated.length) test('values: no kind with an example file is migrated yet, no real schema to check', () => {});

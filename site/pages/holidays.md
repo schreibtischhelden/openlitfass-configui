@@ -22,6 +22,4 @@ Days* = [___]:2
 [[ Add list ]]
 :::
 
-## Result
-
 <div data-cfg-output></div>

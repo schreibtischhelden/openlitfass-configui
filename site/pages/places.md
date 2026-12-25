@@ -60,6 +60,4 @@ Unconfirmed = [] Address [] Description [] Hours OSM [] Opening hours [] Season 
 Public holidays = ___
 :::
 
-## Result
-
 <div data-cfg-output></div>

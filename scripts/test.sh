@@ -168,6 +168,12 @@ fi
 { printf 'window.CORECHECK_CASES = '; cat tests/corecheck/cases.json; printf ';\n'; } > "$out/corecheck.js"
 { printf 'window.INSTANCE_LANGUAGES = '; cat tests/instance/languages.json; printf ';\n'; } > "$out/languages.js"
 
+# the format the core asks for, against the current schema (tests/schema)
+if [ -n "${core:-}" ]; then
+  version=$(sed -n 's/^const MinSchemaVersion = "\([0-9.]*\)"$/\1/p' "$core"/backend/internal/instance/*.go)
+  printf "window.CORE_MIN_SCHEMA_VERSION = '%s';\n" "$version" > "$out/schema-version.js"
+fi
+
 chrome=${CHROME:-}
 if [ -z "$chrome" ]; then
   for c in google-chrome chromium chromium-browser; do
