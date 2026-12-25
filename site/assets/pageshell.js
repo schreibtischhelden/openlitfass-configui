@@ -34,6 +34,8 @@ function shellOf(main, spec, page) {
 		status: null,
 		/* the file the empty forms give */
 		emptyText: '',
+		/* the text the form was filled from, see outputText of pagestate.js */
+		source: null,
 		fileInput: el('input', { type: 'file', accept: '.json,application/json', hidden: '' }),
 		renderBar: () => renderBar(shell),
 	};
@@ -99,7 +101,7 @@ function start(shell) {
 	// a new file only takes up a draft that belongs to no file
 	const wanted = fresh ? !stored : !requested;
 	if (wanted && draft?.obj && typeof draft.obj === 'object') {
-		load(shell, draft.obj);
+		load(shell, draft.obj, typeof draft.text === 'string' ? draft.text : undefined);
 		if (spec.restore && draft.meta) spec.restore(ctx, draft.meta);
 	}
 	if (requested && !file && WS.active()) shell.status.textContent = `${requested} is not in the loaded instance.`;

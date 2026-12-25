@@ -4,15 +4,17 @@
    (site/assets/workspaceui/). */
 
 import * as CHECK from '../../site/assets/instancecheck.js';
-import { existingNote, legalProblems, linksQuestion, otherLinks } from '../../site/assets/legal/rules.js';
+import { existingNote, linksQuestion, otherLinks } from '../../site/assets/legal/rules.js';
 import { imprintMarkdown, privacyMarkdown } from '../../site/assets/legal/templates.js';
 import { messageOf, placeAt } from '../../site/assets/messages.js';
+import { pageSchema } from '../../site/assets/schema/pagekinds.js';
 import { escapeHtml, frameBody, frameHead, pageHref, siteOf } from '../../site/assets/sitepages/frame.js';
 import { pageNameProblems, replaceQuestion } from '../../site/assets/sitepages/pagenames.js';
 import { problems } from '../../site/assets/texts/en/problems.js';
 import { editLink } from '../../site/assets/workspaceui/editlinks.js';
 import { changesByPath, loadReportText } from '../../site/assets/workspaceui/loadreport.js';
 import { describeProblem } from '../../site/assets/workspaceui/problemtext.js';
+import { withForm } from '../form/helpers.js';
 import { eq, ok, test } from '../sourcetest/harness.js';
 
 test('sitepages: links of the frame are web addresses or paths, escaped', () => {
@@ -58,14 +60,26 @@ test('sitepages: the name of a page', () => {
 	);
 });
 
-test('legal: name, address and e-mail are required', () => {
-	const v = { name: 'Kiezverein', address: 'Weg 1', email: 'a@example.org', hosting: 'github', hostingCompany: '' };
-	eq(legalProblems(v), []);
-	eq(legalProblems({ name: '', address: '', email: '', hosting: 'github', hostingCompany: '' }).length, 3);
-	ok(legalProblems(Object.assign({}, v, { email: 'nobody' }))[0].indexOf('does not look like') >= 0);
-	eq(legalProblems(Object.assign({}, v, { hostingCompany: 'Host GmbH' })).length, 1);
-	eq(legalProblems(Object.assign({}, v, { hosting: 'own', hostingCompany: 'Host GmbH' })), []);
-});
+test('legal: name, address and e-mail are required', () =>
+	withForm(pageSchema('legal'), {}, (form) => {
+		// Arrange
+		const paths = () => form.problems().map(({ path }) => path);
+		const values = { name: 'Kiezverein', address: 'Weg 1', 'e-mail': 'a@example.org' };
+		// Act and assert
+		eq(paths(), ['name', 'address', 'e-mail']);
+		form.load(values);
+		eq(paths(), []);
+		form.load({ ...values, 'e-mail': 'nobody' });
+		eq(paths(), ['e-mail']);
+	}));
+
+test('legal: the hosting company is only asked for with a server of your own', () =>
+	withForm(pageSchema('legal'), {}, (form) => {
+		const isHidden = () => !!form.find('hosting_company').closest('[hidden]');
+		eq(isHidden(), true);
+		form.load({ hosting: 'server', hosting_company: 'Host GmbH' });
+		eq(isHidden(), false);
+	}));
 
 test('legal: the links of instance.json that point elsewhere', () => {
 	const inst = { imprintUrl: 'https://example.org/i', privacyUrl: 'datenschutz.html' };
@@ -264,4 +278,12 @@ test('workspaceui: the address of a field', () => {
 	eq(editLink('places.json', 'places[0].type'), '?page=places&field=places%5B0%5D.type');
 	eq(editLink('sources/kino.json', ''), '?page=source&file=kino');
 	eq(editLink('other.txt', 'name'), '');
+});
+
+test('messages: a problem of a page without a file of the core has the label of its field', () => {
+	eq(
+		messageOf('compose', { path: 'port', code: 'compose-number', values: { min: 1, max: 65535 } }),
+		'Enter a number from 1 to 65535 for “Port”.',
+	);
+	eq(placeAt('legal', 'e-mail'), ['Who runs the site', 'E-mail']);
 });

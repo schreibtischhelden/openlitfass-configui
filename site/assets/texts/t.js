@@ -4,18 +4,33 @@
    (web/js/i18n.js). The result is plain text: escape it before it goes into
    HTML. */
 import { categories } from './en/categories.js';
+import { compose } from './en/compose.js';
 import { form } from './en/form.js';
 import { holidays } from './en/holidays.js';
 import { inbox } from './en/inbox.js';
 import { instance } from './en/instance.js';
+import { legal } from './en/legal.js';
 import { places } from './en/places.js';
 import { problems } from './en/problems.js';
 import { source } from './en/source.js';
+import { theme } from './en/theme.js';
 
 /** @typedef {Record<string, string>} Texts */
 
 /** @type {Texts} */
-export const texts = { ...form, ...categories, ...holidays, ...inbox, ...instance, ...places, ...problems, ...source };
+export const texts = {
+	...form,
+	...categories,
+	...compose,
+	...holidays,
+	...inbox,
+	...instance,
+	...legal,
+	...places,
+	...problems,
+	...source,
+	...theme,
+};
 
 /**
  * @param {string} locale For the plural rules.

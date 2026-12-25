@@ -3,8 +3,8 @@
    into the forms. */
 import { downloadBlob } from './downloads.js';
 import { el } from './elements.js';
-import { fileText, parseObject } from './pagefile.js';
-import { current, fileName, load } from './pagestate.js';
+import { parseObject } from './pagefile.js';
+import { current, fileName, load, outputText } from './pagestate.js';
 import { resultBar } from './resultbar.js';
 
 function importFile(shell, file) {
@@ -16,7 +16,7 @@ function importFile(shell, file) {
 			status.textContent = `${file.name} ${read.error}`;
 			return;
 		}
-		load(shell, read.obj);
+		load(shell, read.obj, String(reader.result));
 		if (shell.spec.imported) shell.spec.imported(ctx, file.name);
 		status.textContent = `Loaded ${file.name}.${ctx.bound ? ` It replaces ${ctx.bound} in the loaded instance.` : ''}`;
 		ctx.touched = true;
@@ -28,7 +28,7 @@ function importFile(shell, file) {
 
 function download(shell) {
 	const obj = current(shell);
-	downloadBlob(new Blob([fileText(obj)], { type: 'application/json' }), fileName(shell, obj));
+	downloadBlob(new Blob([outputText(shell, obj)], { type: 'application/json' }), fileName(shell, obj));
 	shell.status.textContent = `Downloaded ${fileName(shell, obj)}.`;
 }
 
