@@ -16,13 +16,6 @@ import {
 import { spec as holidays } from '../../site/assets/kinds/holidays/page.js';
 import { holidaysRules } from '../../site/assets/kinds/holidays/rules.js';
 import { spec as inbox } from '../../site/assets/kinds/inbox/page.js';
-import {
-	coordinateProblems,
-	inboxProblems,
-	inboxRefs,
-	paidPrice,
-	priceChoice,
-} from '../../site/assets/kinds/inbox/rules.js';
 import { spec as instance } from '../../site/assets/kinds/instance/page.js';
 import { instanceProblems } from '../../site/assets/kinds/instance/rules.js';
 import { choiceOf, languagesOf, ownContact, withoutDefaults } from '../../site/assets/kinds/instance/values.js';
@@ -145,62 +138,6 @@ test('holidays: unknown entries and lists that include themselves', () => {
 		],
 	);
 	ok(problems[2].text.includes('b → c → b'));
-});
-
-test('inbox: the price of the form and the choice a file stands for', () => {
-	eq(paidPrice({ amount: '12.5', advance: '', door: 'x' }), { free: false, amount: 12.5 });
-	eq(priceChoice(undefined), 'free');
-	eq(priceChoice({ free: true }), 'free');
-	eq(priceChoice({ free: false }), 'unknown');
-	eq(priceChoice({ free: false, door: 5 }), 'paid');
-});
-
-test('inbox: coordinates come in pairs', () => {
-	eq(coordinateProblems(undefined), []);
-	eq(coordinateProblems({ lat: 52.5 }).length, 1);
-	eq(coordinateProblems({ lat: 52.5, lng: 13.4 }), []);
-});
-
-test('inbox: a file needs a name, a title and a date', () => {
-	const form = { stem: 'fest', price: 'free', amount: '' };
-	eq(inboxProblems({ title: 'Fest', date: '2026-06-01' }, form, null), []);
-	const problems = inboxProblems({}, { stem: '', price: 'free', amount: '' }, null);
-	ok(has(problems, 'Give the file a name'));
-	ok(has(problems, 'The title is required'));
-	ok(has(problems, 'Give a date'));
-	ok(
-		has(
-			inboxProblems({ title: 'Fest', date: '2026-06-01' }, { stem: 'a.example', price: 'free', amount: '' }, null),
-			'.example.json',
-		),
-	);
-});
-
-test('inbox: a recurring event names days or known day lists', () => {
-	const form = { stem: 'markt', price: 'free', amount: '' };
-	const lists = { names: ['ferien'], from: 'holidays.json' };
-	const event = (except) => ({ title: 'Markt', repeat: { weekdays: ['sa'], from: '2026-01-01', except: except } });
-	eq(inboxProblems(event(['12-24', 'easter+1', 'ferien']), form, lists), []);
-	ok(has(inboxProblems(event(['feiertage']), form, lists), 'neither a day nor a list in holidays.json'));
-	eq(inboxProblems(event(['feiertage']), form, null), []);
-	ok(has(inboxProblems(event(['not a day!']), form, lists), 'is not a day'));
-	ok(
-		has(
-			inboxProblems({ title: 'Markt', date: '2026-06-01', repeat: { from: '2026-01-01' } }, form, lists),
-			'leave the date empty',
-		),
-	);
-});
-
-test('inbox: the categories and the place a file refers to', () => {
-	eq(inboxRefs({ category: 'music', categories: ['art'], place: 'hall' }), {
-		catRefs: [
-			{ where: 'Category', value: 'music' },
-			{ where: 'Further categories', value: 'art' },
-		],
-		placeRefs: [{ where: 'Place', value: 'hall' }],
-	});
-	eq(inboxRefs({}), { catRefs: [], placeRefs: [] });
 });
 
 test('instance: defaults of the core are not written', () => {

@@ -45,7 +45,7 @@ function propertyProblems(field) {
 
 const conditionProblems = (when, keys) =>
 	when
-		.filter((c) => !c.in?.length || !keys.some((known) => Object.hasOwn(known, c.key)))
+		.filter((c) => !(c.filled || c.in?.length) || !keys.some((known) => Object.hasOwn(known, c.key)))
 		.map((c) => `a condition without a known key or values: “${c.key}”`);
 
 /* sections: those the field has to be in one of; null for the entries below
