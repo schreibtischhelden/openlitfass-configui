@@ -83,8 +83,9 @@ jobs:
       - name: Assemble site
         run: scripts/assemble.sh .renderer "$RUNNER_TEMP/site" .core
 
-      # The site as it is published now: scripts/stamp.sh keeps the module
-      # directories of the last versions, for pages that browsers still hold.
+      # The site as it is published now: scripts/stamp.sh keeps the
+      # directories of the versions of the last 14 days, for pages that
+      # browsers still hold.
       - name: Check out the published site
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -93,9 +94,9 @@ jobs:
           sparse-checkout: assets
           persist-credentials: false
 
-      # The modules go to a directory named after their content, so that a
-      # browser never mixes the modules of two versions.
-      - name: Stamp the modules
+      # The modules, the style sheet and the Markdown files go to a directory
+      # named after their content, so that a browser never mixes two versions.
+      - name: Stamp the site
         run: scripts/stamp.sh "$RUNNER_TEMP/site" .published
 
       # Every local file that index.html loads must be in the assembled site,
