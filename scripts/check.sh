@@ -1,6 +1,7 @@
 #!/bin/sh
 # The checks of this repository, the same locally and in the Pages workflow:
-# format and lint (Biome), types (tsc) and the tests (scripts/test.sh).
+# format and lint (Biome), types (tsc) and the tests (scripts/test.sh, and
+# scripts/stamp.test.sh for the stamp of a publication).
 #
 #   scripts/check.sh                  format, lint, types and unit tests
 #   scripts/check.sh ../openlitfass   the same with the parity tests
@@ -33,6 +34,7 @@ case ${1:-} in
   clean) docker volume rm -f "$volume" >/dev/null ;;
   *)
     tools check:static
+    scripts/stamp.test.sh
     scripts/test.sh "$@"
     ;;
 esac

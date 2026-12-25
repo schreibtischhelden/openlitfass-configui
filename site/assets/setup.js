@@ -15,6 +15,26 @@
 		window.MarkdownPages.showdownOptions.simpleLineBreaks = false;
 	}
 
+	// A published site is stamped (scripts/stamp.sh): this script and the
+	// Markdown files are in one directory named after their content, so that
+	// a page from the cache never shows the text of another version. The
+	// renderer asks for the files next to index.html; its requests are sent
+	// to content/ next to this script. In the sources nothing is stamped and
+	// nothing changes.
+	var own = document.currentScript instanceof HTMLScriptElement ? document.currentScript.src : '';
+	if (/\/assets\/m-[0-9a-f]+\/setup\.js$/.test(own)) {
+		var site = new URL('.', location.href).href;
+		var content = new URL('content/', own).href;
+		var plainFetch = window.fetch;
+		window.fetch = function (input, init) {
+			if (typeof input === 'string' && input.indexOf(site) === 0) {
+				var file = input.slice(site.length);
+				if (/^((pages\/)?[^/?#]+\.md|menu[^/?#]*\.json)$/.test(file)) input = content + file;
+			}
+			return plainFetch.call(window, input, init);
+		};
+	}
+
 	// The renderer starts as soon as its libraries are loaded and the document
 	// is parsed, which can be before the modules of the site have run. The
 	// mark tells assets/main.js which regions it has missed.

@@ -103,7 +103,8 @@ site/
 docs/schema.md         the schema: format, how to regenerate
 scripts/
   assemble.sh          renderer + site/ → finished site
-  stamp.sh             moves the modules of the finished site to a directory named after their content
+  stamp.sh             moves what makes up a version of the finished site to a directory named after its content
+  stamp.test.sh        test of stamp.sh, called as the Pages workflow calls it
   preview.sh           local preview at http://localhost:8001 (Docker)
   build-icon-index.mjs builds site/assets/icons/ from @tabler/icons
   renderer-ref.sh      prints the markdown-pages.js release pinned in package.json
@@ -283,25 +284,37 @@ of the colours is read-only.
 
 `.github/workflows/pages.yml` checks out the markdown-pages.js release
 pinned in `package.json`, runs `scripts/check.sh` against the core's main
-branch, assembles the site, stamps its modules and checks that every file
+branch, assembles the site, stamps it and checks that every file
 `index.html` loads is there (job `build`). On a push to `main`, daily and when run by hand
 it then pushes the result to the branch `pages`, served by GitHub Pages at
 `config.openlitfass.org`. On pull requests only `build` runs.
 
 GitHub Pages lets browsers keep every file for ten minutes. With fixed
-addresses a browser could combine a fresh `index.html` or module with older
-modules from its cache after a publication, and the page lost its forms.
-`scripts/stamp.sh` therefore moves the modules of the assembled site to
-`assets/m-<stamp>/`, where the stamp is a hash of their paths and contents,
-and points the entry module and the `modulepreload` links of `index.html`
-there. The modules import each other by relative paths, `import()`
-included, so that one address decides the version of all of them; the
-sources need no change, and the preview and the tests use them unstamped.
-The directories of the last five stamps stay published
-(`assets/modules.txt` lists them), so a page from the cache or a tab opened
-earlier still finds its modules. A publication that changes no module keeps
-the stamp. Classic scripts (`assets/setup.js`, `assets/lib/`, the renderer),
-the stylesheet and the Markdown pages keep their addresses.
+addresses a browser could combine a fresh `index.html` with older modules,
+an older style sheet or older page text from its cache after a publication,
+and the page lost its forms or looked broken. `scripts/stamp.sh` therefore
+moves what makes up a version of the assembled site to `assets/m-<stamp>/`,
+where the stamp is a hash of the paths and contents of these files:
+
+- the modules, `assets/setup.js` and `assets/configui.css`: `index.html`
+  loads the entry module, the `modulepreload` links, `setup.js` and the
+  style sheet from there. The modules import each other by relative paths,
+  `import()` included, so that one address decides the version of all of
+  them.
+- the Markdown files and `menu.json`, in `content/` of that directory. The
+  renderer asks for them next to `index.html`; `setup.js` sees from its own
+  address that it is stamped and sends these requests to `content/`.
+
+The sources need no change, and the preview and the tests use them
+unstamped. A publication that changes none of these files keeps the stamp.
+The directory of every version that was the published one within the last
+14 days stays published, so a page from the cache or a tab opened earlier
+still finds its files. `assets/modules.txt` lists the versions, the newest
+first: the stamp and the last day it was the published version. The
+renderer and the libraries (`markdown-pages.js`, `assets/vendor/`,
+`assets/lib/`), the icons, images and presets keep their addresses.
+`scripts/stamp.test.sh`, part of `scripts/check.sh`, runs the script the way
+the workflow does.
 
 Dependabot opens a pull request when markdown-pages.js has a new release
 (and for new versions of the actions). `dependabot-automerge.yml` turns on
