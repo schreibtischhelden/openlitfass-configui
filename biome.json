@@ -6,6 +6,7 @@
 			"**",
 			"!!.core",
 			"!!.renderer",
+			"!!.published",
 			"!!.preview",
 			"!!tests/sourcetest/out",
 			"!**/*.{md,yml,yaml}",
