@@ -39,6 +39,8 @@ site/
     instancecheck.js   the problems of a loaded instance
     corecheck.js       what the core refuses in the files of an instance
     schema/            keys, types and form fields of the instance files, see docs/schema.md
+    form/              builds the form of a page from the schema, see docs/schema.md;
+                       form/controls/ holds one file per control
     texts/             the texts of the forms built from the schema
     openinghours.js    opening_hours as the core reads it
     days.js            dates and day patterns as the core reads them
@@ -48,13 +50,14 @@ site/
     pages.js           which modules a page needs; imports them on that page only
     kinds/<kind>/      one folder per kind of config file (instance, categories,
                        places, holidays, inbox, source):
-      fields.js        its field descriptors: form field ↔ JSON key (no DOM)
+      fields.js        its field descriptors: form field ↔ JSON key (no DOM);
+                       not for a kind whose form is built from the schema
       rules.js         what the form reports about a file (no DOM)
       page.js          the page spec: build, load and validate with the forms
     kinds/forms.js     the fields of all kinds, for the parity test with the core
     descriptors.js     the value of a field in the form and in the file (no DOM)
     formfields.js      reads and fills the inputs of a form by descriptor
-    listeditor.js      list editor: a form plus a table of entries
+    listeditor.js      list editor: the form of one entry plus a table of all
     listitems.js       the entries of a list editor (no DOM)
     pageshell.js       sets up a page that edits one file, from its spec
     pagestate.js       … the file it is bound to and the object of the forms
@@ -107,6 +110,7 @@ tests/sourcetest/      unit tests per module of the test mode, parity cases and 
 tests/migrations/      instances before and after each migration step
 tests/instance/        parity of the instance.json limits and languages with the core
 tests/fields/          every field of the core has an input in a form
+tests/form/            the form builder: every control, checks, sections, conditions
 tests/forms/           unit tests of what all forms share: field values, list entries, the file of a page
 tests/kinds/           unit tests of the kinds of files: rules and values of each form
 tests/pages/           unit tests of the Pages, Legal and start page logic
@@ -142,8 +146,10 @@ only (`import()`), as `assets/repo.js` does with the plugins in
 A module is named after what it holds. Logic that needs no page (the value
 of a field in the file, what a form reports about a file) lives in modules
 without DOM code, marked “No DOM” in their header, and has unit tests. To
-change one page, change the files of its folder; to add a field, add its
-descriptor to `kinds/<kind>/fields.js` and the input to the Markdown page.
+change one page, change the files of its folder; to add a field, add
+its entry to `schema/fields/<kind>.js` and its label to `texts/en/<kind>.js`
+([docs/schema.md](docs/schema.md)). A kind that is not `migrated` yet needs a
+descriptor in `kinds/<kind>/fields.js` and the input in the Markdown page instead.
 
 ## Editing
 

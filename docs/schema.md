@@ -4,8 +4,8 @@ The schema describes every key of the JSON files of an instance once: its
 type, its form control, its limits and its texts. The check of a loaded
 instance (`site/assets/corecheck.js`) reads the keys and types from it, except
 for `holidays`, which it does not check yet. The
-forms do not use it yet: each kind of file moves over with its page and is
-marked `migrated: true` then.
+forms are built from it, one kind of file after the other: a kind whose page has
+moved over is marked `migrated: true`.
 
 There are six kinds of file: `categories`, `holidays`, `inbox`, `instance`,
 `places` and `source`.
@@ -85,6 +85,8 @@ export const categories = {
 | `required` | always written; an empty value is an error |
 | `unique` | in the `item` of a list: no two entries have the same value |
 | `min`, `max`, `maxLength`, `pattern`, `step` | limits |
+| `format` | with `control: 'text'`: `date`, `time` or `url` for the matching input of the browser |
+| `raw` | spaces at the ends of a text are kept |
 | `default` | the default of the core; shown, not written to a new file |
 | `choices` | allowed values of `select` and `choices` |
 | `suggest` | suggestions: `categories`, `places`, `dayLists` or `timezones` |
@@ -140,8 +142,8 @@ does not have; for the current format they are mistakes.
 
 The key of a text is the kind, the path and the part:
 `categories.categories.*.name.label`. Parts are `label` (required for every
-entry with an input), `hint` and `example`; a list or a widget can have more, such
-as `add`. The names of a map have the path `<map>.key`.
+entry with an input), `hint` and `example`; more parts are
+listed under [Fields](#fields). The names of a map have the path `<map>.key`.
 
 Sections have `<kind>.section.<id>.title` (required), `.intro` and `.empty`: what
 the section is for, shown while it is closed and holds no value. The sections of
@@ -160,8 +162,7 @@ if (key) hint.textContent = t(key);
 ## Values: loading and saving
 
 `site/assets/schema/values.js` turns the content of a file into the values of
-its form and back. It works on the resolved schema of any kind; no page uses it
-yet.
+its form and back. It works on the resolved schema of any kind.
 
 ```js
 const values = toForm(schema, loaded); // loaded: the parsed file, or undefined for a new one
@@ -222,6 +223,136 @@ core, and gets the spelling of the schema.
 Keys are in the order of `keyOrder`, unknown ones follow in their loaded order.
 A condition whose key has no value looks at the default of that key.
 
+## The form of a page
+
+`site/assets/form/` builds the form from the resolved schema: sections, labels,
+hints, controls, conditions and the message at each field. A page adds what the
+schema cannot say. `kinds/categories/page.js` is the example to copy.
+
+### Move a page over
+
+1. In `schema/fields/<kind>.js`, add `migrated: true`, the sections and an entry
+   for each key. Put the labels and hints into `texts/en/<kind>.js`.
+2. In `site/pages/<kind>.md`, replace the `:::form` blocks with
+   `<div data-cfg-form></div>`. The mounts `data-cfg-import` and
+   `data-cfg-output` stay.
+3. Reduce `kinds/<kind>/rules.js` to the checks that need more than one field.
+4. Export the page spec from `kinds/<kind>/page.js`:
+
+   ```js
+   const spec = schemaPage({ kind: 'categories', rules: categoriesRules });
+   export { spec };
+   ```
+
+5. Delete `kinds/<kind>/fields.js` and its line in `kinds/forms.js`. The test in
+   `tests/fields/` skips a migrated kind.
+
+A text of the page that belongs to a section stays in the Markdown page. It is
+moved below the heading of that section:
+
+```html
+<div data-cfg-text="fallback" markdown="1">
+
+A text with a [link](?page=places).
+
+</div>
+```
+
+### Options of `schemaPage`
+
+| Option | Meaning |
+|---|---|
+| `kind` | the kind of file |
+| `rules(file, extras)` | the problems that need more than one field, see [Problems](#problems) |
+| `widgets` | `{ <name>: factory }` for `control: 'custom'`, see [Widgets](#widgets) |
+| `lists` | `{ <path>: hooks }`, by the path of the list or map in the schema, see [Lists and maps](#lists-and-maps) |
+| `suggestions` | `{ <suggest>: (file) => names }`; without it, the names of the loaded instance |
+| `extras` | entries of fields that are no keys of the file, such as its name; their texts are `<kind>.<name>.label` and so on |
+| `ready(ctx)` | called once, when the form is in the page and still empty |
+| any other | goes into the page spec as it is: `folder`, `file`, `drop`, `changed`, `imported`, `meta`, `restore`, `cleared` (`pagestate.js`) |
+
+`ctx.form` is the form:
+
+| Member | Meaning |
+|---|---|
+| `at(key)` | the control of a key of the file, with `get()` and `set(value)`; `at('')` for a file that is a map |
+| `content()` | `{ file, leftOut }`, as from `toFile` |
+| `problems()` | what is wrong with the file, with the field of each problem |
+| `extras()`, `setExtras(values)` | the values of the extra fields |
+| `find(path, open)` | the input for a path of the file; `open` opens the entry it is in |
+| `section(id)`, `sections` | `{ id, element, body, state }` of one section or all |
+| `update()` | evaluates the conditions and problems again |
+
+The `state` of a section is `{ hidden, filled, problems }`. The same is on its
+element as `data-filled` and `data-problems`.
+
+### Fields
+
+The `name` of an input is the path of its field in the schema, such as
+`categories.*.name`. One entry of a list is edited at a time, so each path is in
+the page once. The builder writes these parts itself; they do not go into the
+texts:
+
+- "(required)" after the label
+- "Example: …" from the text part `example`
+- "Default: …" from `default`
+- the note about the `OL_` variable from `env`
+
+More text parts than `label`, `hint` and `example`:
+
+| Part | For |
+|---|---|
+| `choice.<value>` | the label of a value in `choices`; without it, the value itself |
+| `error.<check>` | another message for a check: `required`, `unique`, `number`, `integer`, `integers`, `range`, `min`, `max`, `maxLength`, `pattern`, `choice` |
+| `add`, `empty` | the button and the empty table of a list or map |
+
+### Problems
+
+The builder checks what the schema says: required, unique, limits, `pattern`
+and `choices`. A field a condition hides is not checked. A rule gets the content
+of the file and returns the rest:
+
+```js
+{ path: 'categories[2].group', text: 'A category cannot be its own group.', blocks: true }
+```
+
+`path` is the place in the file, with an index for a list and the name for a
+map: `sets.berlin.zoom`. The message is shown at that field, in the row of its
+entry and in the list of problems, which leads to the field. With `blocks: true`
+an entry cannot be saved to its list; the checks of the schema always block.
+
+An untouched form shows no messages. A field shows its message once the user has
+left it, a loaded file and an opened entry show theirs at once.
+
+### Lists and maps
+
+| Hook | Meaning |
+|---|---|
+| `columns` | `[{ label, render(row) }]`; without it, the first four short fields |
+| `renamed(from, to, form)` | the name of an entry was changed; returns a note for the user |
+| `removeNote(row, form)` | what the question before a removal adds |
+| `opened(row, form)`, `closed(form)` | an entry is opened in the form above the table, or closed |
+
+An entry is named by its `unique` field, or by its first text.
+
+### Widgets
+
+A widget is the input for a value the controls do not fit. Keys of one object
+that name the same widget share it. Its value is always an object with its keys.
+
+```js
+function hoursWidget(fields, { changed, values, make }) {
+	return { element, get: () => ({ hours }), set({ hours }) {}, show(items) {}, find: (rest) => input, refresh(file) {} };
+}
+```
+
+`fields` holds the descriptions of its keys. Call `changed()` after a change that
+fires no `input` event. `values()` returns the object the keys are in, and
+`make(field)` builds the control of another description. `show`, `find` and
+`refresh` are optional. `get` returns the value of `set` as it is until the user
+changes it, so that a file is not rewritten by being shown. The builder shows
+the label, the hint and the messages. Every input of a widget needs its own label.
+
 ## Versions of the format
 
 There is one schema per format version, not per core release: keys the core
@@ -280,6 +411,9 @@ with an input or a reason, that no entry lacks its key in the core, that
 controls fit the types, that labels, sections and widgets exist and that every
 text of a section belongs to one. With a core checkout,
 `scripts/test.sh` also compares the generated part with a fresh one.
+
+`tests/form/` checks the form builder: each control, the checks, sections,
+conditions and when a message is shown.
 
 `tests/schema/values.js` checks each rule of loading and saving. With a core
 checkout, every config file of the core's `example-instance/` must also come out
