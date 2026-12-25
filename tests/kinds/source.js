@@ -34,7 +34,7 @@ const pathsOf = (file, more) => rulesOf(file, more).map(({ path }) => path);
 /* runs `use` with the page in the document */
 async function withPage(use) {
 	const main = document.createElement('main');
-	main.innerHTML = '<div data-cfg-form></div><div data-cfg-text="hours">Text</div><div data-cfg-sourcetest></div>';
+	main.innerHTML = '<div data-cfg-form></div><div data-cfg-sourcetest></div>';
 	document.body.append(main);
 	const ctx = { main, touched: false, bound: null, refresh: () => spec.changed(spec.build(ctx), ctx) };
 	ctx.load = (obj) => spec.load(ctx, obj);

@@ -271,16 +271,8 @@ schema cannot say. `kinds/categories/page.js` is the example to copy.
 The pages without a file of the core (Docker Compose, legal pages, colours) are
 not built from the schema.
 
-A text of the page that belongs to a section stays in the Markdown page. It is
-moved below the heading of that section:
-
-```html
-<div data-cfg-text="fallback" markdown="1">
-
-A text with a [link](?page=places).
-
-</div>
-```
+A text that belongs to a section is its `.intro`, not a text of the Markdown
+page.
 
 ### Special cases at a glance
 

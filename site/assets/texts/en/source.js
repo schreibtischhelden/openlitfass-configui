@@ -5,47 +5,107 @@ import { sourceMapping } from './source-mapping.js';
 /** @type {import('../t.js').Texts} */
 const sections = {
 	'source.section.preset.title': 'Preset',
+	'source.section.preset.intro': 'A preset replaces type, selectors and field mapping with a few values.',
+	'source.section.preset.docs': 'Presets in the docs',
+	'source.section.preset.docsPage': 'source-types#presets',
 	'source.section.preset.empty': 'For platforms that many sites use',
 	'source.section.address.title': 'Type and address',
+	'source.section.address.intro': 'The page shows only the fields that the type uses.',
+	'source.section.address.docs': 'Source types in the docs',
+	'source.section.address.docsPage': 'source-types',
 	'source.section.openlitfass.title': 'Another openLitfass instance',
+	'source.section.openlitfass.intro': 'Takes over that instance’s own events, without any field mapping.',
+	'source.section.openlitfass.docs': 'openLitfass instances in the docs',
+	'source.section.openlitfass.docsPage': 'source-types#openlitfass-instances',
 	'source.section.openlitfass.empty': 'What such a source takes over',
 	'source.section.permission.title': 'Opt-out signals and permission',
+	'source.section.permission.intro': 'Ignore opt-out signals only with the publisher’s permission.',
+	'source.section.permission.docs': 'User-Agent and robots.txt in the docs',
+	'source.section.permission.docsPage': 'sources#user-agent-and-robotstxt',
 	'source.section.permission.empty': 'What the publisher allows, and credentials',
 	'source.section.name.title': 'Name and display',
+	'source.section.name.intro': 'How the source is named and ranked.',
+	'source.section.name.docs': 'Fields for every source in the docs',
+	'source.section.name.docsPage': 'sources#fields-for-every-source',
 	'source.section.fetching.title': 'Fetching',
+	'source.section.fetching.intro': 'A failing source never stops the others.',
+	'source.section.fetching.docs': 'How sources are loaded in the docs',
+	'source.section.fetching.docsPage': 'sources#how-sources-are-loaded',
 	'source.section.hours.title': 'Opening hours',
+	'source.section.hours.intro': 'The core makes one event per opening day.',
+	'source.section.hours.docs': 'Opening hours syntax in the docs',
+	'source.section.hours.docsPage': 'places#opening-hours',
 	'source.section.hours.empty': 'For a venue with events over several days',
 	'source.section.requests.title': 'Several requests',
+	'source.section.requests.intro': 'Most sources need none of this.',
+	'source.section.requests.docs': 'Steps in the docs',
+	'source.section.requests.docsPage': 'source-types#steps',
 	'source.section.requests.empty': 'Most sources need none of this',
 	'source.section.icalWcs.title': 'Options for iCalendar and WCS',
+	'source.section.icalWcs.intro': 'For events without an organizer or location.',
+	'source.section.icalWcs.docs': 'iCalendar sources in the docs',
+	'source.section.icalWcs.docsPage': 'source-types#icalendar',
 	'source.section.icalWcs.empty': 'Organizer and location of events without one',
 	'source.section.ical.title': 'Options for iCalendar',
+	'source.section.ical.intro': 'Leave it empty for correct feeds.',
+	'source.section.ical.docs': 'iCalendar sources in the docs',
+	'source.section.ical.docsPage': 'source-types#icalendar',
 	'source.section.ical.empty': 'Only for feeds with wrong UTC times',
 	'source.section.wcs.title': 'Options for WCS',
+	'source.section.wcs.intro': 'Choose which classes to take.',
+	'source.section.wcs.docs': 'Weekly Class Schedule in the docs',
+	'source.section.wcs.docsPage': 'source-types#weekly-class-schedule-wcs',
 	'source.section.wcs.empty': 'Which classes to take',
 	'source.section.json.title': 'Options for JSON',
+	'source.section.json.intro': 'Say where the events are in the response.',
+	'source.section.json.docs': 'JSON sources in the docs',
+	'source.section.json.docsPage': 'source-types#json',
 	'source.section.json.empty': 'Where the events are in the response',
 	'source.section.html.title': 'Options for HTML',
+	'source.section.html.intro': 'Breaks when the page layout changes.',
+	'source.section.html.docs': 'HTML sources in the docs',
+	'source.section.html.docsPage': 'source-types#html',
 	'source.section.mapping.title': 'Field mapping',
+	'source.section.mapping.intro': 'An event needs at least a title and a date.',
+	'source.section.mapping.docs': 'Field mapping in the docs',
+	'source.section.mapping.docsPage': 'field-mapping',
 	'source.section.mapping.empty': 'How an item of the source becomes an event',
 	'source.section.filters.title': 'Filters',
+	'source.section.filters.intro': 'Past events are always dropped.',
+	'source.section.filters.docs': 'Filters in the docs',
+	'source.section.filters.docsPage': 'sources#filters',
 	'source.section.filters.empty': 'Which events to keep',
 	'source.section.categoryFilter.title': 'Category filter',
+	'source.section.categoryFilter.intro': 'Applies before the category map.',
+	'source.section.categoryFilter.docs': 'Category filter in the docs',
+	'source.section.categoryFilter.docsPage': 'categories#filtering-by-category',
 	'source.section.categoryFilter.empty': 'Decide by the source’s own categories',
 	'source.section.categoryMap.title': 'Category map',
+	'source.section.categoryMap.intro': 'Translates into the instance’s categories.',
+	'source.section.categoryMap.docs': 'Category mapping in the docs',
+	'source.section.categoryMap.docsPage': 'categories#mapping-source-categories',
 	'source.section.categoryMap.empty': 'Translate the source’s categories',
 	'source.section.categoryRules.title': 'Category rules',
+	'source.section.categoryRules.intro': 'The first matching rule wins.',
+	'source.section.categoryRules.docs': 'Category rules in the docs',
+	'source.section.categoryRules.docsPage': 'categories#splitting-a-coarse-category',
 	'source.section.categoryRules.empty': 'Set the category by pattern',
 	'source.section.rules.title': 'Include and exclude rules',
+	'source.section.rules.intro': 'The field “location” covers venue name and address.',
+	'source.section.rules.docs': 'Include and exclude rules in the docs',
+	'source.section.rules.docsPage': 'sources#filters',
 	'source.section.rules.empty': 'Keep or drop events by pattern',
 	'source.section.file.title': 'File',
+	'source.section.file.intro': 'One source is one file in sources/.',
+	'source.section.file.docs': 'Adding a source in the docs',
+	'source.section.file.docsPage': 'sources#adding-a-source',
 };
 
 /** @type {import('../t.js').Texts} */
 const requests = {
 	'source.steps.label': 'Steps',
 	'source.steps.hint':
-		'Each step fetches a page before the main request and collects variables from it; the steps run in the order of the list.',
+		'Each step fetches a page before the main request and collects variables from it, in the order of the list.',
 	'source.steps.add': 'Add step',
 	'source.steps.empty': 'No steps: one main request to the URL.',
 	'source.steps.*.type.label': 'Step type',
@@ -55,7 +115,7 @@ const requests = {
 	'source.steps.*.type.choice.json': 'JSON response',
 	'source.steps.*.url.label': 'Step URL',
 	'source.steps.*.url.hint':
-		'The page to read. {today} and {until} are the window of “Days ahead” (default 30 days); {name} is the first value of a variable of an earlier step.',
+		'The page to read; {today}, {until} and {name}, a variable of an earlier step, are filled in.',
 	'source.steps.*.url.example': 'https://example.org/list?from={today}&to={until}',
 	'source.steps.*.collect.label': 'Variables of the step',
 	'source.steps.*.collect.add': 'Add variable',
@@ -63,12 +123,12 @@ const requests = {
 	'source.steps.*.collect.error.required': 'Add at least one variable to “Variables of the step”.',
 	'source.steps.*.collect.key.label': 'Variable name',
 	'source.steps.*.collect.key.hint':
-		'Used as {name} in later URLs and in “Repeat for”: letters, digits and “_”. “months” is built in.',
+		'Used as {name} in later URLs and in “Repeat for”: letters, digits and “_”, but not the built-in “months”.',
 	'source.steps.*.collect.key.example': 'ids',
 	'source.steps.*.collect.*.label': 'Variable',
 	'source.steps.*.collect.*.selector.label': 'Variable selector',
 	'source.steps.*.collect.*.selector.hint':
-		'HTML steps: CSS selector, matched against the whole page. Every match is collected.',
+		'HTML steps: CSS selector, matched against the whole page, that collects every match.',
 	'source.steps.*.collect.*.selector.example': '[data-idents]',
 	'source.steps.*.collect.*.attr.label': 'Variable attribute',
 	'source.steps.*.collect.*.attr.hint':
@@ -84,14 +144,14 @@ const requests = {
 
 	'source.forEach.label': 'Repeat the main request',
 	'source.forEach.hint':
-		'One request per value of a variable, or per batch of values. The events of all requests are combined; repeats are dropped.',
+		'One request per value of a variable or per batch of values, with the events of all requests combined.',
 	'source.forEach.var.label': 'Repeat for',
 	'source.forEach.var.hint':
-		'A variable collected by a step, or “months”: the months of the “Days ahead” window. Empty: one main request.',
+		'A variable collected by a step, or “months” of the “Days ahead” window; empty means one main request.',
 	'source.forEach.var.example': 'ids',
 	'source.forEach.param.label': 'Query parameter',
 	'source.forEach.param.hint':
-		'Adds the values to the URL as this query parameter. Empty: the URL needs {item} (for months: {item} or {year}, {month}, {month2}).',
+		'Adds the values as this query parameter; if empty, the URL needs {item} (months: also {year}, {month}, {month2}).',
 	'source.forEach.param.example': 'object[]',
 	'source.forEach.batch.label': 'Batch size',
 	'source.forEach.batch.hint': 'Values per request when a query parameter is set.',
@@ -99,13 +159,13 @@ const requests = {
 	'source.maxRequests.hint': 'Cap on the main requests of one run; further values are skipped.',
 	'source.requestDelaySeconds.label': 'Seconds between requests',
 	'source.requestDelaySeconds.hint':
-		'Minimum time between the starts of two requests, e.g. for a Crawl-delay. With it, “Timeout seconds” limits each request.',
+		'Minimum time between the starts of two requests; with it, “Timeout seconds” limits each request.',
 };
 
 /** @type {import('../t.js').Texts} */
 const types = {
 	'source.organizer.label': 'Organizer',
-	'source.organizer.hint': 'ical: used when an event has no ORGANIZER. wcs: organiser of every event.',
+	'source.organizer.hint': 'ical: used when an event has no ORGANIZER; wcs: organiser of every event.',
 	'source.organizer.example': 'Beispiel-Bühne',
 	'source.locationDefault.label': 'Default location',
 	'source.locationDefault.hint': 'Venue for events without one: “Venue, Street 1, 12345 City”.',
@@ -114,12 +174,12 @@ const types = {
 	'source.familyFriendly.hint': 'Mark every event of this source as family-friendly.',
 	'source.icalUTCAs.label': 'UTC times as',
 	'source.icalUTCAs.hint':
-		'Only for exporters that mark local times as UTC (…Z) after subtracting a fixed offset, so summer events show an hour late: “+01:00”, or “local” to ignore the Z. Leave empty for correct feeds.',
+		'For exporters that mark local times as UTC (…Z) with a fixed offset: “+01:00”, or “local” to ignore the Z.',
 	'source.icalUTCAs.example': '+01:00',
 	'source.icalUTCAs.error.pattern': 'Enter “UTC times as” as an offset such as +01:00, or as local.',
 	'source.wcsTypeIds.label': 'WCS type IDs',
 	'source.wcsTypeIds.hint':
-		'Comma-separated. The content[wcs_type][] values of the admin-ajax.php request in the browser’s Network tab. Without them the plugin’s demo classes come along.',
+		'Comma-separated content[wcs_type][] values from the admin-ajax.php request; without them demo classes come along.',
 	'source.wcsTypeIds.example': '27, 28, 29, 30',
 
 	'source.itemsPath.label': 'Items path',
@@ -149,7 +209,7 @@ const types = {
 	'source.extract.*.label': 'Value',
 	'source.extract.*.selector.label': 'Selector',
 	'source.extract.*.selector.hint':
-		'Relative to the event container; empty = the container itself. Supported: tag, .class, #id, [attr], [attr=value], :first-of-type, :nth-of-type(n), “a b”, “a > b”.',
+		'Relative to the event container, which an empty value means; supports simple CSS selectors.',
 	'source.extract.*.selector.example': 'h2 a',
 	'source.extract.*.attr.label': 'Attribute',
 	'source.extract.*.attr.hint': 'An attribute instead of the text; relative URLs are resolved.',
@@ -162,7 +222,7 @@ const types = {
 	'source.extract.*.skip.hint': 'With all matches: skip the first N.',
 	'source.extract.*.regex.label': 'Regex',
 	'source.extract.*.regex.hint':
-		'Go syntax. The group “value”, otherwise all groups joined, otherwise the whole match.',
+		'Go syntax: the group “value” counts, otherwise all groups joined, otherwise the whole match.',
 	'source.extract.*.regex.example': '(\\d{1,2}:\\d{2})',
 };
 
@@ -170,14 +230,14 @@ const types = {
 const filters = {
 	'source.daysAhead.label': 'Days ahead',
 	'source.daysAhead.hint':
-		'Keep only events up to N days ahead. wcs: request window (default 30); ical: recurrences are expanded this far (default 180).',
+		'Keep only events up to this many days ahead (request window of wcs, expansion of iCalendar recurrences).',
 	'source.daysAhead.example': '60',
 	'source.place.label': 'Place',
 	'source.place.hint': 'Link every event to this place of places.json (id or ref); for sources with a single venue.',
 	'source.place.example': 'beispiel-buehne',
 	'source.area.label': 'Area',
 	'source.area.hint':
-		'Keep only events within this radius around the point. An event counts with its own coordinates, else with those of its place in places.json; events without coordinates are dropped. Applied by the fetch run, not by the test below.',
+		'Keep only events within this radius; events without own or place coordinates are dropped, and the test below ignores it.',
 	'source.area.lat.label': 'Area latitude',
 	'source.area.lat.example': '52.5',
 	'source.area.lng.label': 'Area longitude',
@@ -186,26 +246,26 @@ const filters = {
 	'source.area.radiusKm.example': '2',
 	'source.images.label': 'Event images: keep the images the source provides',
 	'source.images.hint':
-		'iCal IMAGE/ATTACH, mapping “image”. Off by default because licences vary; only https URLs are kept, and the image is linked, never copied.',
+		'Off by default because licences vary; only https URLs are kept, and the image is linked, never copied.',
 
 	'source.categorySeparator.label': 'Category separator',
 	'source.categorySeparator.hint':
-		'Splits the source’s category value into several, e.g. “, ” (spaces count). Empty: one category per event.',
+		'Splits the source’s category value into several, e.g. “, ” (spaces count); empty means one category per event.',
 	'source.categoryFilter.label': 'Filter by category',
 	'source.categoryFilter.deny.label': 'Deny categories',
 	'source.categoryFilter.deny.hint':
-		'Events with one of them are dropped, unless they also have an allowed one. Matched case-insensitively.',
+		'Events with one of them are dropped unless they also have an allowed one, matched case-insensitively.',
 	'source.categoryFilter.deny.names.label': 'Categories of the source, one per line',
 	'source.categoryFilter.deny.none.label': 'Deny events without a category',
 	'source.categoryFilter.allow.label': 'Allow categories',
-	'source.categoryFilter.allow.hint': 'Takes an event back that “Deny” would drop. One per line.',
+	'source.categoryFilter.allow.hint': 'Takes back events that “Deny” would drop, one category per line.',
 	'source.categoryFilter.allow.example': 'Führungen',
 	'source.categoryFilter.include.label': 'Include categories',
 	'source.categoryFilter.include.hint':
-		'Of an event’s categories, only these are kept (it is not dropped). One per line; empty: keep all.',
+		'Only these of an event’s categories are kept, one per line; the event itself stays, and empty keeps all.',
 	'source.categoryFilter.exclude.label': 'Exclude categories',
 	'source.categoryFilter.exclude.hint':
-		'These categories are removed from the event (it is not dropped). One per line.',
+		'These categories are removed from the event, which itself stays; one per line.',
 	'source.categoryFilter.exclude.example': 'Kinder',
 	'source.categoryAttributes.label': 'Family-friendly categories',
 	'source.categoryAttributes.hint':
@@ -215,7 +275,7 @@ const filters = {
 	'source.categoryAttributes.*.familyFriendly.label': 'Family-friendly',
 	'source.categories.label': 'Allowed categories (deprecated)',
 	'source.categories.hint':
-		'Deprecated: the core logs a warning. Use the category filter above instead. Comma-separated allowlist, applied after the category map.',
+		'Deprecated, use the category filter above: a comma-separated allowlist applied after the category map.',
 
 	'source.categoryMap.label': 'Translations',
 	'source.categoryMap.add': 'Add translation',
@@ -276,7 +336,7 @@ export const source = {
 
 	'source.ignoreRobots.label': 'Ignore robots: fetch even if robots.txt disallows it',
 	'source.ignoreRobots.hint':
-		'Only with the publisher’s permission. Off by default; openLitfass checks robots.txt before every request.',
+		'Only with the publisher’s permission; otherwise openLitfass checks robots.txt before every request.',
 	'source.ignoreTdm.label': 'Ignore TDM: fetch even if the site reserves text and data mining',
 	'source.ignoreTdm.hint':
 		'Only with the publisher’s permission (TDMRep /.well-known/tdmrep.json, tdm-reservation header or meta tag).',
@@ -284,12 +344,11 @@ export const source = {
 	'source.ignoreNoindex.hint':
 		'Only with the publisher’s permission; also for none and noarchive (X-Robots-Tag header, robots meta tag).',
 	'source.permission.label': 'Permission',
-	'source.permission.hint':
-		'Why this source may be used: a licence, or who allowed what and when. Fill it in whenever you tick an Ignore box. openLitfass does not read it.',
+	'source.permission.hint': 'The licence, or who allowed what and when; fill it in whenever you tick an Ignore box.',
 	'source.permission.example': 'E-Mail von Erika Muster (Kulturhaus), 2026-12-01: Abruf trotz robots.txt erlaubt',
 	'source.authEnv.label': 'Credentials variable',
 	'source.authEnv.hint':
-		'Only the NAME of the environment variable that holds the credentials the publisher granted (OL_AUTH_ followed by A–Z, 0–9, _). Never the password or token itself: source files are public. https URLs only; the test mode below cannot use credentials.',
+		'Only the NAME of the OL_AUTH_ variable that holds the credentials, never the password or token: source files are public.',
 	'source.authEnv.example': 'OL_AUTH_VERANSTALTER',
 
 	'source.label.label': 'Label',
@@ -299,8 +358,7 @@ export const source = {
 	'source.homepage.hint': 'The organiser’s website, linked in the list of sources.',
 	'source.homepage.example': 'https://example.org',
 	'source.name.label': 'Source name',
-	'source.name.hint':
-		'Stable identifier in logs, metrics and events.json. Without one it is the file name; usually leave it empty.',
+	'source.name.hint': 'Stable identifier in logs and events.json; leave it empty to use the file name.',
 	'source.priority.label': 'Priority',
 	'source.priority.hint':
 		'Which version wins when sources overlap: the venue’s own source higher (e.g. 10) than an aggregator (0 or negative).',
@@ -312,7 +370,7 @@ export const source = {
 
 	'source.hours.label': 'Opening hours',
 	'source.hours.hint':
-		'The venue’s opening hours in OpenStreetMap opening_hours syntax, the same as on the Places page: weekdays (Mo-Fr, Sa,Su, PH), times (09:00-18:00), seasons (Apr-Sep …) and exceptions (Dec 24-26 off), rules separated by “;”. Used for events over several days where neither the event nor its place has hours. An invalid value makes the source fail; PH needs the day list of the public holidays in places.json.',
+		'Opening hours in OpenStreetMap syntax, for events over several days where neither the event nor its place has any.',
 	'source.hours.example': 'Tu-Su 11:00-18:00; PH off',
 
 	...requests,
@@ -321,8 +379,7 @@ export const source = {
 	...filters,
 
 	'source.file_name.label': 'File name',
-	'source.file_name.hint':
-		'Without .json. The file name is the source name unless “Source name” is set; keep it stable.',
+	'source.file_name.hint': 'Without .json; it names the source unless “Source name” is set, so keep it stable.',
 	'source.file_name.error.required': 'Enter “File name”.',
 	'source.file_name.error.pattern': 'Enter a “File name” of letters, digits, “-”, “_” and “.” only.',
 };

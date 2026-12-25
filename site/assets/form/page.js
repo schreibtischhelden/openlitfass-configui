@@ -20,16 +20,6 @@ const SUGGESTIONS = {
 	timezones: () => Intl.supportedValuesOf?.('timeZone') || [],
 };
 
-/* moves the texts of the page that belong to a section below its heading */
-function placeTexts(main, form) {
-	for (const text of main.querySelectorAll('[data-cfg-text]')) {
-		const section = form.section(text.dataset.cfgText);
-		if (section) section.body.before(text);
-		// a section the format of the instance does not have
-		else text.hidden = true;
-	}
-}
-
 /**
  * The page spec of a kind of file. Everything besides the options of the
  * form goes into the spec as it is: `folder`, `file`, `changed`, `imported`, `meta`, `restore`, `cleared` (assets/pagestate.js). `ctx.form`
@@ -83,7 +73,6 @@ export function schemaPage(options) {
 				},
 			});
 			mount.append(ctx.form.element);
-			placeTexts(ctx.main, ctx.form);
 			emptyText = fileText(ctx.form.content().file);
 			ready?.(ctx);
 		},
