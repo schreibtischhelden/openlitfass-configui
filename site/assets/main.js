@@ -9,7 +9,7 @@
    assets/setup.js, a classic script that runs before the renderer starts,
    marks every rendered region with data-cfg-rendered; the regions marked
    by the time this module runs are set up at once. */
-import { setUpComposePage } from './composegen.js';
+import { setUpComposePage } from './composeform.js';
 import { setUpPage } from './configui.js';
 import { enhanceSidebar, setUpMenu } from './shell.js';
 import { setUpThemePage } from './themeform.js';
