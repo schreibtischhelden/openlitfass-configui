@@ -2,7 +2,6 @@
    has, from the loaded instance or from the drafts of their pages, and the
    files that refer to them. */
 import { draftOf } from './drafts.js';
-import { el } from './elements.js';
 import { datalist } from './formfields.js';
 import { categoryNamesOf, filesUsing, missingRefs, placeKeysOf } from './missingrefs.js';
 import { t } from './texts/t.js';
@@ -52,14 +51,6 @@ function instanceDatalists() {
 /* refs: [{ where, value }] -> problems against the known categories/places */
 function refProblems(catRefs, placeRefs) {
 	return missingRefs(catRefs, placeRefs, knownCategories(), knownPlaces());
-}
-
-/* table cell: the files of the loaded instance that use the value, or one
-   of the values */
-function usedIn(refs, value) {
-	const files = filesUsing(refs, value);
-	if (!files.length) return el('span', { class: 'cfg-muted', text: '–' });
-	return el('span', { title: files.join('\n'), text: files.length + (files.length === 1 ? ' file' : ' files') });
 }
 
 /**
@@ -141,5 +132,4 @@ export {
 	removeNote,
 	renameElsewhere,
 	usageColumn,
-	usedIn,
 };
