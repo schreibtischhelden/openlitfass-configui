@@ -12,6 +12,7 @@ import '../fields/fields.js';
 import '../corecheck/unit.js';
 import '../workspace/unit.js';
 import '../theme/theme.js';
+import '../tokens/tokens.js';
 
 const lines = [];
 let failed = 0;
