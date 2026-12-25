@@ -22,7 +22,7 @@ const FITS = {
 	map: (type) => !!type.m,
 	custom: () => true,
 };
-const SECTION_TEXTS = ['title', 'intro', 'empty'];
+const SECTION_TEXTS = ['title', 'intro', 'docs', 'docsPage', 'empty'];
 const SUGGESTIONS = ['categories', 'places', 'dayLists', 'timezones'];
 
 function controlProblems(field, { widgets }) {
