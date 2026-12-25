@@ -1,9 +1,11 @@
 /* openLitfass config: brings an instance to the format the core expects.
    `schemaVersion` in instance.json names the core version whose format the
    whole instance follows, the theme included; without it an instance counts
-   as 0.15.0. The core only checks the version and stops; the rules to migrate
-   are here, one step per core version that changed the format. All steps
-   newer than the instance run in order, so steps stay here for good.
+   as 0.15.0. The core applies the same steps to an older instance in memory
+   (internal/instance/migrate.go) and logs an error on every run; it writes
+   nothing. The files are migrated here, one step per core version that changed
+   the format. All steps newer than the instance run in order, so steps stay
+   here for good.
 
    Pure functions on { path: text }; workspace.js applies the result. To add
    a step, append it to STEPS and a case to tests/migrations/cases.json. */

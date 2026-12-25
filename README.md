@@ -6,10 +6,11 @@ self-hosted static events calendar: forms that build an instance's
 configuration files in the browser.
 
 Like the [documentation](https://github.com/schreibtischhelden/openlitfass-docs),
-this repository holds only the content. The pages are Markdown with
-`:::form` blocks, rendered in the browser by
+this repository holds only the content. The pages are Markdown, rendered in
+the browser by
 [markdown-pages.js](https://github.com/schreibtischhelden/markdown-pages.js);
-the modules in `assets/` turn the forms into JSON files. Nothing is sent to a
+the modules in `assets/` build the forms of the config files from a schema
+([docs/schema.md](docs/schema.md)) and turn them into JSON files. Nothing is sent to a
 server. The site loads its code only from itself; the only requests to
 other hosts are those of *Load from a git repository*, to the server the
 user names (hence `connect-src 'self' https:` in the Content Security
@@ -51,15 +52,11 @@ site/
     pages.js           which modules a page needs; imports them on that page only
     kinds/<kind>/      one folder per kind of config file (instance, categories,
                        places, holidays, inbox, source):
-      fields.js        its field descriptors: form field ↔ JSON key (no DOM);
-                       not for a kind whose form is built from the schema
-      rules.js         what the form reports about a file (no DOM)
-      page.js          the page spec: build, load and validate with the forms
-    kinds/forms.js     the fields of all kinds, for the parity test with the core
-    descriptors.js     the value of a field in the form and in the file (no DOM)
-    formfields.js      reads and fills the inputs of a form by descriptor
-    listeditor.js      list editor: the form of one entry plus a table of all
-    listitems.js       the entries of a list editor (no DOM)
+      rules.js         what the form reports about a file besides the schema (no DOM)
+      page.js          the page spec, made by schemaPage of form/page.js
+    formfields.js      reads and fills inputs by name; the :::form blocks of the
+                       Compose and Legal pages
+    listitems.js       the entries of a list (no DOM)
     pageshell.js       sets up a page that edits one file, from its spec
     pagestate.js       … the file it is bound to and the object of the forms
     pagebar.js         … the bar above the form: remove, discard, import
@@ -69,7 +66,7 @@ site/
     pageoutput.js      … the result of such a file: download, copy, import
     resultbar.js       … the bar at the bottom of the form pages: status, problems, preview
     resulttext.js      … the words of that bar; no DOM
-    pagefile.js        … keys beside the form, import, start file (no DOM)
+    pagefile.js        … the text of the file, import, start file (no DOM)
     drafts.js          what the pages keep in localStorage
     instancerefs.js    categories, places and day lists of the loaded instance
     missingrefs.js     references that point nowhere, files that use a name (no DOM)
@@ -113,9 +110,8 @@ scripts/
 tests/sourcetest/      unit tests per module of the test mode, parity cases and the Go harness
 tests/migrations/      instances before and after each migration step
 tests/instance/        the instance.json form; parity of its limits and languages in the schema with the core
-tests/fields/          every field of the core has an input in a form
 tests/form/            the form builder: every control, checks, sections, conditions
-tests/forms/           unit tests of what all forms share: field values, list entries, the file of a page
+tests/forms/           unit tests of what all pages share: list entries, the file of a page, references
 tests/kinds/           unit tests of the kinds of files: rules and values of each form
 tests/pages/           unit tests of the Pages, Legal and start page logic
 tests/tree/            unit tests of the menu tree and the loaded state of files
@@ -153,10 +149,8 @@ only (`import()`), as `assets/repo.js` does with the plugins in
 A module is named after what it holds. Logic that needs no page (the value
 of a field in the file, what a form reports about a file) lives in modules
 without DOM code, marked “No DOM” in their header, and has unit tests. To
-change one page, change the files of its folder; to add a field, add
-its entry to `schema/fields/<kind>.js` and its label to `texts/en/<kind>.js`
-([docs/schema.md](docs/schema.md)). A kind that is not `migrated` yet needs a
-descriptor in `kinds/<kind>/fields.js` and the input in the Markdown page instead.
+change one page, change the files of its folder. How a new field of the core
+gets its input: [docs/schema.md](docs/schema.md#a-new-field-of-the-core).
 
 ## Editing
 
@@ -217,10 +211,11 @@ run: its unit tests, `docker compose config` on the files in `tests/compose/`
 (validation against the Compose specification) and, with a checkout, the
 parity of its `OL_` variables with the core.
 
-With a checkout, the tests also collect the fields of the core's config
-structs and fail when a form offers no input for one of them. A field that
-deliberately has none goes into the list in `tests/fields/fields.js`, with
-the reason.
+With a checkout, the tests also compare the keys and types of the core's
+config structs with the schema, and they fail for a key without an entry in
+`schema/fields/<kind>.js`. A key that deliberately has no input says so there
+(`input: false`), with the reason
+([docs/schema.md](docs/schema.md#a-new-field-of-the-core)).
 
 The colours are compared in the same way: a colour token that the core's
 `web/css/tokens.css` gains, drops or changes makes the tests fail until
@@ -247,9 +242,8 @@ table that documents each kind of file and object, and the keys that have no
 row, each with its reason.
 
 - Checked: every key of an object with a table of its own is named, and no row
-  names a key the schema does not have. For a kind marked `migrated`, also
-  `required`, the default and the `OL_` variable, where a table has a
-  column for them.
+  names a key the schema does not have. Also `required`, the default and the
+  `OL_` variable, where a table has a column for them.
 - Not checked: keys described in prose, such as `{ "lat": …, "lng": … }`,
   objects without a table, and whether a sentence is right.
 
@@ -267,11 +261,13 @@ the same hour ([#156](https://github.com/schreibtischhelden/openlitfass-configui
 ## Migrations
 
 `schemaVersion` in `instance.json` names the core version whose format the
-whole instance follows, the theme included (missing: 0.15.0). The core only
-checks it and stops when it does not fit. When a core release changes the
+whole instance follows, the theme included (missing: 0.15.0). The core migrates
+an older instance in memory, writes nothing to it and logs an error on every
+run; it stops for a newer or an invalid version. When a core release changes the
 format, append a step to `STEPS` in `site/assets/migrations.js` and a case
 to `tests/migrations/cases.json`; the parity tests fail while the core asks
-for a version without a step. Steps are never removed, so that an instance
+for a version without a step. The core has the same steps and runs the same
+cases. Steps are never removed, so that an instance
 can jump several versions. Publish the config UI together with that release.
 
 Loading an instance in an older format asks whether to update it or to keep
