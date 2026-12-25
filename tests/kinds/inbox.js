@@ -89,7 +89,9 @@ test('inbox: without known categories there is one note', () => {
 });
 
 test('inbox: a template is not read by the core', () => {
-	eq(problemsOf(EVENT, { name: 'fest.example' }), ['file_name: Files ending in .example.json are not read.']);
+	eq(problemsOf(EVENT, { name: 'fest.example' }), [
+		'file_name: Choose a “File name” that does not end in “.example”: such files are not read.',
+	]);
 	eq(problemsOf(EVENT, { name: '.json' }), ['file_name: Give the file a name.']);
 	eq(problemsOf(EVENT, { name: '' }), []);
 });
@@ -130,7 +132,7 @@ test('inbox: the price follows the choice and the amounts', () =>
 		ok(amounts.hidden, 'the amounts of a free event are shown');
 		radio(form, 'paid').click();
 		ok(!amounts.hidden, 'the amounts are hidden');
-		eq(form.problems()[0].text, 'Price: Enter the amount, an advance or a door price, or choose “unknown”.');
+		eq(form.problems()[0].text, 'Price: Enter an amount, an advance or a door price, or choose “unknown”.');
 		ok(form.problems()[0].field === form.find('price.amount'), 'the problem does not lead to the amount');
 		type(form.find('price.advance'), '11.34');
 		eq([fileOf(form).price, form.problems()], [{ free: false, advance: 11.34 }, []]);
@@ -159,7 +161,7 @@ test('inbox: a time the browser cannot show stands as text', () =>
 	withEvent({ ...EVENT, startTime: '18:00', endTime: '24:00' }, (form) => {
 		const [start, end] = ['startTime', 'endTime'].map((path) => form.find(path));
 		eq([start.type, start.value, end.type, end.value], ['time', '18:00', 'text', '24:00']);
-		eq(errorsOf(form.element), ['The end time must be HH:MM.']);
+		eq(errorsOf(form.element), ['Enter “End time” as HH:MM, up to 23:59.']);
 		eq(fileOf(form).endTime, '24:00');
 	}));
 

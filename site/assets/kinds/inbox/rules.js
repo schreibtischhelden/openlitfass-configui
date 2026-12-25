@@ -20,17 +20,17 @@ const at = (path) => (text) => ({ path, text });
 /* the form checks the characters of the name */
 function nameProblems(name) {
 	const stem = fileStem(name);
-	if (/\.example$/i.test(stem)) return ['Files ending in .example.json are not read.'];
+	if (/\.example$/i.test(stem))
+		return ['Choose a “File name” that does not end in “.example”: such files are not read.'];
 	return name && !stem ? fileNameProblems(stem) : [];
 }
 
 /** @param {Record<string, any>} file @returns {Problem[]} */
 function whenProblems({ date, startTime, endTime, repeat }) {
 	const p = [];
-	if (!repeat && !date) p.push({ path: 'date', text: 'Give a date, or fill in “Recurring event”.' });
-	if (repeat && date)
-		p.push({ path: 'date', text: 'With “Recurring event” filled in, leave the date empty; it is ignored.' });
-	if (endTime && !startTime) p.push({ path: 'endTime', text: 'An end time needs a start time.' });
+	if (!repeat && !date) p.push({ path: 'date', text: 'Enter “Date”, or fill in “Recurring event”.' });
+	if (repeat && date) p.push({ path: 'date', text: 'Clear “Date”: it is ignored for a recurring event.' });
+	if (endTime && !startTime) p.push({ path: 'endTime', text: 'Enter “Start time”, or clear “End time”.' });
 	return p;
 }
 
@@ -39,7 +39,11 @@ function coordinateProblems(location) {
 	const { lat, lng } = location ?? {};
 	if ((lat === undefined) === (lng === undefined)) return [];
 	return [
-		{ path: `location.${lat === undefined ? 'lat' : 'lng'}`, text: 'Give both latitude and longitude, or neither.' },
+		{
+			path: `location.${lat === undefined ? 'lat' : 'lng'}`,
+			text: 'Enter both “Location latitude” and “Location longitude”, or clear both.',
+			group: true,
+		},
 	];
 }
 
@@ -50,19 +54,19 @@ function coordinateProblems(location) {
  */
 function priceProblems(price) {
 	if (price === null)
-		return [{ path: 'price', text: 'The file has null here, which means unknown. Choose “unknown” or “paid”.' }];
+		return [{ path: 'price', text: 'Choose “unknown” or “paid”: the file has null here, which means unknown.' }];
 	const { free, amount, advance, door } = price || {};
 	if (free) return [];
 	const p = [];
 	if (amount !== undefined && (advance !== undefined || door !== undefined))
 		p.push({
 			path: 'price.amount',
-			text: 'The amount is ignored next to advance or door prices. Clear one of them.',
+			text: 'Clear “Amount in euros”, or the advance and door prices: the amount is ignored next to them.',
 		});
 	if (advance > 0 && door === 0)
 		p.push({
 			path: 'price.door',
-			text: 'A door price of 0 next to an advance price counts as “not given”; leave it empty.',
+			text: 'Clear “Door in euros”: next to an advance price, 0 counts as not given.',
 		});
 	return p;
 }
@@ -70,18 +74,20 @@ function priceProblems(price) {
 /* the period of the weekdays */
 function periodProblems({ weekdays, from, until }) {
 	if (!listOf(weekdays).length) return [];
-	if (!from) return [{ path: 'repeat.from', text: 'Weekdays need From.' }];
+	if (!from) return [{ path: 'repeat.from', text: 'Enter “From”: the weekdays need a start.' }];
 	const isSeason = RE.monthDay.test(from);
-	if (!until) return isSeason ? [{ path: 'repeat.until', text: 'A season (MM-DD) needs Until.' }] : [];
+	if (!until) return isSeason ? [{ path: 'repeat.until', text: 'Enter “Until”: a season (MM-DD) needs an end.' }] : [];
 	if (isSeason !== RE.monthDay.test(until))
 		return [
 			{
 				path: 'repeat.until',
-				text: 'From and Until must use the same form (both dates, or both month and day).',
+				text: 'Enter “From” and “Until” in the same form: both as dates, or both as month and day.',
 			},
 		];
 	// a season may go across the turn of the year
-	return !isSeason && until < from ? [{ path: 'repeat.until', text: 'Until must not be before From.' }] : [];
+	return !isSeason && until < from
+		? [{ path: 'repeat.until', text: 'Enter an “Until” that is not before “From”.' }]
+		: [];
 }
 
 /** @param {string} day @param {Known} lists */
@@ -100,7 +106,9 @@ function repeatProblems(repeat, lists) {
 	);
 	const isEmpty = !listOf(repeat.weekdays).length && !listOf(repeat.dates).length;
 	return [
-		...(isEmpty ? [{ path: 'repeat.weekdays', text: 'A recurring event needs weekdays or additional dates.' }] : []),
+		...(isEmpty
+			? [{ path: 'repeat.weekdays', text: 'Choose “Weekdays” or enter “Additional dates”.', group: true }]
+			: []),
 		...periodProblems(repeat),
 		...days.filter(({ text }) => text),
 	];

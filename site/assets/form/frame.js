@@ -1,5 +1,7 @@
 /* What stands around the input of a field: label, hint and error, tied to it
-   with ids. The order is label, hint, input, error. */
+   with ids. The order is label, hint, input, error. In a group of several
+   fields the error stands below the hint of the group and every input of the
+   group points to it. */
 import { el } from '../elements.js';
 import { t } from '../texts/t.js';
 import { hintOf, labelOf } from './wording.js';
@@ -9,6 +11,8 @@ import { hintOf, labelOf } from './wording.js';
 /** @typedef {import('./form.js').Shown} Shown */
 /** @typedef {import('./form.js').Context} Context */
 
+const INPUTS = 'input, textarea, select';
+
 /**
  * The id of the input of a field. Every path of the schema is in the page
  * once, as a list is edited one entry at a time.
@@ -17,35 +21,61 @@ import { hintOf, labelOf } from './wording.js';
  */
 export const idOf = (path) => `field-${path.replace(/[^\w-]+/g, '-') || 'file'}`;
 
-const requiredMark = (field) =>
+/** @param {Field} field */
+export const requiredMark = (field) =>
 	field.required ? [el('span', { class: 'cfg-required', text: ` ${t('form.required')}` })] : [];
 
-/** @param {Field} field @param {string} id */
-function hintNode(field, id) {
-	const text = hintOf(field);
-	return text ? el('p', { class: 'cfg-hint', id: `${id}-hint`, text }) : null;
+/**
+ * Adds or removes one id in `aria-describedby`; several error lines can
+ * describe the same input.
+ *
+ * @param {Element} node
+ * @param {string} id
+ * @param {boolean} isOn
+ */
+export function describe(node, id, isOn) {
+	const ids = (node.getAttribute('aria-describedby') || '').split(' ').filter((one) => one && one !== id);
+	if (isOn) ids.push(id);
+	if (ids.length) node.setAttribute('aria-describedby', ids.join(' '));
+	else node.removeAttribute('aria-describedby');
 }
 
-/* the error line of a field and the ids its input is described by; `marked`:
-   the inputs that are invalid with it */
-function errorLine(id, hint, described, marked) {
+/* the error lines that make an input invalid: it stays so while one does */
+const causes = new WeakMap();
+
+function invalidate(input, id, isOn) {
+	const own = causes.get(input) || new Set();
+	if (isOn) own.add(id);
+	else own.delete(id);
+	causes.set(input, own);
+	if (isOn || input.hasAttribute('aria-invalid')) input.setAttribute('aria-invalid', String(own.size > 0));
+}
+
+/**
+ * The line with the texts of the problems.
+ *
+ * @param {string} id
+ * @param {() => Element[]} described The elements the line describes.
+ * @param {(items: Shown[]) => (Element | null)[]} invalid The inputs that are wrong or missing.
+ */
+function errorLine(id, described, invalid) {
 	const node = el('p', { class: 'cfg-error', id: `${id}-error`, hidden: '' });
-	const describe = (hasError) => {
-		const ids = [hint?.id, hasError && node.id].filter(Boolean).join(' ');
-		if (ids) described.setAttribute('aria-describedby', ids);
-		else described.removeAttribute('aria-describedby');
-	};
-	describe(false);
+	let tied = [];
+	let marked = [];
 	return {
 		node,
-		/** @param {string[]} texts */
-		show(texts) {
-			const text = [...new Set(texts)].join(' ');
-			if (node.textContent === text) return;
-			node.textContent = text;
+		/** @param {Shown[]} items */
+		show(items) {
+			const text = [...new Set(items.map((item) => item.text))].join(' ');
+			if (node.textContent !== text) node.textContent = text;
 			node.hidden = !text;
-			describe(!!text);
-			for (const input of marked) input.setAttribute('aria-invalid', String(!!text));
+			// a control may build its inputs anew, so they are tied every time
+			for (const element of tied) describe(element, node.id, false);
+			for (const input of marked) invalidate(input, node.id, false);
+			tied = text ? described() : [];
+			marked = text ? invalid(items).filter(Boolean) : [];
+			for (const element of tied) describe(element, node.id, true);
+			for (const input of marked) invalidate(input, node.id, true);
 		},
 	};
 }
@@ -55,7 +85,7 @@ function errorLine(id, hint, described, marked) {
  * unless the object it is in shows all of its problems.
  *
  * @param {HTMLElement} element
- * @param {(texts: string[]) => void} show
+ * @param {(items: Shown[]) => void} show
  * @param {Context} ctx
  * @param {Scope} scope
  */
@@ -76,7 +106,7 @@ function visibility(element, show, ctx, scope) {
 		show(saved, drafted) {
 			const all = scope.draft ? drafted : saved;
 			const items = left || scope.revealed ? all : [];
-			show(items.map(({ text }) => text));
+			show(items);
 			return items;
 		},
 		reset() {
@@ -104,13 +134,24 @@ export function fieldFrame(field, input, ctx, scope, box = input) {
 		input.setAttribute('aria-invalid', 'false');
 	}
 	const hint = hintNode(field, id);
+	if (hint) describe(input, hint.id, true);
 	const text = [labelOf(field), ...requiredMark(field)];
-	const error = errorLine(id, hint, input, [input]);
+	const error = errorLine(
+		id,
+		() => [input],
+		() => [input],
+	);
 	const isCheckbox = input.type === 'checkbox';
 	const label = el('label', { for: id, class: 'cfg-label' }, isCheckbox ? [input, el('span', {}, text)] : text);
 	const parts = isCheckbox ? [label, hint, error.node] : [label, hint, box, error.node];
 	const element = el('div', { class: 'cfg-field' }, parts.filter(Boolean));
 	return { element, find: () => input, ...visibility(element, error.show, ctx, scope) };
+}
+
+/** @param {Field} field @param {string} id */
+function hintNode(field, id) {
+	const text = hintOf(field);
+	return text ? el('p', { class: 'cfg-hint', id: `${id}-hint`, text }) : null;
 }
 
 /**
@@ -121,15 +162,16 @@ export function fieldFrame(field, input, ctx, scope, box = input) {
  * @param {HTMLElement[]} content
  * @param {Context} ctx
  * @param {Scope} scope
- * @param {HTMLElement[]} [marked] The inputs that are invalid with the field itself.
+ * @param {(items: Shown[]) => (Element | null)[]} [invalid] The inputs that a problem of the group is about.
  */
-export function groupFrame(field, content, ctx, scope, marked = []) {
+export function groupFrame(field, content, ctx, scope, invalid = () => []) {
 	const id = idOf(field.path);
 	const hint = hintNode(field, id);
 	const element = el('fieldset', { class: 'cfg-field cfg-group-field', id });
-	const error = errorLine(id, hint, element, marked);
+	if (hint) describe(element, hint.id, true);
+	const error = errorLine(id, () => [element, ...element.querySelectorAll(INPUTS)], invalid);
 	const legend = el('legend', { class: 'cfg-label' }, [labelOf(field), ...requiredMark(field)]);
-	element.append(...[legend, hint, ...content, error.node].filter(Boolean));
-	const first = () => /** @type {HTMLElement | null} */ (element.querySelector('input, textarea, select, button'));
+	element.append(...[legend, hint, error.node, ...content].filter(Boolean));
+	const first = () => /** @type {HTMLElement | null} */ (element.querySelector(`${INPUTS}, button`));
 	return { element, find: first, ...visibility(element, error.show, ctx, scope) };
 }

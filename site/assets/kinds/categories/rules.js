@@ -7,10 +7,12 @@
 function groupProblem(category, categories) {
 	const { name, group } = category;
 	if (!group) return null;
-	if (group === name) return { text: 'A category cannot be its own group.', blocks: true };
+	if (group === name) return { text: 'Choose another category as “Group”, or leave it empty.', blocks: true };
 	const parent = categories.find((other) => other.name === group);
-	if (!parent) return { text: `The group “${group}” is not a category.` };
-	return parent.group ? { text: `The group “${group}” is itself in a group; groups are one level deep.` } : null;
+	if (!parent) return { text: `Choose a category from the list as “Group”: “${group}” is none of them.` };
+	return parent.group
+		? { text: `Choose another “Group”: “${group}” is in a group itself, and groups are one level deep.` }
+		: null;
 }
 
 /**
@@ -26,7 +28,8 @@ function categoriesRules({ fallback, categories }) {
 		return problem ? [{ path: `categories[${i}].group`, ...problem }] : [];
 	});
 	if (!fallback || isKnown) return groups;
-	return [...groups, { path: 'fallback', text: `The fallback “${fallback}” is not one of the categories.` }];
+	const text = `Choose one of the categories as “Fallback category”: “${fallback}” is none of them.`;
+	return [...groups, { path: 'fallback', text }];
 }
 
 /* the names of the categories that have `name` as their group */

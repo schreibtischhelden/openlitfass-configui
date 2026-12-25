@@ -76,10 +76,13 @@ test('categories: the fallback and the groups are checked', () => {
 		],
 	});
 	eq(problems, [
-		{ path: 'categories[0].group', text: 'A category cannot be its own group.', blocks: true },
-		{ path: 'categories[1].group', text: 'The group “none” is not a category.' },
-		{ path: 'categories[2].group', text: 'The group “d” is itself in a group; groups are one level deep.' },
-		{ path: 'fallback', text: 'The fallback “x” is not one of the categories.' },
+		{ path: 'categories[0].group', text: 'Choose another category as “Group”, or leave it empty.', blocks: true },
+		{ path: 'categories[1].group', text: 'Choose a category from the list as “Group”: “none” is none of them.' },
+		{
+			path: 'categories[2].group',
+			text: 'Choose another “Group”: “d” is in a group itself, and groups are one level deep.',
+		},
+		{ path: 'fallback', text: 'Choose one of the categories as “Fallback category”: “x” is none of them.' },
 	]);
 	eq(membersOf([{ name: 'a' }, { name: 'b', group: 'a' }], 'a'), ['b']);
 });

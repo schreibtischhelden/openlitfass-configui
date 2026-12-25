@@ -1,4 +1,4 @@
-# The schema of the instance files
+| `opened(row, form)`, `closed(form)` | an entry is opened in its row, or closed |# The schema of the instance files
 
 The schema describes every key of the JSON files of an instance once: its
 type, its form control, its limits and its texts. The check of a loaded
@@ -278,13 +278,36 @@ A text with a [link](?page=places).
 | `at(key)` | the control of a key of the file, with `get()` and `set(value)`; `at('')` for a file that is a map |
 | `content()` | `{ file, leftOut }`, as from `toFile` |
 | `problems()` | what is wrong with the file, with the field of each problem |
+| `reveal()` | shows every problem, also those of fields the user has not left |
 | `extras()`, `setExtras(values)` | the values of the extra fields |
 | `find(path, open)` | the input for a path of the file; `open` opens the entry it is in |
 | `section(id)`, `sections` | `{ id, element, body, state }` of one section or all |
 | `update()` | evaluates the conditions and problems again |
 
-The `state` of a section is `{ hidden, filled, problems }`. The same is on its
-element as `data-filled` and `data-problems`.
+The `state` of a section is `{ hidden, filled, problems , holds }`. `filled` and
+`problems` are on its element as `data-filled` and `data-problems` too.
+
+### Sections
+
+A section is a native `<details>` with its title as a heading in the
+`<summary>`, its `intro` and then its fields. The builder opens and closes the
+sections when the form is filled and when an entry is opened; after that the
+user does, and nothing closes them again. It starts open
+
+- when it is `open` in the schema,
+- when a field that is shown in it is `required`, or
+- when it has a problem.
+
+A section that a condition brings is opened by the same rules. *Open all* and
+*Close all* stand above the sections. `find(path, true)` and the link of a
+problem open the sections around the field.
+
+The summary of a closed section says what it holds (`form/summary.js`) and
+shows its number of problems with a sign. It says the number of values with the
+first one, or `12 entries` for a section with only a list. Without a value of
+its own it says "Empty · …" with the text `<kind>.section.<id>.empty`, what the
+section is for; without that text "Defaults" if a field has a default, else
+"Empty".
 
 ### Fields
 
@@ -303,17 +326,19 @@ More text parts than `label`, `hint` and `example`:
 | Part | For |
 |---|---|
 | `choice.<value>` | the label of a value in `choices`; without it, the value itself |
-| `error.<check>` | another message for a check: `required`, `unique`, `number`, `integer`, `integers`, `range`, `min`, `max`, `maxLength`, `pattern`, `choice` |
+| `error.<check>` | another message for a check: `required`, `unique`, `number`, `integer`, `integers`, `range`, `min`, `max`, `maxLength`, `pattern`, `choice`, `text`, `boolean`, `list`, `object` |
 | `add`, `empty` | the button and the empty table of a list or map |
 
 ### Problems
 
-The builder checks what the schema says: required, unique, limits, `pattern`
-and `choices`. A field a condition hides is not checked. A rule gets the content
-of the file and returns the rest:
+The builder checks what the schema says: required values, the type of a value,
+unique, limits, `pattern` and `choices`. A field a condition hides is not
+checked. Keys the schema does not know are reported by `corecheck.js`, at their
+entry if they are in one and else in the result bar. A rule gets the content of
+the file and returns the rest; it repeats none of these:
 
 ```js
-{ path: 'categories[2].group', text: 'A category cannot be its own group.', blocks: true }
+{ path: 'categories[2].group', text: 'Choose another category as “Group”, or leave it empty.', blocks: true }
 ```
 
 `path` is the place in the file, with an index for a list and the name for a
@@ -321,8 +346,29 @@ map: `sets.berlin.zoom`. The message is shown at that field, in the row of its
 entry and in the list of problems, which leads to the field. With `blocks: true`
 an entry cannot be saved to its list; the checks of the schema always block.
 
+A rule about several fields of one object names the field that needs the change
+and sets `group: true`:
+
+```js
+{ path: 'area.radiusKm', text: 'Enter “Radius in km”, or clear latitude and longitude.', group: true }
+```
+
+The message then stands once at the group of the object, below its hint. Every
+input of the group points to it, and only the field of `path` is marked invalid.
+
+A message uses the words of the label and says what to do, in at most two
+sentences: no “invalid” and no bare “required”.
+
 An untouched form shows no messages. A field shows its message once the user has
-left it, a loaded file and an opened entry show theirs at once.
+left it, or after *Download* or the problem counter of the result bar; a loaded
+file and an opened entry show theirs at once. Once shown, a message is checked
+again while typing. A group counts as left when the focus leaves the group.
+
+### Hints
+
+A hint is at most one sentence, only where it prevents an error. The default,
+the `OL_` variable and the example are written after it by the builder. Forms
+have no placeholders.
 
 ### Lists and maps
 
@@ -330,10 +376,18 @@ left it, a loaded file and an opened entry show theirs at once.
 |---|---|
 | `columns` | `[{ label, render(row) }]`; without it, the first four short fields |
 | `renamed(from, to, form)` | the name of an entry was changed; returns a note for the user |
-| `removeNote(row, form)` | what the question before a removal adds |
+| `removeNote(row, form)` | what the message after a removal adds |
 | `opened(row, form)`, `closed(form)` | an entry is opened in the form above the table, or closed |
 
 An entry is named by its `unique` field, or by its first text.
+
+Every entry is one row with its name, the pictures of columns that have no text
+(such as an icon) and the first other column with a value. A row opens its
+entry in place, one at a time; the move buttons and *Remove “name”* stand in the
+open entry. A removal can be undone. Opening another row saves what was
+changed in the open one, or leaves it open with the problems. A new entry is
+begun with the button below the rows. From 20 entries a *Find* field shows the
+hits. An entry with `item.sections` has sections by the rules above.
 
 ### Widgets
 

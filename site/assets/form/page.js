@@ -1,8 +1,9 @@
 /* The page spec (assets/pageshell.js) of a kind of file whose form is built
    from the schema. docs/schema.md, "The form of a page", shows how a page
    uses it. */
+import * as CORE from '../corecheck.js';
 import { knownCategories, knownDayLists, knownPlaces } from '../instancerefs.js';
-import { fileText } from '../pagefile.js';
+import { fieldSentence, fileText } from '../pagefile.js';
 import { CURRENT, load } from '../schema/versions.js';
 import { createForm } from './form.js';
 
@@ -56,6 +57,9 @@ export function schemaPage(options) {
 			if (!mount) throw new Error(`the page of ${kind} has no element ${MOUNT}`);
 			ctx.form = createForm(schema, {
 				rules,
+				// unknown keys stand in the result bar, or at their entry
+				unchecked: (file) =>
+					CORE.fieldIssues(kind, file).map(({ path, text }) => ({ path, text: fieldSentence(kind, text) })),
 				widgets,
 				lists,
 				extras,
@@ -70,6 +74,9 @@ export function schemaPage(options) {
 			emptyText = fileText(ctx.form.content().file);
 			ready?.(ctx);
 		},
+		// the form reports what corecheck.js says about the fields
+		checksFields: true,
+		reveal: (ctx) => ctx.form.reveal(),
 		// every key of the file is in the content of the form, known or not
 		keys: (obj) => Object.keys(obj),
 		build: (ctx) => ctx.form.content().file,
