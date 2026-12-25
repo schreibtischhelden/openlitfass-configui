@@ -1,6 +1,6 @@
-/* Unit tests of the "Several requests" part of site/assets/configui.js:
+/* Unit tests of the "Several requests" part of the source page (site/assets/kinds/source/requests.js):
    the checks of steps and forEach and the form of the collect rules. */
-import { requests as R } from '../../site/assets/configui.js';
+import { requests as R } from '../../site/assets/kinds/source/requests.js';
 import { eq, ok, test } from './harness.js';
 
 const widget = () => ({
