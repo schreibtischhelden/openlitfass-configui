@@ -3,10 +3,12 @@
 import { el } from '../../elements.js';
 import { choiceFor } from '../../schema/values.js';
 import { t } from '../../texts/t.js';
-import { choiceLabel } from '../wording.js';
+import { choiceLabel, textOf } from '../wording.js';
 import { inputControl } from './input.js';
 
 function emptyText(field) {
+	const own = textOf(field, 'unset');
+	if (own) return own;
 	const value = field.default;
 	if (value !== undefined && value !== '') return t('form.unset.default', { value: choiceLabel(field, value) });
 	return t(field.required ? 'form.choose' : 'form.unset');

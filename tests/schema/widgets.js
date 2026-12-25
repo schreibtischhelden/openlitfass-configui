@@ -9,4 +9,4 @@ import { spec as source } from '../../site/assets/kinds/source/page.js';
 const SPECS = { categories, holidays, inbox, instance, places, source };
 
 /** @param {string} kind @returns {Set<string>} */
-export const widgetsOf = (kind) => new Set(SPECS[kind].widgets || []);
+export const widgetsOf = (kind) => new Set(SPECS[kind]?.widgets || []);

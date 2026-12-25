@@ -319,3 +319,16 @@ test('form: what others find is shown unless the form reports that value itself'
 		);
 	});
 });
+
+test('form: the headings of the sections have the level the page asks for', () =>
+	withForm(schema, { level: 3 }, (form) => {
+		eq(form.element.querySelectorAll('summary h3').length, 2);
+	}));
+
+test('form: the values also hold an entered default and what a condition hides', () =>
+	withForm(schema, {}, (form) => {
+		form.load({ name: 'a', url: 'x' });
+		type(form.find('type'), 'file');
+		eq(form.values(), { type: 'file', name: 'a', url: 'x' });
+		eq(form.content().file, { name: 'a' });
+	}));
