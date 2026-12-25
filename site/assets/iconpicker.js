@@ -280,117 +280,117 @@ function svgOf(paths) {
 	return svg;
 }
 
+/* what the picker says about a search: total icons, the terms searched for
+   and the number found */
+function resultText(total, list, found) {
+	if (!list.length) return `Type a word to search ${total} icons.`;
+	if (!found) return 'No icon found. Try an English word, e.g. music, market, tree.';
+	const shown = list.slice(0, 6).join(', ') + (list.length > 6 ? ', …' : '');
+	return `${found} ${found === 1 ? 'icon' : 'icons'} for ${shown}.`;
+}
+
+const make = (tag, props) => Object.assign(document.createElement(tag), props);
+
+/* the source of the icons and the button that closes the picker */
+function creditLine(panel) {
+	const link = make('a', {
+		href: 'https://github.com/tabler/tabler-icons',
+		target: '_blank',
+		rel: 'noopener',
+		textContent: 'Tabler Icons',
+	});
+	const close = make('button', { type: 'button', className: 'cfg-link', textContent: 'Close' });
+	close.addEventListener('click', () => panel.remove());
+	const credit = make('p', { className: 'cfg-picker-info' });
+	credit.append('Outline icons of ', link, ' (MIT Licence), without brand logos. ', close);
+	return credit;
+}
+
+function buildPanel(initial) {
+	const panel = make('div', { className: 'cfg-picker' });
+	panel.setAttribute('role', 'group');
+	panel.setAttribute('aria-label', 'Icon picker');
+	const input = make('input', { type: 'search', placeholder: 'Search, e.g. Musik, Markt, tree' });
+	input.setAttribute('aria-label', 'Search icons');
+	input.value = initial || '';
+	const info = make('p', { className: 'cfg-picker-info' });
+	info.setAttribute('role', 'status');
+	const grid = make('div', { className: 'cfg-picker-grid' });
+	const more = make('button', { type: 'button', className: 'cfg-button', textContent: 'Show more', hidden: true });
+	panel.append(input, info, grid, more, creditLine(panel));
+	return { panel: panel, input: input, info: info, grid: grid, more: more };
+}
+
+/* one icon of the grid; a click calls pick() */
+function iconChoice(icon, pick) {
+	const choice = make('button', { type: 'button', className: 'cfg-picker-icon', title: icon.name });
+	choice.setAttribute('aria-label', icon.name);
+	choice.append(svgOf(icon.paths), make('span', { textContent: icon.name }));
+	choice.addEventListener('click', pick);
+	return choice;
+}
+
+/* the grid of one picker: run() searches the icons for what was typed,
+   showMore() adds the next page of them */
+function results(view, onPick) {
+	let found = [];
+	let shown = 0;
+	const pick = (icon) => () => {
+		onPick(icon.paths, icon.name);
+		view.panel.remove();
+	};
+	const showMore = () => {
+		found.slice(shown, shown + PAGE_SIZE).forEach((icon) => view.grid.appendChild(iconChoice(icon, pick(icon))));
+		shown = Math.min(found.length, shown + PAGE_SIZE);
+		view.more.hidden = shown >= found.length;
+	};
+	const run = (icons) => {
+		view.grid.textContent = '';
+		shown = 0;
+		const list = terms(view.input.value);
+		found = list.length ? search(icons, list) : [];
+		view.info.textContent = resultText(icons.length, list, found.length);
+		showMore();
+	};
+	return { run: run, showMore: showMore };
+}
+
 /* opens the picker below anchor; onPick(paths, name) */
-// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing code, not restructured in #112
 function open(anchor, initial, onPick) {
 	const existing = anchor.parentNode.querySelector('.cfg-picker');
 	if (existing) {
 		existing.remove();
 		return;
 	}
-	const panel = document.createElement('div');
-	panel.className = 'cfg-picker';
-	panel.setAttribute('role', 'group');
-	panel.setAttribute('aria-label', 'Icon picker');
-	const input = document.createElement('input');
-	input.type = 'search';
-	input.placeholder = 'Search, e.g. Musik, Markt, tree';
-	input.setAttribute('aria-label', 'Search icons');
-	input.value = initial || '';
-	const info = document.createElement('p');
-	info.className = 'cfg-picker-info';
-	info.setAttribute('role', 'status');
-	const grid = document.createElement('div');
-	grid.className = 'cfg-picker-grid';
-	const more = document.createElement('button');
-	more.type = 'button';
-	more.className = 'cfg-button';
-	more.textContent = 'Show more';
-	more.hidden = true;
-	const close = document.createElement('button');
-	close.type = 'button';
-	close.className = 'cfg-link';
-	close.textContent = 'Close';
-	close.addEventListener('click', () => panel.remove());
-	const credit = document.createElement('p');
-	credit.className = 'cfg-picker-info';
-	credit.appendChild(document.createTextNode('Outline icons of '));
-	const link = document.createElement('a');
-	link.href = 'https://github.com/tabler/tabler-icons';
-	link.target = '_blank';
-	link.rel = 'noopener';
-	link.textContent = 'Tabler Icons';
-	credit.appendChild(link);
-	credit.appendChild(document.createTextNode(' (MIT Licence), without brand logos. '));
-	credit.appendChild(close);
-	panel.append(input, info, grid, more, credit);
-	anchor.insertAdjacentElement('afterend', panel);
+	const view = buildPanel(initial);
+	anchor.insertAdjacentElement('afterend', view.panel);
 
-	let results = [];
-	let shown = 0;
+	const grid = results(view, onPick);
 	let icons = null;
-
-	function show(count) {
-		results.slice(shown, shown + count).forEach((icon) => {
-			const choice = document.createElement('button');
-			choice.type = 'button';
-			choice.className = 'cfg-picker-icon';
-			choice.title = icon.name;
-			choice.setAttribute('aria-label', icon.name);
-			choice.appendChild(svgOf(icon.paths));
-			const label = document.createElement('span');
-			label.textContent = icon.name;
-			choice.appendChild(label);
-			choice.addEventListener('click', () => {
-				onPick(icon.paths, icon.name);
-				panel.remove();
-			});
-			grid.appendChild(choice);
-		});
-		shown = Math.min(results.length, shown + count);
-		more.hidden = shown >= results.length;
-	}
-
-	function run() {
-		if (!icons) return;
-		grid.textContent = '';
-		shown = 0;
-		const list = terms(input.value);
-		results = list.length ? search(icons, list) : [];
-		info.textContent = !list.length
-			? `Type a word to search ${icons.length} icons.`
-			: results.length
-				? results.length +
-					(results.length === 1 ? ' icon' : ' icons') +
-					' for ' +
-					list.slice(0, 6).join(', ') +
-					(list.length > 6 ? ', …' : '') +
-					'.'
-				: 'No icon found. Try an English word, e.g. music, market, tree.';
-		show(PAGE_SIZE);
-	}
-
+	const run = () => {
+		if (icons) grid.run(icons);
+	};
 	let timer = null;
-	input.addEventListener('input', () => {
+	view.input.addEventListener('input', () => {
 		clearTimeout(timer);
 		timer = setTimeout(run, 150);
 	});
-	input.addEventListener('keydown', (event) => {
+	view.input.addEventListener('keydown', (event) => {
 		if (event.key === 'Enter') event.preventDefault();
-		if (event.key === 'Escape') panel.remove();
+		if (event.key === 'Escape') view.panel.remove();
 	});
-	more.addEventListener('click', () => show(PAGE_SIZE));
-	info.textContent = 'Loading the icons…';
+	view.more.addEventListener('click', grid.showMore);
+	view.info.textContent = 'Loading the icons…';
 	loadIndex().then(
 		(list) => {
 			icons = list;
 			run();
 		},
 		(e) => {
-			info.textContent = `The icons could not be loaded (${e.message}).`;
+			view.info.textContent = `The icons could not be loaded (${e.message}).`;
 		},
 	);
-	input.focus();
+	view.input.focus();
 }
 
-export { open, terms };
+export { open, resultText, terms };
