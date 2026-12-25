@@ -12,6 +12,7 @@ import { instance } from './en/instance.js';
 import { legal } from './en/legal.js';
 import { places } from './en/places.js';
 import { source } from './en/source.js';
+import { theme } from './en/theme.js';
 
 /** @typedef {Record<string, string>} Texts */
 
@@ -26,6 +27,7 @@ export const texts = {
 	...legal,
 	...places,
 	...source,
+	...theme,
 };
 
 /**

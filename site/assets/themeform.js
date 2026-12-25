@@ -7,33 +7,40 @@
 import { parse, toHex } from './colour.js';
 import { downloadBlob, downloadZip } from './downloads.js';
 import { button, el } from './elements.js';
+import { createForm } from './form/form.js';
+import { idOf } from './form/frame.js';
+import { labelOf as fieldLabel } from './form/wording.js';
 import { actionButton, focusAction, keepingFocus, noticeNode } from './notice.js';
 import { resultBar } from './resultbar.js';
 import { fileState } from './resulttext.js';
+import { pageSchema } from './schema/pagekinds.js';
 import { CURRENT } from './schema/versions.js';
+import { t } from './texts/t.js';
 import * as T from './theme.js';
 import { preview, span } from './themepreview.js';
-import { labelOf, MODES, ROLES } from './themetokens.js';
+import { labelOf, MODES } from './themetokens.js';
 import * as WS from './workspace.js';
 
 const DRAFT_KEY = 'ol-config-draft:theme';
 const MODE_NAME = { light: 'light mode', dark: 'dark mode' };
-const MODE_LABEL = { light: 'Light', dark: 'Dark' };
+
+const schema = pageSchema('theme');
 
 const noValues = () => ({ light: {}, dark: {} });
 
 /* ---------- the inputs ---------- */
 
 /* one colour of one mode: picker, text field, reset button and note.
-   form: the state of the page (see setUp). Returns the field and its
-   element. */
-function control(role, mode, form) {
-	const id = `cfg-theme-${mode}${role.token}`;
-	const what = `${role.label}, ${MODE_NAME[mode]}`;
+   described: its field in the schema; form: the state of the page (see
+   setUp). Returns the field and its element. */
+function control(token, mode, described, form) {
+	const id = idOf(described.path);
+	const what = `${labelOf(token)}, ${MODE_NAME[mode]}`;
 	const picker = el('input', { type: 'color', class: 'cfg-colour', 'aria-label': `Pick: ${what}` });
 	const text = el('input', {
 		type: 'text',
 		id: id,
+		name: described.path,
 		'aria-label': what,
 		'aria-describedby': `${id}-note`,
 		autocomplete: 'off',
@@ -42,7 +49,7 @@ function control(role, mode, form) {
 	const reset = button(
 		'×',
 		() => {
-			delete form.state.values[mode][role.token];
+			delete form.state.values[mode][token];
 			text.value = '';
 			text.focus();
 			form.changed();
@@ -55,10 +62,10 @@ function control(role, mode, form) {
 	picker.disabled = form.readOnly;
 	reset.disabled = form.readOnly;
 	const note = el('div', { class: 'cfg-theme-note', id: `${id}-note` });
-	const field = { token: role.token, mode: mode, picker: picker, text: text, reset: reset, note: note, invalid: false };
+	const field = { token: token, mode: mode, picker: picker, text: text, reset: reset, note: note, invalid: false };
 	listen(field, form);
 	const element = el('div', { class: 'cfg-theme-control' }, [
-		span('cfg-theme-mode', MODE_LABEL[mode]),
+		span('cfg-theme-mode', fieldLabel(described)),
 		el('div', { class: 'cfg-inline' }, [picker, text, reset]),
 		note,
 	]);
@@ -85,39 +92,45 @@ function listen(field, form) {
 	});
 }
 
-/* the label of a role with its two fields, which are added to form.rows */
-function roleRow(role, form) {
-	const hint = role.hint ? [el('small', { class: 'cfg-hint', text: role.hint })] : [];
-	const controls = MODES.map((mode) => control(role, mode, form));
-	form.rows.push(...controls.map((c) => c.field));
-	return el('div', { class: 'cfg-theme-row', role: 'group', 'aria-label': role.label }, [
-		el('div', { class: 'cfg-theme-label' }, [el('strong', { text: role.label })].concat(hint)),
-		...controls.map((c) => c.element),
-	]);
+/* the widget of a role: its two fields, which are added to form.rows */
+function roleWidget(token, described, form) {
+	const controls = MODES.map((mode) => control(token, mode, described.fields[mode], form));
+	const fields = controls.map((c) => c.field);
+	form.rows.push(...fields);
+	return {
+		element: el(
+			'div',
+			{ class: 'cfg-theme-row' },
+			controls.map((c) => c.element),
+		),
+		get: () => ({ [token]: Object.fromEntries(fields.map(({ mode, text }) => [mode, text.value.trim()])) }),
+		set(values) {
+			fields.forEach((field) => {
+				field.text.value = values[token]?.[field.mode] || '';
+				field.invalid = false;
+			});
+		},
+		find: (path) => fields.find(({ text }) => text.name === path)?.text,
+	};
 }
 
-function roleFields(form) {
-	return el(
-		'div',
-		{ class: 'cfg-theme-fields' },
-		ROLES.map((group, i) =>
-			el(
-				'section',
-				{ 'aria-labelledby': `cfg-theme-group-${i}` },
-				[el('h3', { id: `cfg-theme-group-${i}`, text: group.group })].concat(
-					group.items.map((role) => roleRow(role, form)),
-				),
-			),
-		),
-	);
+/* the fields of all roles in their sections */
+function roleForm(form) {
+	const tokens = Object.keys(schema.root.fields);
+	const widgets = tokens.map((token) => [token, (fields) => roleWidget(token, fields[token], form)]);
+	const fields = createForm(schema, { widgets: Object.fromEntries(widgets), level: 3 });
+	fields.element.classList.add('cfg-theme-fields');
+	return fields;
 }
 
 /* fills the text fields from the state (after loading or a reset) */
 function fill(form) {
-	form.rows.forEach((field) => {
-		field.text.value = form.state.values[field.mode][field.token] || '';
-		field.invalid = false;
-	});
+	const { light, dark } = form.state.values;
+	form.fields.load(
+		Object.fromEntries(
+			Object.keys(schema.root.fields).map((token) => [token, { light: light[token], dark: dark[token] }]),
+		),
+	);
 }
 
 function take(form, css) {
@@ -453,6 +466,7 @@ function render(form) {
 	const report = { pairs: T.pairs(set), before: T.pairs(plain), close: T.closeStates(set) };
 	showPreviews(form.previews, set);
 	form.rows.forEach((field) => showField(field, set[field.mode][field.token], form, report));
+	form.fields.update();
 	const summary = T.summary(report.pairs, report.before);
 	setText(form.summary, summary.text);
 	form.summary.classList.toggle('cfg-theme-bad', summary.count > 0);
@@ -480,6 +494,8 @@ function newForm(table) {
 		readOnly: WS.isOlder(),
 		unsaved: false,
 		saveTimer: null,
+		/* the form of all roles, set by setUp, and its fields: one per role and mode */
+		fields: null,
 		rows: [],
 		previews: { light: preview(MODE_NAME.light), dark: preview(MODE_NAME.dark) },
 		summary: el('p', { class: 'cfg-theme-summary' }),
@@ -519,7 +535,7 @@ function previewColumn(form) {
 			{ class: 'cfg-theme-previews' },
 			MODES.map((mode) =>
 				el('div', {}, [
-					el('div', { class: 'cfg-theme-mode-title', 'aria-hidden': 'true', text: MODE_LABEL[mode] }),
+					el('div', { class: 'cfg-theme-mode-title', 'aria-hidden': 'true', text: t(`theme.mode.${mode}.label`) }),
 					form.previews[mode],
 				]),
 			),
@@ -532,8 +548,8 @@ function setUp(box) {
 	const bar = main.querySelector('[data-cfg-theme-bar]');
 	const form = newForm(main.querySelector('[data-cfg-theme-contrast]'));
 	form.bar = bar;
-	const fields = roleFields(form);
-	box.append(previewColumn(form), fields);
+	form.fields = roleForm(form);
+	box.append(previewColumn(form), form.fields.element);
 	attachBar(main.querySelector('[data-cfg-theme-output]'), form);
 	window.addEventListener('pagehide', () => save(form));
 	load(form);

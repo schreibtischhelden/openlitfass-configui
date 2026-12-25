@@ -5,6 +5,7 @@
    A new colour token in the core's web/css/tokens.css needs an entry in
    DEFAULTS and one in ROLES (or in NOT_OFFERED, with the reason), and its
    text and background pairs in PAIRS. tests/theme/ fails until it has them. */
+import { t } from './texts/t.js';
 
 const MODES = ['light', 'dark'];
 
@@ -97,90 +98,59 @@ const DEFAULTS = {
 	},
 };
 
-/* the colours the form offers, in its order */
+/* the colours the form offers, in its order; `id` is the section of the form.
+   Their labels and hints are in texts/en/theme.js. */
 const ROLES = [
 	{
-		group: 'Brand and controls',
+		id: 'brand',
 		items: [
-			{
-				token: '--color-primary-500',
-				label: 'Brand colour',
-				hint: 'Header, and in light mode also buttons, links and times, unless they have a colour of their own below.',
-			},
-			{ token: '--color-primary', label: 'Header background' },
-			{ token: '--color-on-primary', label: 'Text on the header' },
-			{
-				token: '--accent-primary',
-				label: 'Buttons and selection',
-				hint: 'Fill of main buttons, selected chips and map pins.',
-			},
-			{ token: '--accent-primary-text', label: 'Text on buttons and selection' },
-			{ token: '--color-primary-text', label: 'Links, times and headings', hint: 'Follows the buttons unless set.' },
-			{
-				token: '--color-accent-500',
-				label: 'Accent',
-				hint: 'Fills: number of filters and notices. Choose one that differs from the state colours.',
-			},
-			{ token: '--color-on-accent', label: 'Text on the accent' },
-			{
-				token: '--color-accent-text',
-				label: 'Accent as text',
-				hint: 'Category labels, saved star, active filter button. Follows the accent unless set.',
-			},
+			{ token: '--color-primary-500' },
+			{ token: '--color-primary' },
+			{ token: '--color-on-primary' },
+			{ token: '--accent-primary' },
+			{ token: '--accent-primary-text' },
+			{ token: '--color-primary-text' },
+			{ token: '--color-accent-500' },
+			{ token: '--color-on-accent' },
+			{ token: '--color-accent-text' },
 		],
 	},
 	{
-		group: 'Page and text',
+		id: 'page',
 		items: [
-			{ token: '--color-bg', label: 'Page background' },
-			{ token: '--color-surface', label: 'Card background', hint: 'Event cards, toolbar, fields and chips.' },
-			{ token: '--color-text', label: 'Text' },
-			{ token: '--color-text-muted', label: 'Secondary text', hint: 'Place, price, footer.' },
-			{ token: '--color-border', label: 'Borders', hint: 'Decorative: no minimum contrast.' },
-			{ token: '--focus-ring', label: 'Keyboard focus', hint: 'Outline of the element that has the focus.' },
-			{
-				token: '--color-disabled',
-				label: 'Disabled controls',
-				hint: 'Text, icon and border of a control that cannot be used at the moment.',
-			},
+			{ token: '--color-bg' },
+			{ token: '--color-surface' },
+			{ token: '--color-text' },
+			{ token: '--color-text-muted' },
+			{ token: '--color-border' },
+			{ token: '--focus-ring' },
+			{ token: '--color-disabled' },
 		],
 	},
 	{
-		group: 'States',
+		id: 'states',
 		items: [
-			{
-				token: '--color-success-500',
-				label: 'Running',
-				hint: 'Badge and left edge; running cards are tinted with it.',
-			},
-			{ token: '--color-success-text-on-500', label: 'Text on “running”' },
-			{ token: '--color-danger-500', label: 'Cancelled and sold out' },
-			{ token: '--color-danger-text-on-500', label: 'Text on “cancelled” and “sold out”' },
-			{
-				token: '--color-danger-surface',
-				label: 'Notice of a cancelled event',
-				hint: 'Background of the notice on the event’s page.',
-			},
-			{ token: '--color-on-danger-surface', label: 'Text of that notice' },
-			{
-				token: '--color-surface-ended',
-				label: 'Card of an ended event',
-				hint: 'Follows the page background unless set.',
-			},
-			{ token: '--color-text-ended', label: 'Text of an ended event', hint: 'Follows the secondary text unless set.' },
+			{ token: '--color-success-500' },
+			{ token: '--color-success-text-on-500' },
+			{ token: '--color-danger-500' },
+			{ token: '--color-danger-text-on-500' },
+			{ token: '--color-danger-surface' },
+			{ token: '--color-on-danger-surface' },
+			{ token: '--color-surface-ended' },
+			{ token: '--color-text-ended' },
 		],
 	},
 	{
-		group: 'Search, map and shadows',
+		id: 'other',
 		items: [
-			{ token: '--color-search-bg', label: 'Search field' },
-			{ token: '--color-search-text', label: 'Text in the search field' },
-			{ token: '--color-search-hover', label: 'Clear button of the search, pointed at' },
-			{ token: '--color-hover', label: 'Header buttons, pointed at' },
-			{ token: '--color-map-pin-outline', label: 'Outline of map pins' },
-			{ token: '--color-backdrop', label: 'Shade behind dialogs' },
-			{ token: '--color-shadow', label: 'Shadow' },
-			{ token: '--color-shadow-strong', label: 'Strong shadow' },
+			{ token: '--color-search-bg' },
+			{ token: '--color-search-text' },
+			{ token: '--color-search-hover' },
+			{ token: '--color-hover' },
+			{ token: '--color-map-pin-outline' },
+			{ token: '--color-backdrop' },
+			{ token: '--color-shadow' },
+			{ token: '--color-shadow-strong' },
 		],
 	},
 ];
@@ -226,9 +196,9 @@ const NOT_OFFERED = {
 /* Grounds that are not a single token: mixed as the core's stylesheets do
    (color-mix in srgb), or translucent over another token. */
 const GROUNDS = {
-	running: { label: 'Running card', mix: ['--color-success-500', 12, '--color-surface'] },
-	included: { label: 'Included chip', mix: ['--accent-primary', 35, '--color-surface'] },
-	search: { label: 'Search field', over: ['--color-search-bg', '--color-primary'] },
+	running: { mix: ['--color-success-500', 12, '--color-surface'] },
+	included: { mix: ['--accent-primary', 35, '--color-surface'] },
+	search: { over: ['--color-search-bg', '--color-primary'] },
 };
 
 const TEXT = 4.5;
@@ -257,12 +227,12 @@ const PAIRS = [
 
 const STATES = ['--color-danger-500', '--color-success-500'];
 
-const LABELS = {};
-ROLES.forEach((group) =>
-	group.items.forEach((role) => {
-		LABELS[role.token] = role.label;
-	}),
-);
-const labelOf = (name) => (GROUNDS[name] ? GROUNDS[name].label : LABELS[name] || name);
+const isOffered = (token) => ROLES.some(({ items }) => items.some((role) => role.token === token));
+
+/* the name of a colour role or ground for the user, that of a token without a role as it is */
+function labelOf(name) {
+	if (GROUNDS[name]) return t(`theme.ground.${name}`);
+	return isOffered(name) ? t(`theme.${name}.label`) : name;
+}
 
 export { DEFAULTS, GROUNDS, labelOf, MODES, NOT_OFFERED, PAIRS, ROLES, STATES };
