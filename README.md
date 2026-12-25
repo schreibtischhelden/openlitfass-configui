@@ -248,6 +248,9 @@ A difference that waits for the docs of a core release goes into `PENDING` in
 `tests/docs/list.js`: it passes, and the test names it, until the docs have it;
 then the check fails and the entry is removed.
 
+When openlitfass-docs PR 121 is merged: empty the pending list in `tests/docs/`
+the same hour ([#156](https://github.com/schreibtischhelden/openlitfass-configui/issues/156)).
+
 ## Migrations
 
 `schemaVersion` in `instance.json` names the core version whose format the
