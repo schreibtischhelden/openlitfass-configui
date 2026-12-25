@@ -2101,3 +2101,43 @@ header .mdp-menu .cfg-tree ul a {
 .cfg-import {
 	overflow-wrap: anywhere;
 }
+
+/* the source page from 48rem: short fields and the closed rows of the two
+   long lists side by side, two at most */
+@media (width >= 48rem) {
+	[data-kind="source"] [data-section="basics"] .cfg-form,
+	[data-kind="source"] [data-section="html"] .cfg-form,
+	[data-kind="source"] [data-section="html"] .cfg-rows,
+	[data-kind="source"] [data-section="mapping"] .cfg-rows {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(max(15rem, calc(50% - var(--space-5))), 1fr));
+		column-gap: var(--space-5);
+	}
+	[data-kind="source"] .cfg-rows > li:has(> [aria-expanded="true"]),
+	[data-kind="source"] [data-section="basics"] .cfg-form > :has(select[name="preset"]):has(.cfg-fields > *),
+	[data-kind="source"]
+		[data-section="basics"]
+		.cfg-form
+		> :has(> input[type="checkbox"], > label > input[type="checkbox"]),
+	[data-kind="source"] [data-section="basics"] .cfg-form > :has(> input[name="url"]),
+	[data-kind="source"] [data-section="basics"] .cfg-template {
+		grid-column: 1 / -1;
+	}
+	/* the inputs of two fields side by side end on one line, however long the hints are */
+	[data-kind="source"] [data-section="basics"] .cfg-form > .cfg-field:not([hidden]),
+	[data-kind="source"] [data-section="html"] .cfg-form > .cfg-field:not([hidden]) {
+		display: flex;
+		flex-direction: column;
+	}
+	[data-kind="source"] [data-section="basics"] .cfg-form > .cfg-field > :is(input, select),
+	[data-kind="source"] [data-section="html"] .cfg-form > .cfg-field > :is(input, select),
+	[data-kind="source"] [data-section="basics"] .cfg-form > .cfg-field > div {
+		margin-top: auto;
+	}
+	[data-kind="source"] .cfg-field > .cfg-hint {
+		margin-bottom: var(--space-2);
+	}
+	[data-kind="source"] .cfg-template {
+		margin: 0;
+	}
+}

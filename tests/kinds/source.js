@@ -133,10 +133,34 @@ test('source: a file named like a template is not read', () => {
 
 /* ---------- the form ---------- */
 
+/** @param {any} ctx */
+const opened = (ctx) => ctx.form.sections.filter(({ element }) => !element.hidden && element.open).map(({ id }) => id);
+
+/** @type {[string, string[]][]} what a loaded file opens: a value alone opens nothing */
+const OPENS = [
+	['html', ['basics', 'html', 'mapping']],
+	['json', ['basics', 'json', 'mapping']],
+	['rss', ['basics', 'mapping']],
+	['ical', ['basics']],
+	['wcs', ['basics', 'wcs']],
+];
+OPENS.forEach(([name, ids]) => {
+	test(`source: a loaded  source opens only its required and open sections`, () =>
+		withPage((ctx) => {
+			spec.load(ctx, { ...SOURCE_TEMPLATES[name], label: 'Beispiel', daysAhead: 30, hours: 'Mo 10:00-12:00' });
+			ctx.form.setExtras({ file_name: 'beispiel' });
+			const withProblem = ctx.form.sections.filter(({ state }) => state.problems).map(({ id }) => id);
+			eq(
+				opened(ctx).filter((id) => !withProblem.includes(id)),
+				ids.filter((id) => !withProblem.includes(id)),
+			);
+		}));
+});
+
 test('source: a new file asks for the type and shows no part of a type', () =>
 	withPage((ctx) => {
-		const always = ['preset', 'address', 'permission', 'name', 'fetching', 'requests', 'filters'];
-		const last = ['categoryFilter', 'categoryMap', 'categoryRules', 'rules', 'file'];
+		const always = ['basics', 'permission', 'requests', 'filters'];
+		const last = ['categoryFilter', 'categoryMap', 'categoryRules', 'rules'];
 		eq(shown(ctx), [...always, ...last]);
 	}));
 
@@ -206,7 +230,7 @@ test('source: a file with a preset stays as it is, with the overrides the form d
 		const parts = shown(ctx);
 		ok(parts.includes('hours'), 'no opening hours');
 		eq(
-			parts.filter((id) => ['address', 'html', 'json', 'mapping', 'openlitfass'].includes(id)),
+			parts.filter((id) => ['html', 'json', 'mapping', 'openlitfass'].includes(id)),
 			[],
 		);
 		spec.changed(fileOf(ctx), ctx);

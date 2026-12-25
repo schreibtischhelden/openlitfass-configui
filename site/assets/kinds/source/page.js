@@ -29,10 +29,10 @@ function fillExample(ctx) {
 	ctx.form.find('label').dispatchEvent(new Event('input', { bubbles: true }));
 }
 
-/* the button below the type, for a type that is chosen */
+/* the button below the URL, for a type that is chosen */
 function addExample(ctx) {
 	const box = el('p', { class: 'cfg-template' }, [button('Fill in the example for this type', () => fillExample(ctx))]);
-	ctx.form.section('address').body.append(box);
+	ctx.form.at('url').element.after(box);
 	return (type) => {
 		box.hidden = !Object.hasOwn(SOURCE_TEMPLATES, type ?? '');
 	};
@@ -83,8 +83,12 @@ const spec = schemaPage({
 			columns: [{ label: t('source.categoryRules.*.category.label'), render: ({ value }) => value.category || '' }],
 		},
 	},
-	extras: { file_name: { section: 'file', control: 'text', required: true, pattern: '[A-Za-z0-9_.-]+' } },
+	extras: { file_name: { section: 'basics', control: 'text', required: true, pattern: '[A-Za-z0-9_.-]+' } },
 	ready(ctx) {
+		// the style sheet puts short fields side by side on this page only
+		ctx.form.element.dataset.kind = 'source';
+		// an extra field stands first in its section; the file name follows the source name
+		ctx.form.at('name').element.after(ctx.form.at('file_name').element);
 		// the label makes the file name until the user types one
 		ctx.auto = autoFill(ctx.main, 'label', 'file_name', () => slug(getValue(ctx.main, 'label')));
 		ctx.showExample = addExample(ctx);
