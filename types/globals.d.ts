@@ -27,7 +27,6 @@ interface Window {
 	CORE_STYLES?: string;
 	CORE_TOKENS?: string;
 	INSTANCE_LANGUAGES?: any;
-	INSTANCE_LIMITS?: any[];
 	MIGRATION_CASES?: any[];
 	PARITY_CASES?: any[];
 	PARITY_EXPECTED?: any;

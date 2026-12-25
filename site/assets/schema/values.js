@@ -89,6 +89,18 @@ function split(keys, obj) {
 /* an object that the file has as a plain text, written out */
 const expand = (field, value) => (field.short && typeof value === 'string' ? { [field.short]: value } : value);
 
+/**
+ * The choice a value of the file stands for, undefined for none. With
+ * `anyCase` the core takes it in any case and with spaces around it.
+ *
+ * @param {{ choices?: (string | number)[], anyCase?: boolean }} field
+ * @param {any} value
+ */
+export function choiceFor({ choices = [], anyCase }, value) {
+	const plain = anyCase && typeof value === 'string' ? value.trim().toLowerCase() : value;
+	return choices.find((choice) => String(choice) === String(plain));
+}
+
 /* ---------- file → form ---------- */
 
 /** @param {Field | undefined} field */

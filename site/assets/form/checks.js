@@ -2,7 +2,7 @@
    that are missing and values outside their limits. Fields a condition hides
    are not checked, values of another type are left to corecheck.js. Pure
    functions, no DOM. */
-import { applies, isBlank } from '../schema/values.js';
+import { applies, choiceFor, isBlank } from '../schema/values.js';
 import { intoIndex, intoKey, join } from './paths.js';
 import { entryName, labelOf, problemText, quoted } from './wording.js';
 
@@ -37,10 +37,10 @@ function numberProblems(field, value) {
 
 /** @param {Field} field @returns {string[]} */
 function textProblems(field, value) {
-	const { maxLength, pattern, choices, control } = field;
+	const { maxLength, pattern, control } = field;
 	if (maxLength !== undefined && value.length > maxLength) return [problemText(field, 'maxLength', { max: maxLength })];
 	if (pattern && !new RegExp(`^(?:${pattern})$`, 'u').test(value)) return [problemText(field, 'pattern')];
-	if (control === 'select' && !choices.includes(value)) return [problemText(field, 'choice', { value })];
+	if (control === 'select' && choiceFor(field, value) === undefined) return [problemText(field, 'choice', { value })];
 	return [];
 }
 

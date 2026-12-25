@@ -85,6 +85,13 @@ test('docs: a pending key or default passes while the docs lack it', () => {
 	eq(problems('`1m`', '`2m`', F.additions, { delaySeconds: '2m' }), []);
 });
 
+test('docs: the variable of a pending key may be missing too', () => {
+	const row = '| `OL_DELAY` | `instance.json` `delaySeconds` |\n';
+	eq(problems(row, '').length, 1);
+	const outdated = F.page.replace(row, '').replace('`1m`', '`2m`');
+	eq(problems(F.page, outdated, F.additions, { delaySeconds: '2m' }), []);
+});
+
 test('docs: a pending entry that the docs have is reported', () => {
 	eq(problems('', '', F.additions, { sitemap: null, delaySeconds: '2m' }), [
 		'fixture: `sitemap` is documented now, remove it from PENDING',

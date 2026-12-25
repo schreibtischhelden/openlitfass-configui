@@ -1,12 +1,6 @@
 /* The schema of the instance files (docs/schema.md): joining its two parts,
    the texts, the completeness of the kinds whose page uses it, and the
    generated part against the core's structs. */
-import { spec as categoriesPage } from '../../site/assets/kinds/categories/page.js';
-import { spec as holidaysPage } from '../../site/assets/kinds/holidays/page.js';
-import { spec as inboxPage } from '../../site/assets/kinds/inbox/page.js';
-import { spec as instancePage } from '../../site/assets/kinds/instance/page.js';
-import { spec as placesPage } from '../../site/assets/kinds/places/page.js';
-import { spec as sourcePage } from '../../site/assets/kinds/source/page.js';
 import { CORE_SCHEMA } from '../../site/assets/schema/core/0.16.0.js';
 import { categories } from '../../site/assets/schema/fields/categories.js';
 import { holidays } from '../../site/assets/schema/fields/holidays.js';
@@ -19,18 +13,9 @@ import { createTranslator, textKey, texts } from '../../site/assets/texts/t.js';
 import { canonical, eq, ok, test } from '../sourcetest/harness.js';
 import { completenessProblems } from './completeness.js';
 import * as F from './fixture.js';
+import { widgetsOf } from './widgets.js';
 
 const ADDITIONS = { categories, holidays, inbox, instance, places, source };
-/* the names of the widgets the page of a migrated kind registers */
-const SPECS = {
-	categories: categoriesPage,
-	holidays: holidaysPage,
-	inbox: inboxPage,
-	instance: instancePage,
-	places: placesPage,
-	source: sourcePage,
-};
-const widgetsOf = (kind) => new Set(SPECS[kind].widgets || []);
 
 const fixture = resolve('fixture', F.node, F.additions);
 

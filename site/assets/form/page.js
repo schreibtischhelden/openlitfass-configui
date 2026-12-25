@@ -32,12 +32,12 @@ function placeTexts(main, form) {
  * `imported`, `meta`, `restore`, `cleared` (assets/pagestate.js). `ctx.form`
  * is the form.
  *
- * @param {Pick<FormOptions, 'rules' | 'widgets' | 'lists' | 'suggestions' | 'extras'> &
+ * @param {Pick<FormOptions, 'rules' | 'widgets' | 'lists' | 'suggestions' | 'extras' | 'fixed'> &
  *   { kind: string, ready?: (ctx: any) => void, [hook: string]: any }} options
  *   `ready` is called once, when the form is in the page and still empty.
  */
 export function schemaPage(options) {
-	const { kind, rules, widgets = {}, lists, suggestions, extras, ready, ...hooks } = options;
+	const { kind, rules, widgets = {}, lists, suggestions, extras, fixed, ready, ...hooks } = options;
 	/** @type {import('../schema/resolve.js').Schema} */
 	let schema;
 	let emptyText = '';
@@ -59,6 +59,7 @@ export function schemaPage(options) {
 				widgets,
 				lists,
 				extras,
+				fixed,
 				suggestions: { ...SUGGESTIONS, ...suggestions },
 				changed() {
 					ctx.touched = true;
