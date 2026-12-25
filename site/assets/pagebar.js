@@ -143,6 +143,8 @@ function renderBar(shell) {
 		if (shell.notice) top.append(noticeNode(shell.notice));
 		if (WS.active()) instanceBar(shell);
 		else withoutInstance(shell);
+		// the forms not built from the schema (#118) have no version
+		if (shell.ctx.version) top.append(el('span', { class: 'cfg-schema', text: `Schema: ${shell.ctx.version.label}` }));
 	});
 }
 

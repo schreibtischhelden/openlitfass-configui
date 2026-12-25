@@ -20,6 +20,10 @@ function loadReportText(report, origin) {
 	return `${text}.`;
 }
 
+/* what the update of the format did; `changed`: the paths */
+const updatedText = (to, changed) =>
+	`Updated to ${to}. Changed: ${changed.join(', ')}. Download the ZIP and put the files into your instance.`;
+
 /* the texts of a migration step's changes, by the file they change */
 function changesByPath(changes) {
 	const byPath = {};
@@ -30,4 +34,4 @@ function changesByPath(changes) {
 	return byPath;
 }
 
-export { changesByPath, loadReportText };
+export { changesByPath, loadReportText, updatedText };

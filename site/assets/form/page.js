@@ -4,7 +4,8 @@
 import * as CORE from '../corecheck.js';
 import { knownCategories, knownDayLists, knownPlaces } from '../instancerefs.js';
 import { fieldSentence, fileText } from '../pagefile.js';
-import { CURRENT, load } from '../schema/versions.js';
+import { load } from '../schema/versions.js';
+import { schema as instanceSchema } from '../workspace.js';
 import { createForm } from './form.js';
 
 /** @typedef {import('./form.js').Options} FormOptions */
@@ -31,7 +32,9 @@ function placeTexts(main, form) {
  * The page spec of a kind of file. Everything besides the options of the
  * form goes into the spec as it is: `folder`, `file`, `drop`, `changed`,
  * `imported`, `meta`, `restore`, `cleared` (assets/pagestate.js). `ctx.form`
- * is the form.
+ * is the form, `ctx.version` the version of the schema it is built from:
+ * that of the loaded instance, as load() of assets/schema/versions.js
+ * returns it.
  *
  * @param {Pick<FormOptions, 'rules' | 'widgets' | 'lists' | 'suggestions' | 'extras'> &
  *   { kind: string, ready?: (ctx: any) => void, [hook: string]: any }} options
@@ -41,6 +44,8 @@ export function schemaPage(options) {
 	const { kind, rules, widgets = {}, lists, suggestions, extras, ready, ...hooks } = options;
 	/** @type {import('../schema/resolve.js').Schema} */
 	let schema;
+	/** @type {Awaited<ReturnType<typeof load>>} */
+	let version;
 	let emptyText = '';
 	return {
 		...hooks,
@@ -50,16 +55,21 @@ export function schemaPage(options) {
 		/** the names of the widgets, for the completeness test */
 		widgets: Object.keys(widgets),
 		async prepare() {
-			schema = (await load(CURRENT)).schema(kind);
+			version = await load(instanceSchema().id);
+			schema = version.schema(kind);
 		},
 		init(ctx) {
+			ctx.version = version;
 			const mount = ctx.main.querySelector(MOUNT);
 			if (!mount) throw new Error(`the page of ${kind} has no element ${MOUNT}`);
 			ctx.form = createForm(schema, {
 				rules,
 				// unknown keys stand in the result bar, or at their entry
 				unchecked: (file) =>
-					CORE.fieldIssues(kind, file).map(({ path, text }) => ({ path, text: fieldSentence(kind, text) })),
+					CORE.fieldIssues(kind, file, version.core).map(({ path, text }) => ({
+						path,
+						text: fieldSentence(kind, text),
+					})),
 				widgets,
 				lists,
 				extras,

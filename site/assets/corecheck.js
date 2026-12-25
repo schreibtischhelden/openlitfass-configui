@@ -115,13 +115,13 @@ function walk(node, value, path, out) {
 }
 
 /* the fields of obj, a file of the given kind, that the core does not
-   know or cannot decode, each with its JSON path; kinds without rules below,
-   such as the day lists of holidays.json, are not checked. schema: the
+   know or cannot decode, each with its JSON path. What the day lists of
+   holidays.json say is checked by assets/daylists.js. schema: the
    generated part of the version of the format to check against (load() of
    assets/schema/versions.js) */
 function fieldIssues(kind, obj, schema = CURRENT_SCHEMA) {
 	const out = [];
-	if (has(RULES, kind) && isObject(obj)) walk(schema[kind], obj, '', out);
+	if (has(EFFECTS, kind) && isObject(obj)) walk(schema[kind], obj, '', out);
 	return out;
 }
 
@@ -552,6 +552,7 @@ const EFFECTS = {
 	instance: ['stops openLitfass from starting', 'openLitfass does not start with it.'],
 	categories: ['makes every fetch run fail', 'Every fetch run fails with it.'],
 	places: ['keeps the site from being built', 'The site is not built with it.'],
+	holidays: ['makes the whole inbox fail', 'The whole inbox fails with it.'],
 	source: ['makes openLitfass skip this source', 'openLitfass skips this source because of it.'],
 	inbox: ['makes openLitfass leave this event out', 'openLitfass leaves this event out because of it.'],
 };

@@ -1,10 +1,12 @@
 /* openLitfass config: the start page: loading an instance from files or
    from a repository. `ws` is the state setUpWorkspace (panel.js) builds. */
 import { forgetBinding, PAGES_PAGE } from '../drafts.js';
+import { LATEST } from '../migrations.js';
 import * as REPO from '../repo.js';
 import { checkPagesAtLoad } from '../sitepages/check.js';
 import * as WS from '../workspace.js';
-import { loadReportText } from './loadreport.js';
+import { askFormat } from './formatdialog.js';
+import { loadReportText, updatedText } from './loadreport.js';
 
 const REPO_KEY = 'ol-config-repo';
 
@@ -20,16 +22,33 @@ function confirmReplace() {
 	);
 }
 
+/* what the user chose is part of the report; returns whether files were
+   loaded */
 async function importAndReport(ws, entries, replace, origin) {
+	let loaded = false;
+	let asked = false;
+	const choose = (plan) => {
+		asked = true;
+		return askFormat(plan);
+	};
 	try {
-		const report = await WS.importEntries(entries, replace, origin);
+		const report = await WS.importEntries(entries, replace, origin, choose);
+		if (report.cancelled) {
+			ws.status.textContent = 'Cancelled, nothing was loaded.';
+			return false;
+		}
+		loaded = report.added.length > 0 || report.replaced.length > 0;
 		if (replace) forgetBindings(ws);
-		if (report.added.length || report.replaced.length) await checkPagesAtLoad().catch(() => {});
-		ws.status.textContent = loadReportText(report, origin);
+		if (loaded) await checkPagesAtLoad().catch(() => {});
+		const text = loadReportText(report, origin);
+		ws.status.textContent = report.updated ? `${text} ${updatedText(LATEST, report.updated)}` : text;
 	} catch (e) {
 		ws.status.textContent = e.message;
 	}
 	ws.render();
+	// the button that opened the dialog may be gone
+	if (asked && document.activeElement === document.body) ws.content.querySelector('h2')?.focus();
+	return loaded;
 }
 
 /* files, a folder or a ZIP; a folder and a ZIP replace the instance */
@@ -69,8 +88,7 @@ async function loadRepo(ws, presetId, address, branch) {
 			JSON.stringify({ preset: result.origin.preset, url: address, ref: result.origin.ref }),
 		);
 	} catch {}
-	ws.repo.form.hidden = true;
-	await importAndReport(ws, result.entries, true, result.origin);
+	if (await importAndReport(ws, result.entries, true, result.origin)) ws.repo.form.hidden = true;
 }
 
 export { forgetBindings, lastRepo, load, loadRepo };

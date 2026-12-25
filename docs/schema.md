@@ -2,8 +2,7 @@
 
 The schema describes every key of the JSON files of an instance once: its
 type, its form control, its limits and its texts. The check of a loaded
-instance (`site/assets/corecheck.js`) reads the keys and types from it, except
-for `holidays`, which it does not check yet. The
+instance (`site/assets/corecheck.js`) reads the keys and types from it. The
 forms are built from it, one kind of file after the other: a kind whose page has
 moved over is marked `migrated: true`.
 
@@ -87,6 +86,7 @@ export const categories = {
 | `min`, `max`, `maxLength`, `pattern`, `step` | limits |
 | `format` | with `control: 'text'`: `date`, `time` or `url` for the matching input of the browser |
 | `raw` | spaces at the ends of a text are kept |
+| `commas` | with `control: 'lines'`: shown comma-separated; a comma ends an entry, as a new line does |
 | `default` | the default of the core; shown, not written to a new file |
 | `choices` | allowed values of `select` and `choices` |
 | `suggest` | suggestions: `categories`, `places`, `dayLists`, `timezones`, or `placeTypes`, which its page gives |
@@ -274,7 +274,8 @@ A text with a [link](?page=places).
 | `ready(ctx)` | called once, when the form is in the page and still empty |
 | any other | goes into the page spec as it is: `folder`, `file`, `drop`, `changed`, `imported`, `meta`, `restore`, `cleared` (`pagestate.js`) |
 
-`ctx.form` is the form:
+`ctx.version` is the version of the schema, see
+[Which version is used](#which-version-is-used). `ctx.form` is the form:
 
 | Member | Meaning |
 |---|---|
@@ -348,6 +349,8 @@ the file and returns the rest; it repeats none of these:
 map: `sets.berlin.zoom`. The message is shown at that field, in the row of its
 entry and in the list of problems, which leads to the field. With `blocks: true`
 an entry cannot be saved to its list; the checks of the schema always block.
+With `ofName: true` the message is about the name of an entry of a map and is
+shown at that input.
 
 A rule about several fields of one object names the field that needs the change
 and sets `group: true`:
@@ -437,6 +440,24 @@ in `ignored`), and `schema/overrides/<version>.js` replaces what differs: per
 kind, the keys of the file, with `fields`, `item`, `key` and `value` for the
 entries below them. `tests/schema/` checks that the overrides name only keys of
 their version.
+
+### Which version is used
+
+`schemaId` in `migrations.js` maps the format of an instance to the `id`: the
+last step that is not newer, else `none`. `instanceschema.js` applies it to the
+loaded files, so the version follows from `instance.json`:
+
+| Loaded | Schema |
+|---|---|
+| an older format, kept | that of the format |
+| an older format, updated | the current one |
+| a newer format, an invalid `schemaVersion`, no `instance.json`, no instance | the current one |
+
+`WS.schema()` (`workspace.js`) returns `{ id, label }`, `WS.schemaCore()` the
+generated part for the field check. `schemaPage` builds the form from that
+version and passes it on as `ctx.version`, the result of `load`. A page needs
+to do nothing for it, except where its own code names a key that an older format
+does not have: check `ctx.version.schema(kind).root.fields` for it.
 
 ### A new format version
 
