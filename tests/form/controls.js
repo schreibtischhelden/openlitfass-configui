@@ -267,7 +267,7 @@ test('form control list: the page can change rows and write the table again', ()
 		const list = form.at('x');
 		list.get()[0].value.note = 'new';
 		list.render();
-		ok(form.element.querySelector('table').textContent.includes('new'));
+		ok(list.element.textContent.includes('new'));
 		eq(fileOf(form).x, [{ id: 'a', note: 'new' }]);
 	}));
 

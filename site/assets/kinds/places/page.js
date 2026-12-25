@@ -1,10 +1,9 @@
 /* openLitfass config: the page of places.json: what the form built from the
    schema cannot know about places. */
-import { el } from '../../elements.js';
 import { schemaPage } from '../../form/page.js';
 import { autoFill, field, getValue } from '../../formfields.js';
 import { iconPreview } from '../../iconfield.js';
-import { removeNote, renameElsewhere, usedIn } from '../../instancerefs.js';
+import { removeNote, renameElsewhere } from '../../instancerefs.js';
 import { slug } from '../../strings.js';
 import * as WS from '../../workspace.js';
 import { placesRules, retype } from './rules.js';
@@ -31,30 +30,6 @@ function noteOnType({ value }, form) {
 	return count ? `${countOf(count, 'place has', 'places have')} this type; give them another one afterwards.` : '';
 }
 
-/* the files of the loaded instance that use a place by its id or a ref */
-function usedInColumn() {
-	// computed once per table, not once per row
-	let refs = null;
-	return {
-		label: 'Used in',
-		render({ value }) {
-			if (!refs) {
-				refs = WS.placeRefs();
-				setTimeout(() => {
-					refs = null;
-				});
-			}
-			return usedIn(refs, [value.id, ...(value.refs || [])]);
-		},
-	};
-}
-
-const COLUMNS = [
-	{ label: 'ID', render: ({ value }) => el('code', { text: value.id }) },
-	{ label: 'Name', render: ({ value }) => value.name },
-	{ label: 'Type', render: ({ value }) => value.type || '' },
-];
-
 /* fills the ID from the name; the one of the page that is open */
 let autoId = null;
 
@@ -72,9 +47,11 @@ const spec = schemaPage({
 			removeNote: noteOnType,
 		},
 		places: {
-			get columns() {
-				return WS.active() ? [...COLUMNS, usedInColumn()] : COLUMNS;
-			},
+			// a row starts with the ID, its unique field
+			columns: [
+				{ label: 'Name', render: ({ value }) => value.name },
+				{ label: 'Type', render: ({ value }) => value.type || '' },
+			],
 			renamed: (from, to) => renameElsewhere('place id', from, to, WS.placeRefs(), WS.renamePlace),
 			removeNote: ({ value }) =>
 				removeNote(WS.placeRefs(), value.id, 'Events linked to it lose the link to the place.'),

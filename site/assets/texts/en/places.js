@@ -19,7 +19,7 @@ export const places = {
 	'places.types.*.name.example': 'Park',
 	'places.types.*.icon.label': 'Type icon',
 	'places.types.*.icon.hint': 'As for categories: path data per line or a pasted <svg>.',
-	'places.types.*.icon.error.required': 'Pick an icon or paste its path data.',
+	'places.types.*.icon.error.required': 'Pick a “Type icon” or paste its path data.',
 
 	'places.places.label': 'Places',
 	'places.places.add': 'Add place',
@@ -33,8 +33,7 @@ export const places = {
 	'places.places.*.id.hint': 'Lower-case letters, digits and hyphens; part of the URL. Filled in from the name.',
 	'places.places.*.id.example': 'beispiel-buehne',
 	'places.places.*.id.error.pattern':
-		'The ID may only contain lower-case letters and digits, with single hyphens between them.',
-	'places.places.*.id.error.unique': 'There is already a place with the ID “{value}”.',
+		'Enter the “ID” in lower-case letters and digits, with single hyphens between them.',
 	'places.places.*.type.label': 'Type',
 	'places.places.*.type.hint': 'One of the types above.',
 	'places.places.*.description.label': 'Description',
@@ -45,7 +44,7 @@ export const places = {
 	'places.places.*.lon.hint': 'Coordinates for the map link and the map snippet.',
 	'places.places.*.url.label': 'Website',
 	'places.places.*.url.example': 'https://buehne.example/',
-	'places.places.*.url.error.pattern': 'The website must start with http:// or https:// and hold no user name.',
+	'places.places.*.url.error.pattern': 'Enter the “Website” with http:// or https:// and without a user name.',
 
 	'places.places.*.section.hours.title': 'Opening hours',
 	'places.places.*.section.hours.empty': 'As a text and for the week with “open now”',
@@ -75,8 +74,8 @@ export const places = {
 	'places.places.*.origin.add': 'Add source',
 	'places.places.*.origin.empty': 'No sources yet.',
 	'places.places.*.origin.key.label': 'Detail',
-	'places.places.*.origin.key.error.required': 'Choose the detail the source is for.',
-	'places.places.*.origin.key.error.unique': 'This detail already has a source.',
+	'places.places.*.origin.key.error.required': 'Choose the “Detail” the source is for.',
+	'places.places.*.origin.key.error.unique': 'Choose another “Detail”: this one has a source already.',
 	'places.places.*.origin.key.choice.address': 'Address',
 	'places.places.*.origin.key.choice.description': 'Description',
 	'places.places.*.origin.key.choice.hours': 'Hours OSM',
@@ -90,7 +89,7 @@ export const places = {
 	'places.places.*.origin.*.url.label': 'Source link',
 	'places.places.*.origin.*.url.example': 'https://www.openstreetmap.org/way/123456',
 	'places.places.*.origin.*.url.error.pattern':
-		'The source link must start with http:// or https:// and hold no user name.',
+		'Enter the “Source link” with http:// or https:// and without a user name.',
 	'places.places.*.origin.*.checked.label': 'Checked',
 	'places.places.*.origin.*.checked.hint':
 		'The day the detail was last compared with the source (“geprüft am …”); not in the future.',

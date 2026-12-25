@@ -243,7 +243,7 @@ test('places: coordinates come in pairs; the missing one is marked', () => {
 
 test('places: hours the core cannot read, and PH without a day list', () => {
 	eq(ofPlaces([{ ...HALL, hours: 'Mo 25:00-26:00' }]), [
-		{ path: 'places[0].hours', text: 'The core cannot read these hours: “Mo 25:00-26:00”: invalid time “25:00”.' },
+		{ path: 'places[0].hours', text: 'Correct “Hours OSM”: “Mo 25:00-26:00”: invalid time “25:00”.' },
 	]);
 	eq(found({ hours: 'Mo 10:00-12:00; PH off' }), [['places[0].hours', false]]);
 	eq(found({ hours: 'Mo 10:00-12:00 "PH"' }), []);
@@ -258,8 +258,8 @@ test('places: a ref is neither an ID nor the ref of another place', () => {
 	eq(
 		ofPlaces(places).map(({ path, text }) => [path, text]),
 		[
-			['places[0].refs', '“park” is used by “park” as well; IDs and refs must be unique.'],
-			['places[1].refs', '“osm:way/1” is used by “hall” as well; IDs and refs must be unique.'],
+			['places[0].refs', 'Remove “park” from “Refs”: it leads to “park” already.'],
+			['places[1].refs', 'Remove “osm:way/1” from “Refs”: it leads to “hall” already.'],
 		],
 	);
 });
@@ -349,7 +349,7 @@ test('places: a new type name reaches the places, also the open one', () =>
 			[built().types[0].name, built().places[0].type, input('places.*.type').value],
 			['Theater', 'Theater', 'Theater'],
 		);
-		ok(form.at('places').element.textContent.includes('Theater'));
+		ok(form.find('places[0].type').isConnected, 'the open place stays open');
 	}));
 
 test('places: the ID follows the name of a new place until it is typed', () =>
