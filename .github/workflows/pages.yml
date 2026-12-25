@@ -3,8 +3,8 @@ name: Pages
 # Builds the config UI and publishes it to the branch "pages" for GitHub Pages.
 # This repository holds only the content (site/). The renderer is the
 # markdown-pages.js release pinned in package.json, which Dependabot keeps
-# up to date. On pull requests only the job "build" runs, as the check that
-# Dependabot's auto-merge waits for. A merge made by auto-merge does not
+# up to date. On pull requests only the job "build" runs, which includes
+# scripts/check.sh: the check that Dependabot's auto-merge waits for. A merge made by auto-merge does not
 # start a push run (it is made with GITHUB_TOKEN), so the daily run publishes
 # it. The pages branch holds a single commit that is replaced on every run.
 on:
@@ -65,9 +65,19 @@ jobs:
           go-version-file: .core/backend/go.mod
           cache-dependency-path: .core/backend/go.sum
 
-      # The test mode of the source page against the core's Go code.
-      - name: Test the source test mode
-        run: scripts/test.sh .core
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      # Format, lint, types and tests, the last against the core's Go code.
+      - name: Check
+        run: scripts/check.sh .core
+
+      - name: Audit the tools
+        run: |
+          npm audit --audit-level=high
+          npm audit signatures
 
       - name: Assemble site
         run: scripts/assemble.sh .renderer "$RUNNER_TEMP/site" .core

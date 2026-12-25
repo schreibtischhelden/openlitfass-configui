@@ -53,6 +53,7 @@ scripts/
   preview.sh           local preview at http://localhost:8001 (Docker)
   build-icon-index.mjs builds site/assets/icons/ from @tabler/icons
   renderer-ref.sh      prints the markdown-pages.js release pinned in package.json
+  check.sh             format, lint, types and tests: the check before a commit
   test.sh              tests of the source test mode (headless Chrome, Go)
 tests/sourcetest/      unit tests, parity cases and the Go harness
 tests/migrations/      instances before and after each migration step
@@ -60,7 +61,10 @@ tests/instance/        parity of the instance.json limits and languages with the
 tests/fields/          every field of the core has an input in a form
 tests/corecheck/       what the core refuses in a loaded instance: cases and the Go harness
 tests/theme/           colours of the theme form; parity with the core's tokens.css
-package.json           pins the markdown-pages.js release (not an npm package)
+package.json           pins the markdown-pages.js release and the check tools (not an npm package)
+biome.json             formatter and linter
+tsconfig*.json         type check of the JavaScript
+types/                 globals the type check does not know
 .github/
   dependabot.yml       updates that pin and the actions
   workflows/pages.yml  check on pull requests, publish from main
@@ -97,6 +101,24 @@ clones the markdown-pages.js release pinned in `package.json` into
 `.renderer/` (again when the pin changes), assembles the site into `.preview/` and serves it with nginx in Docker.
 After editing, `scripts/preview.sh assemble` refreshes `.preview/` while the
 server keeps running.
+
+## Checks
+
+```sh
+scripts/check.sh ../openlitfass
+```
+
+runs the checks that the Pages workflow runs on every pull request: format and
+lint with [Biome](https://biomejs.dev/), the type check of the JavaScript
+with `tsc` (`checkJs`) and the tests below. Without Node the tools run in
+Docker; `scripts/check.sh format` writes the format and the safe lint fixes,
+`scripts/check.sh clean` removes the Docker volume. The tools are pinned
+devDependencies of `package.json`; `site/` ships as it is, without a build
+step.
+
+The size and complexity rules (800 lines per file, 60 per function, cognitive
+complexity 20, five parameters) apply to new code; older places carry a
+`biome-ignore` comment until they are shortened.
 
 ## Tests
 
@@ -150,7 +172,7 @@ can jump several versions. Publish the config UI together with that release.
 
 `.github/workflows/pages.yml` checks out the markdown-pages.js release
 pinned in `package.json`, assembles the site and checks that every file
-`index.html` loads is there and runs `scripts/test.sh` against the core's
+`index.html` loads is there and runs `scripts/check.sh` against the core's
 main branch (job `build`). On a push to `main`, daily and when run by hand
 it then pushes the result to the branch `pages`, served by GitHub Pages at
 `config.openlitfass.org`. On pull requests only `build` runs.
