@@ -5,7 +5,7 @@ import { dayListProblems } from '../../site/assets/daylists.js';
 import { host as forgejo } from '../../site/assets/hosts/forgejo.js';
 import { host as gitlab } from '../../site/assets/hosts/gitlab.js';
 import { resultText } from '../../site/assets/iconpicker.js';
-import { classify, sortedPaths, stripTop } from '../../site/assets/instancefiles.js';
+import { classify, pagelessFiles, sortedPaths, stripTop } from '../../site/assets/instancefiles.js';
 import { categoryRefs, dayListRefs, placeRefs } from '../../site/assets/references.js';
 import { eq, test } from '../sourcetest/harness.js';
 
@@ -27,6 +27,31 @@ test('instance files: only a folder that is not part of the layout is stripped',
 test('instance files: they are listed root, sources, inbox, texts', () => {
 	const files = { 'site/about.md': '', 'inbox/a.json': '', 'sources/a.json': '', 'instance.json': '' };
 	eq(sortedPaths(files), ['instance.json', 'sources/a.json', 'inbox/a.json', 'site/about.md']);
+});
+
+test('instance files: those without a page that removes them', () => {
+	const files = {
+		'instance.json': '{}',
+		'places.json': '[',
+		'sources/a.json': '{}',
+		'sources/b.json': '[]',
+		'inbox/a.json': '{}',
+		'site/about.md': '',
+		'site/about.html': '',
+		'site/old.html': '',
+		'site/custom-script.js': '',
+		'site/css/theme.css': '',
+	};
+	const without = ['places.json', 'sources/b.json', 'site/custom-script.js', 'site/old.html'];
+	eq(pagelessFiles(files, false), without);
+	eq(pagelessFiles(files, true), [
+		'places.json',
+		'sources/b.json',
+		'site/css/theme.css',
+		'site/custom-script.js',
+		'site/old.html',
+	]);
+	eq(pagelessFiles({ 'instance.json': '{}', 'site/about.md': '' }, false), []);
 });
 
 /* ---------- references ---------- */
