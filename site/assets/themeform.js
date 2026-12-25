@@ -2,13 +2,15 @@
    colour role of the core (assets/themetokens.js), a preview of the
    interface in both modes (assets/themepreview.js), the contrast of its
    text and background pairs, and the resulting site/css/theme.css
-   (assets/theme.js). */
+   (assets/theme.js). The roles are those of the current format, so the page
+   only shows the colours of an instance that keeps an older one. */
 import { parse, toHex } from './colour.js';
 import { downloadBlob, downloadZip } from './downloads.js';
 import { button, el } from './elements.js';
 import { actionButton, focusAction, keepingFocus, noticeNode } from './notice.js';
 import { resultBar } from './resultbar.js';
 import { fileState } from './resulttext.js';
+import { CURRENT } from './schema/versions.js';
 import * as T from './theme.js';
 import { preview, span } from './themepreview.js';
 import { labelOf, MODES, ROLES } from './themetokens.js';
@@ -49,6 +51,9 @@ function control(role, mode, form) {
 	);
 	reset.setAttribute('aria-label', `Back to the default: ${what}`);
 	reset.title = 'Back to the default';
+	text.readOnly = form.readOnly;
+	picker.disabled = form.readOnly;
+	reset.disabled = form.readOnly;
 	const note = el('div', { class: 'cfg-theme-note', id: `${id}-note` });
 	const field = { token: role.token, mode: mode, picker: picker, text: text, reset: reset, note: note, invalid: false };
 	listen(field, form);
@@ -120,7 +125,8 @@ function take(form, css) {
 	fill(form);
 }
 
-const themeCss = (form) => T.join(form.state.rest, form.state.values);
+/* read-only, the file is the one of the instance, untouched */
+const themeCss = (form) => (form.readOnly ? WS.text(T.FILE) || '' : T.join(form.state.rest, form.state.values));
 
 /* ---------- the result: theme.css and what can be done with it ---------- */
 
@@ -148,6 +154,10 @@ const fileButtons = (form) => [
 ];
 
 function download(form) {
+	if (form.readOnly && !form.bound) {
+		form.status.textContent = `The instance has no ${T.FILE}.`;
+		return;
+	}
 	downloadBlob(new Blob([themeCss(form)], { type: 'text/css;charset=utf-8' }), 'theme.css');
 	form.status.textContent = 'Downloaded theme.css; put it into site/css/.';
 }
@@ -290,8 +300,15 @@ function discardTheme(form) {
 	});
 }
 
-/* what the page starts with: the theme of the loaded instance or the draft */
+/* what the page starts with: the theme of the loaded instance or the draft.
+   Read-only, the old names of the colours are read as the update would write
+   them, so that the page shows the colours the instance has. */
 function load(form) {
+	if (form.readOnly) {
+		form.bound = WS.has(T.FILE);
+		take(form, WS.migration()?.theme || '');
+		return;
+	}
 	if (WS.active() && WS.has(T.FILE)) {
 		form.bound = true;
 		take(form, WS.text(T.FILE));
@@ -328,10 +345,24 @@ function instanceNodes(form) {
 	return nodes;
 }
 
+/* why the colours cannot be edited, and the way out */
+function readOnlyNodes() {
+	return [
+		el('strong', { text: 'The colours are read-only.' }),
+		` The instance “${WS.instanceName()}” keeps an older format: ${WS.schema().label}. This page only knows the colour names of openLitfass ${CURRENT}; ${T.FILE} stays as it is. To edit the colours, `,
+		el('a', { href: '.', text: 'update the format on the start page' }),
+		'.',
+	];
+}
+
 function fillBar(form) {
 	const { bar } = form;
 	bar.textContent = '';
 	bar.classList.add('cfg-import');
+	if (form.readOnly) {
+		bar.append(...readOnlyNodes());
+		return;
+	}
 	if (form.notice) bar.append(noticeNode(form.notice));
 	if (!WS.active()) {
 		bar.append(
@@ -429,9 +460,10 @@ function render(form) {
 	form.table.appendChild(contrastTable(report.pairs));
 	form.code.textContent = themeCss(form) || '/* nothing set: the core’s default colours apply */\n';
 	form.result.update({
-		problems: problemsOf(form, report.pairs),
+		// what cannot be corrected here is no problem of the form
+		problems: form.readOnly ? [] : problemsOf(form, report.pairs),
 		file: T.FILE,
-		state: fileState({ instance: !!WS.active(), saved: form.bound }),
+		state: form.readOnly ? 'read-only' : fileState({ instance: !!WS.active(), saved: form.bound }),
 	});
 }
 
@@ -439,11 +471,13 @@ function render(form) {
 
 /* the state of the page, which the functions above work on.
    rest: theme.css without the form's block; values: the chosen colours;
-   bound: the page edits the theme.css of the loaded instance */
+   bound: the page edits the theme.css of the loaded instance;
+   readOnly: the loaded instance has an older format */
 function newForm(table) {
 	const form = {
 		state: { rest: '', values: noValues() },
 		bound: false,
+		readOnly: WS.isOlder(),
 		unsaved: false,
 		saveTimer: null,
 		rows: [],

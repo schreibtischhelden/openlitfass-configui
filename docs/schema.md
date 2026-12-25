@@ -91,7 +91,7 @@ export const categories = {
 | `default` | the default of the core; shown, not written to a new file |
 | `choices` | allowed values of `select` and `choices` |
 | `anyCase` | the core takes the `choices` in any case and with spaces around them; the value of the file stays as it is |
-| `suggest` | suggestions: `categories`, `places`, `dayLists` or `timezones` |
+| `suggest` | suggestions: `categories`, `places`, `dayLists`, `timezones`, or `placeTypes`, which its page gives |
 | `when` | `{ key: 'type', in: ['json'] }`: shown only when that key, of the same object or of the file, has one of the values; in a list, all conditions must hold |
 | `env` | the `OL_` variable that overrides the key |
 | `fields` | with `control: 'object'`: the entries below it |
@@ -147,7 +147,10 @@ The key of a text is the kind, the path and the part:
 entry with an input), `hint` and `example`; more parts are
 listed under [Fields](#fields). The names of a map have the path `<map>.key`.
 
-Sections have `<kind>.section.<id>.title` (required), `.intro` and `.empty`: what
+Sections have `<kind>.section.<id>.title` (required), `.intro` (one sentence,
+before the fields) with `.docs` and `.docsPage` (the text of the link after it
+and the page of docs.openlitfass.org it opens, such as `categories`) and
+`.empty`: what
 the section is for, shown while it is closed and holds no value. The sections of
 an `item` have the path of the element before them:
 `places.places.*.section.<id>.title`.
@@ -274,11 +277,12 @@ A text with a [link](?page=places).
 | `ready(ctx)` | called once, when the form is in the page and still empty |
 | any other | goes into the page spec as it is: `folder`, `file`, `drop`, `changed`, `imported`, `meta`, `restore`, `cleared` (`pagestate.js`) |
 
-`ctx.form` is the form:
+`ctx.version` is the version of the schema, see
+[Which version is used](#which-version-is-used). `ctx.form` is the form:
 
 | Member | Meaning |
 |---|---|
-| `at(key)` | the control of a key of the file, with `get()` and `set(value)`; `at('')` for a file that is a map |
+| `at(key)` | the control of a key of the file, with `get()` and `set(value)`, for a list also `render()` after its rows were changed; `at('')` for a file that is a map |
 | `content()` | `{ file, leftOut }`, as from `toFile` |
 | `problems()` | what is wrong with the file, with the field of each problem |
 | `reveal()` | shows every problem, also those of fields the user has not left |
@@ -437,6 +441,24 @@ in `ignored`), and `schema/overrides/<version>.js` replaces what differs: per
 kind, the keys of the file, with `fields`, `item`, `key` and `value` for the
 entries below them. `tests/schema/` checks that the overrides name only keys of
 their version.
+
+### Which version is used
+
+`schemaId` in `migrations.js` maps the format of an instance to the `id`: the
+last step that is not newer, else `none`. `instanceschema.js` applies it to the
+loaded files, so the version follows from `instance.json`:
+
+| Loaded | Schema |
+|---|---|
+| an older format, kept | that of the format |
+| an older format, updated | the current one |
+| a newer format, an invalid `schemaVersion`, no `instance.json`, no instance | the current one |
+
+`WS.schema()` (`workspace.js`) returns `{ id, label }`, `WS.schemaCore()` the
+generated part for the field check. `schemaPage` builds the form from that
+version and passes it on as `ctx.version`, the result of `load`. A page needs
+to do nothing for it, except where its own code names a key that an older format
+does not have: check `ctx.version.schema(kind).root.fields` for it.
 
 ### A new format version
 

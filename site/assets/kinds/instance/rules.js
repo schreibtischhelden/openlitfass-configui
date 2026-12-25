@@ -4,6 +4,7 @@
 import * as MIGRATIONS from '../../migrations.js';
 import { RE } from '../../patterns.js';
 import { instance } from '../../schema/fields/instance.js';
+import { CURRENT } from '../../schema/versions.js';
 
 /** @typedef {import('../../form/checks.js').Problem} Problem */
 
@@ -26,12 +27,14 @@ function timeZones() {
 const isOtherType = (key, value) =>
 	!['schemaVersion', 'languages'].includes(key) && !!value && typeof value !== 'string';
 
-/* schemaVersion has no input, see page.js */
-function formatProblems(obj) {
+/* schemaVersion has no input, see page.js. An instance in an older format that
+   the user keeps so is checked with the schema of that format: no problem.
+   An older file next to the current schema is one. */
+function formatProblems(obj, schema) {
 	const now = MIGRATIONS.status(obj);
 	if (now.state === 'invalid')
 		return [`Enter “schemaVersion” in the file as a version such as “${MIGRATIONS.LATEST}”.`];
-	if (now.state === 'outdated')
+	if (now.state === 'outdated' && MIGRATIONS.schemaId(now.version) !== schema)
 		return [
 			`Load the whole instance on the start page to migrate it: openLitfass ${MIGRATIONS.LATEST} and later do not start with a file in the format of ${now.version}.`,
 		];
@@ -80,14 +83,15 @@ function languagesProblems({ language, languages }) {
 /**
  * @param {Record<string, any>} file
  * @param {Record<string, any>} [_extras]
- * @param {string[]} [zones] The known time zones; default: those of the browser.
+ * @param {{ schema?: string, zones?: string[] }} [known] The id of the schema in use; default: the current one. The
+ *   known time zones; default: those of the browser.
  * @returns {Problem[]}
  */
-function instanceRules(file, _extras, zones = timeZones()) {
+function instanceRules(file, _extras, { schema = CURRENT, zones = timeZones() } = {}) {
 	const { shortName, timezone, issuesUrl, userAgentContact } = file;
 	const isKnownZone = !timezone || !zones.length || timezone === 'UTC' || zones.includes(timezone);
 	const found = {
-		schemaVersion: formatProblems(file),
+		schemaVersion: formatProblems(file, schema),
 		shortName:
 			String(shortName ?? '').length > SHORT_NAME_LENGTH
 				? [`Shorten “Short name” to ${SHORT_NAME_LENGTH} characters: a longer one may be cut off below the app icon.`]

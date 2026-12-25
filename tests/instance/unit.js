@@ -8,6 +8,7 @@ import { instanceRules } from '../../site/assets/kinds/instance/rules.js';
 import { LATEST } from '../../site/assets/migrations.js';
 import { instance } from '../../site/assets/schema/fields/instance.js';
 import { load } from '../../site/assets/schema/versions.js';
+import * as WS from '../../site/assets/workspace.js';
 import { errorsOf, settle, type } from '../form/helpers.js';
 import { eq, ok, test } from '../sourcetest/harness.js';
 
@@ -122,7 +123,7 @@ test('instance: a language the config UI does not know has a checkbox of its own
 
 test('instance: addresses, time zone, short name and contact are checked', () => {
 	const found = (file) =>
-		instanceRules({ schemaVersion: LATEST, ...file }, {}, ['Europe/Berlin']).map(({ path }) => path);
+		instanceRules({ schemaVersion: LATEST, ...file }, {}, { zones: ['Europe/Berlin'] }).map(({ path }) => path);
 	eq(
 		found({ baseUrl: 'HTTPS://kiez.example', timezone: 'Europe/Berlin', userAgentContact: 'MAILTO:a@kiez.example' }),
 		[],
@@ -174,6 +175,27 @@ test('instance: an outdated and a wrong format are reported', () => {
 	eq(found({}), ['schemaVersion']);
 	eq(found({ schemaVersion: 'x' }), ['schemaVersion']);
 	eq(found({ schemaVersion: LATEST }), []);
+});
+
+test('instance: an older format is no problem while the instance is kept in it', async () => {
+	const file = { name: 'Kiez', language: 'de' };
+	const found = (config, known) => instanceRules(config, {}, known).map(({ path }) => path);
+	eq(found(file, { schema: 'none' }), []);
+	eq(found({ ...file, schemaVersion: '0.15.2' }, { schema: 'none' }), []);
+	eq(found({ ...file, schemaVersion: 'x' }, { schema: 'none' }), ['schemaVersion']);
+	const entries = [{ path: 'instance.json', read: () => Promise.resolve(JSON.stringify(file)) }];
+	try {
+		await WS.importEntries(entries, true, undefined, async () => 'keep');
+		await withPage((ctx) => {
+			spec.load(ctx, file);
+			eq([ctx.version.id, spec.validate({}, ctx), fileOf(ctx)], ['none', [], file]);
+			eq(ctx.form.find('language').value, 'de');
+			eq(ctx.form.find('languages'), null);
+		});
+	} finally {
+		WS.clear();
+	}
+	eq(await pathsOf({ schemaVersion: '0.15.2' }), ['schemaVersion']);
 });
 
 test('instance: the format “none” has its own default of the language and no further languages', async () => {

@@ -4,9 +4,14 @@
 /** @type {import('../t.js').Texts} */
 export const categories = {
 	'categories.section.categories.title': 'Categories',
-	'categories.section.categories.intro': 'Add the categories in the order they should appear in the filter panel.',
+	'categories.section.categories.intro': 'Their order here is the order in the filter panel.',
+	'categories.section.categories.docs': 'Categories in the docs',
+	'categories.section.categories.docsPage': 'categories',
 	'categories.section.categories.empty': 'The categories of the filter panel',
 	'categories.section.fallback.title': 'Fallback',
+	'categories.section.fallback.intro': 'Every event needs a main category.',
+	'categories.section.fallback.docs': 'The fallback in categories.json',
+	'categories.section.fallback.docsPage': 'categories#categoriesjson',
 	'categories.section.fallback.empty': 'For events without a category',
 
 	'categories.categories.label': 'Categories',

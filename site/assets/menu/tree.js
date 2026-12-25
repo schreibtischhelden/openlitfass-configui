@@ -84,7 +84,7 @@ function headNode(head) {
 	const count = `${head.files} ${head.files === 1 ? 'file' : 'files'}`;
 	return el('p', { class: 'cfg-menu-head' }, [
 		el('strong', { text: head.name }),
-		el('span', { text: head.schema ? `${count} · schema ${head.schema}` : count }),
+		el('span', { text: `${count} · schema ${head.schema}` }),
 	]);
 }
 
@@ -113,7 +113,7 @@ function model(presets) {
 	const paths = WS.paths();
 	return buildTree({
 		name: WS.instanceName(),
-		schema: WS.schemaVersion(),
+		schema: WS.schema().label,
 		paths: paths,
 		changed: new Set(paths.filter(WS.changed)),
 		problems: instanceProblems(presets),

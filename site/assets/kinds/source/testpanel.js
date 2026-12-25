@@ -62,6 +62,7 @@ function render(panel) {
 	panel.hint.textContent = `${SAMPLE_HINTS[config.type] || 'What the source’s URL returns.'} Kept in this browser tab only.`;
 	// a source the instance does not load has no events to preview
 	const refused = CORE.source(config, {
+		schema: WS.schemaCore(),
 		presets: ctx.presetsLoaded && Object.keys(ctx.presets).length ? ctx.presets : undefined,
 	});
 	if (refused.length) {

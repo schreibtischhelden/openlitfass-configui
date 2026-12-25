@@ -2,6 +2,7 @@
    schema cannot know about it. */
 import { schemaPage } from '../../form/page.js';
 import * as MIGRATIONS from '../../migrations.js';
+import * as WS from '../../workspace.js';
 import { contactWidget } from './contact.js';
 import { instanceRules } from './rules.js';
 
@@ -12,7 +13,7 @@ const formatOf = (loaded) => (Object.keys(loaded || {}).length ? {} : { schemaVe
 
 const spec = schemaPage({
 	kind: 'instance',
-	rules: instanceRules,
+	rules: (file, extras) => instanceRules(file, extras, { schema: WS.schema().id }),
 	widgets: { contact: contactWidget },
 	fixed: formatOf,
 });

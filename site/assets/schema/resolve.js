@@ -33,7 +33,7 @@
  * @property {string | number | boolean | string[]} [default]
  * @property {(string | number)[]} [choices]
  * @property {boolean} [anyCase]
- * @property {'categories' | 'places' | 'dayLists' | 'timezones'} [suggest]
+ * @property {'categories' | 'places' | 'dayLists' | 'placeTypes' | 'timezones'} [suggest]
  * @property {string} [env]
  * @property {string} [short]
  * @property {false} [input]

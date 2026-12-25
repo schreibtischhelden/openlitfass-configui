@@ -1,5 +1,6 @@
 /* openLitfass config: what the rendered page holds and the modules that set
    it up. A page loads only the modules it needs. */
+import { schemaReady } from './workspace.js';
 
 /* the pages that edit one kind of file of an instance, by ?page= */
 const KINDS = {
@@ -35,8 +36,10 @@ async function setUpKind(main, page) {
 /* sets up what the rendered page holds: its forms, the loaded instance,
    the pages of the instance, the legal pages, the theme and the compose
    generator */
-function setUpPage(main) {
+async function setUpPage(main) {
 	const page = currentPage();
+	// the check of an instance in an older format needs its schema
+	await schemaReady();
 	const jobs = Object.hasOwn(KINDS, page) ? [setUpKind(main, page)] : [];
 	Object.keys(PARTS).forEach((selector) => {
 		const box = main.querySelector(selector);
