@@ -2,7 +2,7 @@
    colour role of the core (assets/theme.js), a preview of the interface in
    both modes, the contrast of its text and background pairs, and the
    resulting site/css/theme.css. */
-import { el, button, downloadBlob, downloadZip } from './configui.js';
+import { button, downloadBlob, downloadZip, el } from './configui.js';
 import * as T from './theme.js';
 import * as WS from './workspace.js';
 
@@ -11,25 +11,26 @@ const MODE_NAME = { light: 'light mode', dark: 'dark mode' };
 const MODE_LABEL = { light: 'Light', dark: 'Dark' };
 
 /* cut off, not rounded: 4.496 must not read as 4.5 */
-const ratioText = (ratio) => (Math.floor(ratio * 100) / 100).toFixed(2) + ':1';
+const ratioText = (ratio) => `${(Math.floor(ratio * 100) / 100).toFixed(2)}:1`;
 
 const span = (cls, children) => el('span', { class: cls }, [].concat(children || []));
 
 /* ---------- the preview: pieces of the core's interface ---------- */
 
+// biome-ignore lint/complexity/useMaxParams: shortened in #115
 function eventCard(cls, time, badge, category, title, place, star) {
-	return el('div', { class: 'olp-card ' + cls }, [
+	return el('div', { class: `olp-card ${cls}` }, [
 		span('olp-time', time),
 		el('div', { class: 'olp-body' }, [
 			el(
 				'div',
 				{ class: 'olp-badges' },
-				(badge ? [span('olp-badge olp-badge-' + badge[0], badge[1])] : []).concat([span('olp-category', category)]),
+				(badge ? [span(`olp-badge olp-badge-${badge[0]}`, badge[1])] : []).concat([span('olp-category', category)]),
 			),
 			el('div', { class: 'olp-title', text: title }),
 			el('div', { class: 'olp-meta', text: place }),
 		]),
-		span('olp-star' + (star ? ' olp-star-on' : ''), star ? '★' : '☆'),
+		span(`olp-star${star ? ' olp-star-on' : ''}`, star ? '★' : '☆'),
 	]);
 }
 
@@ -41,7 +42,7 @@ function preview(mode) {
 		{
 			class: 'cfg-theme-preview',
 			role: 'img',
-			'aria-label': 'Preview of the calendar in ' + MODE_NAME[mode] + '; the contrast table lists its colours.',
+			'aria-label': `Preview of the calendar in ${MODE_NAME[mode]}; the contrast table lists its colours.`,
 		},
 		[
 			el('div', { class: 'olp-header' }, [
@@ -88,6 +89,7 @@ function preview(mode) {
 
 /* ---------- the page ---------- */
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: shortened in #115
 function setUp(box) {
 	const main = box.closest('main');
 	const bar = main.querySelector('[data-cfg-theme-bar]');
@@ -105,14 +107,14 @@ function setUp(box) {
 	/* ----- the inputs ----- */
 
 	function control(role, mode) {
-		const id = 'cfg-theme-' + mode + role.token;
-		const what = role.label + ', ' + MODE_NAME[mode];
-		const picker = el('input', { type: 'color', class: 'cfg-colour', 'aria-label': 'Pick: ' + what });
+		const id = `cfg-theme-${mode}${role.token}`;
+		const what = `${role.label}, ${MODE_NAME[mode]}`;
+		const picker = el('input', { type: 'color', class: 'cfg-colour', 'aria-label': `Pick: ${what}` });
 		const text = el('input', {
 			type: 'text',
 			id: id,
 			'aria-label': what,
-			'aria-describedby': id + '-note',
+			'aria-describedby': `${id}-note`,
 			autocomplete: 'off',
 			spellcheck: 'false',
 		});
@@ -126,9 +128,9 @@ function setUp(box) {
 			},
 			'cfg-link cfg-theme-reset',
 		);
-		reset.setAttribute('aria-label', 'Back to the default: ' + what);
+		reset.setAttribute('aria-label', `Back to the default: ${what}`);
 		reset.title = 'Back to the default';
-		const note = el('div', { class: 'cfg-theme-note', id: id + '-note' });
+		const note = el('div', { class: 'cfg-theme-note', id: `${id}-note` });
 		const c = { role: role, mode: mode, picker: picker, text: text, reset: reset, note: note, invalid: false };
 		text.addEventListener('input', () => {
 			const value = text.value.trim();
@@ -159,8 +161,8 @@ function setUp(box) {
 		T.ROLES.map((group, i) =>
 			el(
 				'section',
-				{ 'aria-labelledby': 'cfg-theme-group-' + i },
-				[el('h3', { id: 'cfg-theme-group-' + i, text: group.group })].concat(
+				{ 'aria-labelledby': `cfg-theme-group-${i}` },
+				[el('h3', { id: `cfg-theme-group-${i}`, text: group.group })].concat(
 					group.items.map((role) =>
 						el('div', { class: 'cfg-theme-row', role: 'group', 'aria-label': role.label }, [
 							el(
@@ -221,9 +223,9 @@ function setUp(box) {
 		fileInput.value = '';
 		if (!file) return;
 		file.text().then((text) => {
-			if (bound && !window.confirm('Replace ' + T.FILE + ' of the loaded instance with ' + file.name + '?')) return;
+			if (bound && !window.confirm(`Replace ${T.FILE} of the loaded instance with ${file.name}?`)) return;
 			take(text);
-			status.textContent = 'Loaded ' + file.name + '.';
+			status.textContent = `Loaded ${file.name}.`;
 			changed();
 		});
 	});
@@ -256,8 +258,8 @@ function setUp(box) {
 				if (
 					!window.confirm(
 						bound
-							? 'Remove all colours set here from ' + T.FILE + ' of the loaded instance? The rest of the file stays.'
-							: 'Clear all colours of this page' + (state.rest.trim() ? ' and the imported theme.css' : '') + '?',
+							? `Remove all colours set here from ${T.FILE} of the loaded instance? The rest of the file stays.`
+							: `Clear all colours of this page${state.rest.trim() ? ' and the imported theme.css' : ''}?`,
 					)
 				)
 					return;
@@ -281,7 +283,7 @@ function setUp(box) {
 			if (bound) WS.saveText(T.FILE, css());
 			else localStorage.setItem(DRAFT_KEY, JSON.stringify(state));
 		} catch (e) {
-			status.textContent = 'Not saved: ' + e.message;
+			status.textContent = `Not saved: ${e.message}`;
 		}
 	}
 	window.addEventListener('pagehide', save);
@@ -303,16 +305,16 @@ function setUp(box) {
 			);
 			return;
 		}
-		const name = '“' + WS.instanceName() + '”';
+		const name = `“${WS.instanceName()}”`;
 		if (bound) {
-			bar.append('Editing ' + T.FILE + ' of the loaded instance ' + name + '; changes are saved there. ');
+			bar.append(`Editing ${T.FILE} of the loaded instance ${name}; changes are saved there. `);
 		} else {
 			bar.append(
-				'The loaded instance ' + name + ' has no ' + T.FILE + ' yet. ',
+				`The loaded instance ${name} has no ${T.FILE} yet. `,
 				button('Add this one', () => {
 					bound = true;
 					WS.saveText(T.FILE, css());
-					status.textContent = 'Added ' + T.FILE + ' to the loaded instance.';
+					status.textContent = `Added ${T.FILE} to the loaded instance.`;
 					renderBar();
 				}),
 			);
@@ -344,7 +346,7 @@ function setUp(box) {
 			notes.push(
 				ratioText(result.ratio) +
 					' ' +
-					(isText ? 'on “' + T.labelOf(pair.on) + '”' : 'under “' + T.labelOf(pair.fg) + '”') +
+					(isText ? `on “${T.labelOf(pair.on)}”` : `under “${T.labelOf(pair.fg)}”`) +
 					', needs ' +
 					pair.min +
 					':1' +
@@ -355,7 +357,7 @@ function setUp(box) {
 			close
 				.filter((hit) => hit.mode === c.mode)
 				.forEach((hit) =>
-					notes.push('Close to the state colour “' + T.labelOf(hit.state) + '”: the two are easily confused.'),
+					notes.push(`Close to the state colour “${T.labelOf(hit.state)}”: the two are easily confused.`),
 				);
 		}
 		return notes;
@@ -370,7 +372,7 @@ function setUp(box) {
 		sample.style.background = T.toHex(r.bg);
 		return el('td', { class: r.ok ? '' : 'cfg-theme-fail' }, [
 			sample,
-			' ' + ratioText(r.ratio) + (r.ok ? '' : ' too low'),
+			` ${ratioText(r.ratio)}${r.ok ? '' : ' too low'}`,
 		]);
 	}
 
@@ -393,7 +395,7 @@ function setUp(box) {
 							el('tr', {}, [
 								el('td', { text: T.labelOf(pair.fg) }),
 								el('td', { text: T.labelOf(pair.on) }),
-								el('td', { text: pair.min + ':1' }),
+								el('td', { text: `${pair.min}:1` }),
 								result(pair, 'light'),
 								result(pair, 'dark'),
 							]),
@@ -448,7 +450,7 @@ function setUp(box) {
 						' colour pairs have too little contrast (' +
 						failing(before) +
 						' without your changes). They are marked in the form and in the contrast table. You can keep them.'
-				: '✓ All ' + total + ' colour pairs have enough contrast.',
+				: `✓ All ${total} colour pairs have enough contrast.`,
 		);
 		summary.classList.toggle('cfg-theme-bad', n > 0);
 		renderTable(pairs);
@@ -472,9 +474,8 @@ function setUp(box) {
 	} else {
 		try {
 			const draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
-			if (draft && typeof draft.rest === 'string' && draft.values && draft.values.light && draft.values.dark)
-				state = draft;
-		} catch (e) {}
+			if (draft && typeof draft.rest === 'string' && draft.values?.light && draft.values.dark) state = draft;
+		} catch {}
 		fill();
 	}
 	render();

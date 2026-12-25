@@ -1,6 +1,6 @@
 /* Unit tests of the compose generator (site/assets/composegen.js). */
 import * as C from '../../site/assets/composegen.js';
-import { test, eq } from '../sourcetest/harness.js';
+import { eq, test } from '../sourcetest/harness.js';
 
 const pin = window.COMPOSE_PIN;
 const build = (input) => C.build(input, pin);
@@ -9,10 +9,10 @@ const has = (text, part) => eq(text.indexOf(part) >= 0 ? part : text, part);
 const lacks = (text, part) => eq(text.indexOf(part) >= 0 ? text : 'absent', 'absent');
 
 Object.keys(inputs).forEach((name) => {
-	test('compose: ' + name + ' gives ' + name + '.yaml', () => {
+	test(`compose: ${name} gives ${name}.yaml`, () => {
 		const got = build(inputs[name]);
 		eq(got.problems, []);
-		eq(got.compose, (window.COMPOSE_FILES || {})[name]);
+		eq(got.compose, window.COMPOSE_FILES?.[name]);
 	});
 });
 
@@ -31,7 +31,8 @@ test('compose: without input no OL_ variable is written', () => {
 	const got = build({});
 	lacks(got.compose, 'OL_');
 	lacks(got.run, 'OL_');
-	has(got.compose, 'image: ghcr.io/schreibtischhelden/openlitfass:0.15.0@' + pin.digest);
+	has(got.compose, `image: ghcr.io/schreibtischhelden/openlitfass:0.15.0@${pin.digest}`);
+	// biome-ignore lint/suspicious/noTemplateCurlyInString: the text of the generated file, not a template
 	has(got.run, '-v "${PWD}/my-calendar:/instance"');
 	has(got.run, '-p 127.0.0.1:8080:8080');
 });
@@ -70,11 +71,12 @@ test('compose: without the pin file the version is asked for', () => {
 });
 
 test('compose: the pin is read from the Dockerfile', () => {
-	eq(C.parsePin('# a comment\nFROM ghcr.io/schreibtischhelden/openlitfass:0.15.0@' + pin.digest + '\n'), pin);
+	eq(C.parsePin(`# a comment\nFROM ghcr.io/schreibtischhelden/openlitfass:0.15.0@${pin.digest}\n`), pin);
 	eq(C.parsePin('FROM ghcr.io/schreibtischhelden/openlitfass:latest'), null);
 });
 
 test('compose: paths are quoted for the shell and for YAML', () => {
+	// biome-ignore lint/suspicious/noTemplateCurlyInString: the text of the generated file, not a template
 	has(build({ folder: 'a "$x" `y`' }).run, '-v "${PWD}/a \\"\\$x\\" \\`y\\`:/instance"');
 	has(build({ folder: 'a$b' }).compose, '"./a$$b:/instance"');
 	has(build({ folder: '/srv/my calendar' }).run, "-v '/srv/my calendar:/instance'");
@@ -89,6 +91,7 @@ test('compose: secrets are files or come from .env, never inline', () => {
 	has(files.run, '-e OL_AUTH_ONE_FILE=/run/secrets/one');
 	lacks(files.env, 'OL_AUTH_ONE');
 	const env = build({ credentials: 'OL_AUTH_ONE', credentialsFrom: 'env' });
+	// biome-ignore lint/suspicious/noTemplateCurlyInString: the text of the generated file, not a template
 	has(env.compose, 'OL_AUTH_ONE: "${OL_AUTH_ONE:?set OL_AUTH_ONE in .env}"');
 	has(env.run, '-e OL_AUTH_ONE ');
 	has(env.env, "OL_AUTH_ONE=''");

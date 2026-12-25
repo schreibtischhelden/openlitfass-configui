@@ -42,7 +42,7 @@ function isText(path) {
 
 /* site/<name>.md -> site/<name>.html */
 function htmlPath(page) {
-	return 'site/' + page.slice(PAGES_DIR.length).replace(/\.md$/i, '') + '.html';
+	return `site/${page.slice(PAGES_DIR.length).replace(/\.md$/i, '')}.html`;
 }
 
 let state = read();
@@ -50,8 +50,8 @@ let state = read();
 function read() {
 	try {
 		const raw = JSON.parse(localStorage.getItem(KEY) || 'null');
-		if (raw && raw.files && typeof raw.files === 'object') return raw;
-	} catch (e) {}
+		if (raw?.files && typeof raw.files === 'object') return raw;
+	} catch {}
 	return null;
 }
 
@@ -59,7 +59,7 @@ function persist() {
 	try {
 		if (state) localStorage.setItem(KEY, JSON.stringify(state));
 		else localStorage.removeItem(KEY);
-	} catch (e) {
+	} catch {
 		throw new Error('The browser storage is full or blocked; the instance cannot be kept.');
 	}
 	listeners.forEach((fn) => fn());
@@ -68,7 +68,7 @@ function persist() {
 function sortedPaths() {
 	const rank = (p) => {
 		const root = ROOT_FILES.indexOf(p);
-		if (root >= 0) return '0' + root;
+		if (root >= 0) return `0${root}`;
 		return (p.indexOf('sources/') === 0 ? '1' : p.indexOf('inbox/') === 0 ? '2' : isText(p) ? '3' : '4') + p;
 	};
 	return Object.keys(state ? state.files : {}).sort((a, b) => (rank(a) < rank(b) ? -1 : rank(a) > rank(b) ? 1 : 0));
@@ -78,21 +78,21 @@ function parse(text) {
 	try {
 		const obj = JSON.parse(String(text).replace(/^﻿/, ''));
 		return obj && typeof obj === 'object' && !Array.isArray(obj) ? obj : null;
-	} catch (e) {
+	} catch {
 		return null;
 	}
 }
 
 /* JSON with sorted keys, to compare content regardless of key order */
 function canonical(value) {
-	if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
+	if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
 	if (value && typeof value === 'object') {
 		return (
 			'{' +
 			Object.keys(value)
 				.sort()
 				.filter((k) => value[k] !== undefined)
-				.map((k) => JSON.stringify(k) + ':' + canonical(value[k]))
+				.map((k) => `${JSON.stringify(k)}:${canonical(value[k])}`)
 				.join(',') +
 			'}'
 		);
@@ -101,7 +101,7 @@ function canonical(value) {
 }
 
 function format(obj) {
-	return JSON.stringify(obj, null, 2) + '\n';
+	return `${JSON.stringify(obj, null, 2)}\n`;
 }
 
 /* where a file belongs in the instance, or '' if it is not a config file */
@@ -109,15 +109,15 @@ function classify(path, text) {
 	const rel = path.replace(/\\/g, '/').replace(/^\/+/, '');
 	if (ROOT_FILES.indexOf(rel) >= 0) return rel;
 	if (/^(sources|inbox)\/[^/]+\.json$/i.test(rel)) return rel.replace(/^(sources|inbox)/i, (m) => m.toLowerCase());
-	if (isPage(rel)) return PAGES_DIR + rel.slice(PAGES_DIR.length).replace(/\.md$/i, '') + '.md';
-	if (isHtmlPage(rel)) return 'site/' + rel.slice(5).replace(/\.html$/i, '') + '.html';
+	if (isPage(rel)) return `${PAGES_DIR + rel.slice(PAGES_DIR.length).replace(/\.md$/i, '')}.md`;
+	if (isHtmlPage(rel)) return `site/${rel.slice(5).replace(/\.html$/i, '')}.html`;
 	if (rel.toLowerCase() === CUSTOM_SCRIPT) return CUSTOM_SCRIPT;
 	if (THEME_PATH.test(rel)) return THEME;
 	if (rel.indexOf('/') >= 0 || !/\.json$/i.test(rel)) return '';
 	const obj = parse(text);
 	if (!obj) return '';
-	if (typeof obj.type === 'string' && typeof obj.url === 'string') return 'sources/' + rel;
-	if (typeof obj.title === 'string' && (obj.date || obj.repeat)) return 'inbox/' + rel;
+	if (typeof obj.type === 'string' && typeof obj.url === 'string') return `sources/${rel}`;
+	if (typeof obj.title === 'string' && (obj.date || obj.repeat)) return `inbox/${rel}`;
 	return '';
 }
 
@@ -162,6 +162,7 @@ function loadZip() {
 
 /* entries: [{ path, file }] (path relative to what was picked or dropped)
    or [{ path, read }]; origin: where a replacing import came from */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing code, not restructured in #112
 async function importEntries(entries, replace, origin) {
 	// only the paths first: a picked instance folder also holds data/,
 	// public/ and .git/, which are never read
@@ -261,7 +262,7 @@ function clear() {
 
 function categoryNames() {
 	const cats = get('categories.json');
-	return cats && Array.isArray(cats.categories) ? cats.categories.map((c) => c && c.name).filter(Boolean) : null;
+	return cats && Array.isArray(cats.categories) ? cats.categories.map((c) => c?.name).filter(Boolean) : null;
 }
 
 function placeKeys() {
@@ -269,8 +270,8 @@ function placeKeys() {
 	if (!places || !Array.isArray(places.places)) return null;
 	const keys = [];
 	places.places.forEach((pl) => {
-		if (pl && pl.id) keys.push(pl.id);
-		((pl && pl.refs) || []).forEach((r) => keys.push(r));
+		if (pl?.id) keys.push(pl.id);
+		(pl?.refs || []).forEach((r) => keys.push(r));
 	});
 	return keys;
 }
@@ -279,6 +280,7 @@ function placeKeys() {
    { path, where, value, set(obj, newValue) } */
 function categoryRefs(only) {
 	const refs = [];
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: existing code, not restructured in #112
 	sortedPaths().forEach((path) => {
 		if (only && path !== only) return;
 		const obj = get(path);
@@ -287,7 +289,7 @@ function categoryRefs(only) {
 			Object.keys(obj.categoryMap || {}).forEach((from) =>
 				refs.push({
 					path: path,
-					where: 'category map “' + from + '”',
+					where: `category map “${from}”`,
 					value: obj.categoryMap[from],
 					set: (o, v) => {
 						o.categoryMap[from] = v;
@@ -298,7 +300,7 @@ function categoryRefs(only) {
 				if (r && typeof r.category === 'string')
 					refs.push({
 						path: path,
-						where: 'category rule “' + r.regex + '”',
+						where: `category rule “${r.regex}”`,
 						value: r.category,
 						set: (o, v) => {
 							o.categoryRules[i].category = v;
@@ -315,7 +317,7 @@ function categoryRefs(only) {
 					},
 				}),
 			);
-			const rule = obj.mapping && obj.mapping.category;
+			const rule = obj.mapping?.category;
 			if (rule && typeof rule.default === 'string')
 				refs.push({
 					path: path,
@@ -359,7 +361,7 @@ function placeRefs(only) {
 				},
 			});
 		}
-		const rule = obj.mapping && obj.mapping.placeRef;
+		const rule = obj.mapping?.placeRef;
 		if (path.indexOf('sources/') === 0 && rule && typeof rule.default === 'string') {
 			refs.push({
 				path: path,
@@ -395,15 +397,13 @@ function dayListProblems(obj) {
 	const problems = [];
 	const lists = dayLists(obj);
 	Object.keys(obj || {}).forEach((name) => {
-		if (!Array.isArray(obj[name])) problems.push('“' + name + '” is not a list of days.');
-		if (parseDay(name)) problems.push('The list name “' + name + '” looks like a day; pick another name.');
+		if (!Array.isArray(obj[name])) problems.push(`“${name}” is not a list of days.`);
+		if (parseDay(name)) problems.push(`The list name “${name}” looks like a day; pick another name.`);
 	});
 	Object.keys(lists).forEach((name) => {
 		lists[name].forEach((entry) => {
 			if (!parseDay(entry) && !(entry.trim() in lists))
-				problems.push(
-					'“' + name + '”: “' + entry + '” is neither a day (YYYY-MM-DD, MM-DD, *-DD, easter±N) nor a list.',
-				);
+				problems.push(`“${name}”: “${entry}” is neither a day (YYYY-MM-DD, MM-DD, *-DD, easter±N) nor a list.`);
 		});
 	});
 	const reported = {};
@@ -413,7 +413,7 @@ function dayListProblems(obj) {
 			const key = cycle.slice(0, -1).slice().sort().join('\n');
 			if (!reported[key]) {
 				reported[key] = true;
-				problems.push('The list “' + name + '” includes itself (' + cycle.join(' → ') + ').');
+				problems.push(`The list “${name}” includes itself (${cycle.join(' → ')}).`);
 			}
 			return;
 		}
@@ -436,7 +436,7 @@ function dayListRefs(only) {
 	sortedPaths().forEach((path) => {
 		if (path.indexOf('inbox/') !== 0 || (only && path !== only)) return;
 		const obj = get(path);
-		const repeat = obj && obj.repeat;
+		const repeat = obj?.repeat;
 		if (!repeat || typeof repeat !== 'object') return;
 		['dates', 'except'].forEach((key) => {
 			(Array.isArray(repeat[key]) ? repeat[key] : []).forEach((entry, i) => {
@@ -527,7 +527,7 @@ function formatProblems() {
 		];
 	if (now.state === 'outdated' || !state.files[THEME]) return [];
 	const names = MIGRATIONS.outdatedTokens(state.files[THEME], now.version);
-	const list = Object.keys(names).map((name) => name + ' → ' + names[name]);
+	const list = Object.keys(names).map((name) => `${name} → ${names[name]}`);
 	return list.length
 		? [
 				{
@@ -564,7 +564,7 @@ function coreProblems(presets) {
 		// day lists that do not exist are reported with the other references
 		const fileCtx = kind === 'inbox' ? {} : ctx;
 		CORE.file(path, obj, fileCtx).forEach((text) =>
-			problems.push({ path: path, text: CORE.effect(kind) + ': ' + text + '.' }),
+			problems.push({ path: path, text: `${CORE.effect(kind)}: ${text}.` }),
 		);
 	});
 	return problems;
@@ -579,14 +579,14 @@ function check(opts) {
 		if (!isText(path) && !get(path)) problems.push({ path: path, text: 'is not valid JSON.' });
 	});
 	problems.push(...formatProblems());
-	problems.push(...coreProblems(opts && opts.presets));
+	problems.push(...coreProblems(opts?.presets));
 	const cats = categoryNames();
 	if (cats) {
 		categoryRefs().forEach((r) => {
 			if (cats.indexOf(r.value) < 0)
 				problems.push({
 					path: r.path,
-					text: r.where + ': “' + r.value + '” is not a category in categories.json (shown with the fallback icon).',
+					text: `${r.where}: “${r.value}” is not a category in categories.json (shown with the fallback icon).`,
 				});
 		});
 	} else if (categoryRefs().length) {
@@ -599,7 +599,7 @@ function check(opts) {
 	if (places) {
 		placeRefs().forEach((r) => {
 			if (places.indexOf(r.value) < 0)
-				problems.push({ path: r.path, text: r.where + ': “' + r.value + '” is not an id or ref in places.json.' });
+				problems.push({ path: r.path, text: `${r.where}: “${r.value}” is not an id or ref in places.json.` });
 		});
 	}
 	const holidays = get('holidays.json');
@@ -642,49 +642,49 @@ const renameCategory = (from, to, skip) => rename(categoryRefs(), from, to, skip
 const renamePlace = (from, to, skip) => rename(placeRefs(), from, to, skip);
 const renameDayList = (from, to, skip) => rename(dayListRefs(), from, to, skip);
 const loadedAt = () => (state ? state.loaded : null);
-const origin = () => (state && state.origin) || null;
+const origin = () => state?.origin || null;
 const onChange = (fn) => listeners.push(fn);
 
 export {
 	active,
-	sortedPaths as paths,
-	list,
-	has,
+	CUSTOM_SCRIPT,
+	categoryNames,
+	categoryRefs,
+	check,
+	clear,
+	dayListNames,
+	dayListProblems,
+	dayListRefs,
+	dayLists,
+	FOLDERS,
 	get,
-	save,
-	text,
-	saveText,
+	has,
+	htmlPath,
+	importEntries,
+	instanceName,
+	isHtmlPage,
 	isPage,
+	list,
+	loadedAt,
+	migrate,
+	migration,
+	move,
+	onChange,
+	origin,
+	PAGES_DIR,
 	pageName,
 	pages,
-	isHtmlPage,
-	htmlPath,
-	CUSTOM_SCRIPT,
-	move,
-	remove,
-	clear,
-	importEntries,
-	categoryNames,
-	placeKeys,
-	categoryRefs,
-	placeRefs,
-	renameCategory,
-	renamePlace,
 	parseDay,
-	dayLists,
-	dayListProblems,
-	dayListNames,
-	dayListRefs,
+	placeKeys,
+	placeRefs,
+	remove,
+	renameCategory,
 	renameDayList,
-	migration,
-	migrate,
+	renamePlace,
+	save,
+	saveText,
+	sortedPaths as paths,
 	THEME,
-	check,
-	instanceName,
-	loadedAt,
-	origin,
+	text,
 	zip,
-	onChange,
-	FOLDERS,
-	PAGES_DIR,
 };

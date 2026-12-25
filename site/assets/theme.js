@@ -310,7 +310,7 @@ function parse(text) {
 
 function toHex(c, withAlpha) {
 	const two = (n) => Math.round(n).toString(16).padStart(2, '0');
-	return '#' + two(c.r) + two(c.g) + two(c.b) + (withAlpha && c.a < 1 ? two(c.a * 255) : '');
+	return `#${two(c.r)}${two(c.g)}${two(c.b)}${withAlpha && c.a < 1 ? two(c.a * 255) : ''}`;
 }
 
 /* c over an opaque ground */
@@ -321,7 +321,7 @@ function over(c, ground) {
 
 const linear = (n) => {
 	const s = n / 255;
-	return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+	return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
 };
 
 const luminance = (c) => 0.2126 * linear(c.r) + 0.7152 * linear(c.g) + 0.0722 * linear(c.b);
@@ -393,7 +393,7 @@ function specificity(selector) {
 /* a media condition with the system set to mode */
 function mediaMatches(condition, mode) {
 	const scheme = /\(\s*prefers-color-scheme\s*:\s*(light|dark)\s*\)/gi;
-	const text = condition.replace(scheme, (all, wanted) =>
+	const text = condition.replace(scheme, (_all, wanted) =>
 		wanted.toLowerCase() === mode ? '(min-width: 0px)' : '(max-width: -1px)',
 	);
 	return window.matchMedia(text).matches;
@@ -419,7 +419,7 @@ function read(css) {
 				.filter((s) => {
 					try {
 						return root.matches(s);
-					} catch (e) {
+					} catch {
 						return false;
 					}
 				})
@@ -494,24 +494,24 @@ function join(rest, values) {
 	const order = Object.keys(DEFAULTS.light);
 	const names = (map) => Object.keys(map).sort((a, b) => order.indexOf(a) - order.indexOf(b));
 	names(values.light).forEach((name) => {
-		blocks[known.ownDark(name) ? 'light' : 'shared'].push(name + ': ' + values.light[name] + ';');
+		blocks[known.ownDark(name) ? 'light' : 'shared'].push(`${name}: ${values.light[name]};`);
 	});
-	names(values.dark).forEach((name) => blocks.dark.push(name + ': ' + values.dark[name] + ';'));
+	names(values.dark).forEach((name) => blocks.dark.push(`${name}: ${values.dark[name]};`));
 	if (!blocks.shared.length && !blocks.light.length && !blocks.dark.length) return rest;
 	const lines = [START];
 	const rule = (selector, list, indent) => {
-		lines.push(indent + selector + ' {');
-		list.forEach((line) => lines.push(indent + '  ' + line));
-		lines.push(indent + '}');
+		lines.push(`${indent + selector} {`);
+		list.forEach((line) => lines.push(`${indent}  ${line}`));
+		lines.push(`${indent}}`);
 	};
 	if (blocks.shared.length) rule(':root', blocks.shared, '');
 	// the system's scheme and the visitor's own choice, as in tokens.css
 	MODES.forEach((mode) => {
 		if (!blocks[mode].length) return;
-		lines.push('@media (prefers-color-scheme: ' + mode + ') {');
-		rule(':root:not([data-theme="' + (mode === 'light' ? 'dark' : 'light') + '"])', blocks[mode], '  ');
+		lines.push(`@media (prefers-color-scheme: ${mode}) {`);
+		rule(`:root:not([data-theme="${mode === 'light' ? 'dark' : 'light'}"])`, blocks[mode], '  ');
 		lines.push('}');
-		rule('[data-theme="' + mode + '"]', blocks[mode], '');
+		rule(`[data-theme="${mode}"]`, blocks[mode], '');
 	});
 	lines.push(END, '');
 	return rest + (rest && !/\n$/.test(rest) ? '\n' : '') + (rest.trim() ? '\n' : '') + lines.join('\n');
@@ -616,24 +616,24 @@ function closeStates(set) {
 const FILE = 'site/css/theme.css';
 
 export {
-	FILE,
-	MODES,
-	DEFAULTS,
-	ROLES,
-	NOT_OFFERED,
-	GROUNDS,
-	PAIRS,
-	labelOf,
-	groundTokens,
-	parse,
-	toHex,
+	base,
+	closeStates,
+	colours,
 	contrast,
+	DEFAULTS,
 	distance,
+	FILE,
+	GROUNDS,
+	groundTokens,
+	join,
+	labelOf,
+	MODES,
+	NOT_OFFERED,
+	PAIRS,
+	pairs,
+	parse,
+	ROLES,
 	read,
 	split,
-	join,
-	base,
-	colours,
-	pairs,
-	closeStates,
+	toHex,
 };

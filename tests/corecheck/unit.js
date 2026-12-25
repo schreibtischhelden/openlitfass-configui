@@ -7,7 +7,7 @@ import * as CORE from '../../site/assets/corecheck.js';
 import { CORE_SCHEMA } from '../../site/assets/coreschema.js';
 import { LATEST } from '../../site/assets/migrations.js';
 import * as WS from '../../site/assets/workspace.js';
-import { canonical, test, eq, ok } from '../sourcetest/harness.js';
+import { canonical, eq, ok, test } from '../sourcetest/harness.js';
 
 const CASES = window.CORECHECK_CASES || [];
 
@@ -28,12 +28,12 @@ function context(files, presets) {
 test('core check: the cases cover every kind of file, accepted and refused', () => {
 	const seen = {};
 	CASES.forEach((c) => {
-		seen[CORE.kindOf(c.file) + ' ' + c.want] = true;
+		seen[`${CORE.kindOf(c.file)} ${c.want}`] = true;
 	});
 	eq(
 		Object.keys(seen).sort(),
 		['categories', 'inbox', 'instance', 'places', 'source'].reduce(
-			(all, kind) => all.concat([kind + ' ok', kind + ' rejected']),
+			(all, kind) => all.concat([`${kind} ok`, `${kind} rejected`]),
 			[],
 		),
 	);
@@ -42,7 +42,7 @@ test('core check: the cases cover every kind of file, accepted and refused', () 
 CASES.forEach((c) => {
 	// the presets come with the core
 	if (c.presets && !window.CORE_PRESETS) return;
-	test('core check: ' + c.name, () => {
+	test(`core check: ${c.name}`, () => {
 		// Act
 		const problems = CORE.file(
 			c.file,
@@ -189,7 +189,7 @@ test('loaded instance: what stops the core is reported with file and field, and 
 	};
 	await WS.importEntries(entries(files), true);
 	// Act
-	const problems = WS.check().map((p) => p.path + ' ' + p.text);
+	const problems = WS.check().map((p) => `${p.path} ${p.text}`);
 	const kept = WS.get('instance.json').fuzzy_merge;
 	WS.clear();
 	// Assert
@@ -245,7 +245,7 @@ test('loaded instance: sources with a preset are checked with the presets of the
 		true,
 	);
 	const without = WS.check();
-	const withPresets = WS.check({ presets: { widget: preset } }).map((p) => p.path + ' ' + p.text);
+	const withPresets = WS.check({ presets: { widget: preset } }).map((p) => `${p.path} ${p.text}`);
 	WS.clear();
 	eq(without, []);
 	eq(withPresets, [

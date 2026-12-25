@@ -1,3 +1,4 @@
+// biome-ignore-all lint/style/noExcessiveLinesPerFile: split in #114
 /* openLitfass config: test mode for sources. Runs a source configuration
    against a pasted sample of what the source's URL returns (an HTML page, a
    JSON response, an RSS feed or an iCalendar file) and reports what
@@ -23,11 +24,7 @@ const DEFAULT_TZ = 'Europe/Berlin';
 // unicode.IsSpace
 const GO_SPACE =
 	'\t\n\v\f\r \u0085\u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000';
-const GO_SPACE_RUN = new RegExp('[' + GO_SPACE + ']+', 'u');
-
-function isGoSpace(ch) {
-	return GO_SPACE.indexOf(ch) >= 0;
-}
+const GO_SPACE_RUN = new RegExp(`[${GO_SPACE}]+`, 'u');
 
 function trimSet(s, set, left, right) {
 	let a = 0;
@@ -160,11 +157,11 @@ const GENERAL_CATEGORIES = [
 ];
 
 function hexEscape(cp) {
-	return '\\u{' + cp.toString(16) + '}';
+	return `\\u{${cp.toString(16)}}`;
 }
 
 function rangesToClass(ranges) {
-	return ranges.map((r) => (r[0] === r[1] ? hexEscape(r[0]) : hexEscape(r[0]) + '-' + hexEscape(r[1]))).join('');
+	return ranges.map((r) => (r[0] === r[1] ? hexEscape(r[0]) : `${hexEscape(r[0])}-${hexEscape(r[1])}`)).join('');
 }
 
 function complement(ranges) {
@@ -182,9 +179,9 @@ let modifiersSupported = null;
 function jsModifiers() {
 	if (modifiersSupported === null) {
 		try {
-			new RegExp('(?i:a)');
+			/(?i:a)/;
 			modifiersSupported = true;
-		} catch (e) {
+		} catch {
 			modifiersSupported = false;
 		}
 	}
@@ -197,6 +194,8 @@ function jsModifiers() {
    pattern. Named groups become plain groups; the names are returned.
    Throws RegexError for what Go rejects (lookaround, backreferences,
    nested repetition, …) and for what can't be translated. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: split in #114
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: split in #114
 function translateRegexp(src) {
 	const chars = Array.from(src);
 	const n = chars.length;
@@ -210,7 +209,7 @@ function translateRegexp(src) {
 	let repeated = false; // the last item is a repetition
 
 	const top = () => stack[stack.length - 1];
-	const goErr = (msg) => new RegexError('go', 'error parsing regexp: ' + msg + ' in `' + src + '`');
+	const goErr = (msg) => new RegexError('go', `error parsing regexp: ${msg} in \`${src}\``);
 
 	function readFlags(start) {
 		// (?flags) or (?flags: ; returns [flags, closer, next index]
@@ -228,7 +227,7 @@ function translateRegexp(src) {
 			if ('imsU'.indexOf(c) < 0) break;
 			set[c] = !neg;
 		}
-		throw goErr('invalid or unsupported Perl syntax: `' + chars.slice(start - 2, Math.min(n, j + 1)).join('') + '`');
+		throw goErr(`invalid or unsupported Perl syntax: \`${chars.slice(start - 2, Math.min(n, j + 1)).join('')}\``);
 	}
 
 	function modifierGroup(from, to) {
@@ -240,13 +239,13 @@ function translateRegexp(src) {
 		});
 		if (!on && !off) return '';
 		if (!jsModifiers())
-			throw new RegexError(
-				'js',
-				'this browser can’t apply (?' + on + (off ? '-' + off : '') + ') to part of a pattern',
-			);
-		return '(?' + on + (off ? '-' + off : '') + ':';
+			throw new RegexError('js', `this browser can’t apply (?${on}${off ? `-${off}` : ''}) to part of a pattern`);
+		return `(?${on}${off ? `-${off}` : ''}:`;
 	}
 
+	// biome-ignore lint/suspicious/noShadowRestrictedNames: a local helper for regular expression escapes, not the global
+	// biome-ignore lint/complexity/noExcessiveLinesPerFunction: split in #114
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: split in #114
 	function escape(inClass) {
 		// at chars[i] === '\\'; returns the JavaScript text, or a
 		// { ranges } object inside classes
@@ -258,15 +257,15 @@ function translateRegexp(src) {
 			case 'D':
 			case 'w':
 			case 'W':
-				return '\\' + c;
+				return `\\${c}`;
 			case 's':
-				return inClass ? rangesToClass(SPACE_RANGES) : '[' + rangesToClass(SPACE_RANGES) + ']';
+				return inClass ? rangesToClass(SPACE_RANGES) : `[${rangesToClass(SPACE_RANGES)}]`;
 			case 'S':
-				return inClass ? rangesToClass(complement(SPACE_RANGES)) : '[^' + rangesToClass(SPACE_RANGES) + ']';
+				return inClass ? rangesToClass(complement(SPACE_RANGES)) : `[^${rangesToClass(SPACE_RANGES)}]`;
 			case 'b':
 			case 'B':
-				if (inClass) throw goErr('invalid escape sequence: `\\' + c + '`');
-				return '\\' + c;
+				if (inClass) throw goErr(`invalid escape sequence: \`\\${c}\``);
+				return `\\${c}`;
 			case 'A':
 				if (inClass) throw goErr('invalid escape sequence: `\\A`');
 				return '(?<![\\s\\S])';
@@ -290,12 +289,12 @@ function translateRegexp(src) {
 					const end = chars.indexOf('}', i);
 					const hex = end < 0 ? '' : chars.slice(i + 1, end).join('');
 					if (!/^[0-9a-fA-F]+$/.test(hex) || parseInt(hex, 16) > 0x10ffff)
-						throw goErr('invalid escape sequence: `\\x{' + hex + '`');
+						throw goErr(`invalid escape sequence: \`\\x{${hex}\``);
 					i = end + 1;
 					return hexEscape(parseInt(hex, 16));
 				}
 				const hex = chars.slice(i, i + 2).join('');
-				if (!/^[0-9a-fA-F]{2}$/.test(hex)) throw goErr('invalid escape sequence: `\\x' + hex + '`');
+				if (!/^[0-9a-fA-F]{2}$/.test(hex)) throw goErr(`invalid escape sequence: \`\\x${hex}\``);
 				i += 2;
 				return hexEscape(parseInt(hex, 16));
 			}
@@ -304,7 +303,7 @@ function translateRegexp(src) {
 				let name;
 				if (chars[i] === '{') {
 					const end = chars.indexOf('}', i);
-					if (end < 0) throw goErr('invalid character class range: `\\' + c + '{`');
+					if (end < 0) throw goErr(`invalid character class range: \`\\${c}{\``);
 					name = chars.slice(i + 1, end).join('');
 					i = end + 1;
 				} else {
@@ -319,18 +318,18 @@ function translateRegexp(src) {
 				let prop;
 				if (name === 'Any') prop = null;
 				else if (GENERAL_CATEGORIES.indexOf(name) >= 0) prop = name;
-				else if (/^[A-Z][A-Za-z_]*$/.test(name)) prop = 'Script=' + name;
-				else throw goErr('invalid character class range: `\\' + c + '{' + name + '}`');
+				else if (/^[A-Z][A-Za-z_]*$/.test(name)) prop = `Script=${name}`;
+				else throw goErr(`invalid character class range: \`\\${c}{${name}}\``);
 				if (prop === null) {
 					if (negate) return inClass ? '' : '[^\\s\\S]';
 					return inClass ? '\\u{0}-\\u{10ffff}' : '[\\s\\S]';
 				}
 				try {
-					new RegExp('\\p{' + prop + '}', 'u');
-				} catch (e) {
-					throw goErr('invalid character class range: `\\' + c + '{' + name + '}`');
+					new RegExp(`\\p{${prop}}`, 'u');
+				} catch {
+					throw goErr(`invalid character class range: \`\\${c}{${name}}\``);
 				}
-				return '\\' + (negate ? 'P' : 'p') + '{' + prop + '}';
+				return `\\${negate ? 'P' : 'p'}{${prop}}`;
 			}
 			case 'Q': {
 				if (inClass) throw new RegexError('js', '\\Q…\\E inside [ ] is not supported by the test mode');
@@ -353,12 +352,12 @@ function translateRegexp(src) {
 				digits += chars[i];
 				i++;
 			}
-			if (c !== '0' && digits.length === 1) throw goErr('invalid escape sequence: `\\' + c + '`');
+			if (c !== '0' && digits.length === 1) throw goErr(`invalid escape sequence: \`\\${c}\``);
 			return hexEscape(parseInt(digits, 8));
 		}
 		const cp = c.codePointAt(0);
 		if (cp < 0x80 && !/[0-9A-Za-z]/.test(c)) return hexEscape(cp);
-		throw goErr('invalid escape sequence: `\\' + c + '`');
+		throw goErr(`invalid escape sequence: \`\\${c}\``);
 	}
 
 	function classAtom(j) {
@@ -368,7 +367,7 @@ function translateRegexp(src) {
 			const end = chars.indexOf(']', j);
 			const m = /^\[:(\^?)([a-z]+):\]$/.exec(chars.slice(j, end + 1).join(''));
 			if (m && POSIX[m[2]]) return { text: rangesToClass(m[1] ? complement(POSIX[m[2]]) : POSIX[m[2]]), next: end + 1 };
-			if (m) throw goErr('invalid character class range: `[:' + m[1] + m[2] + ':]`');
+			if (m) throw goErr(`invalid character class range: \`[:${m[1]}${m[2]}:]\``);
 		}
 		if (c === '\\') {
 			i = j;
@@ -380,6 +379,7 @@ function translateRegexp(src) {
 		return { text: hexEscape(cp), cp: cp, next: j + 1 };
 	}
 
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: split in #114
 	function charClass() {
 		// at chars[i] === '['
 		const start = i;
@@ -392,7 +392,7 @@ function translateRegexp(src) {
 		}
 		let firstItem = true;
 		for (;;) {
-			if (j >= n) throw goErr('missing closing ]: `' + chars.slice(start).join('') + '`');
+			if (j >= n) throw goErr(`missing closing ]: \`${chars.slice(start).join('')}\``);
 			if (chars[j] === ']' && !firstItem) {
 				j++;
 				break;
@@ -403,20 +403,20 @@ function translateRegexp(src) {
 			if (a.cp !== undefined && chars[j] === '-' && j + 1 < n && chars[j + 1] !== ']') {
 				const b = classAtom(j + 1);
 				if (b.cp === undefined || b.cp < a.cp)
-					throw goErr('invalid character class range: `' + chars.slice(j - 1, b.next).join('') + '`');
-				body += a.text + '-' + b.text;
+					throw goErr(`invalid character class range: \`${chars.slice(j - 1, b.next).join('')}\``);
+				body += `${a.text}-${b.text}`;
 				j = b.next;
 			} else {
 				body += a.text;
 			}
 		}
 		i = j;
-		return '[' + (negated ? '^' : '') + body + ']';
+		return `[${negated ? '^' : ''}${body}]`;
 	}
 
 	function emitRepeat(op) {
-		if (!canRepeat) throw goErr('missing argument to repetition operator: `' + op + '`');
-		if (repeated) throw goErr('invalid nested repetition operator: `' + op + '`');
+		if (!canRepeat) throw goErr(`missing argument to repetition operator: \`${op}\``);
+		if (repeated) throw goErr(`invalid nested repetition operator: \`${op}\``);
 		let lazy = false;
 		if (chars[i] === '?') {
 			lazy = true;
@@ -459,8 +459,8 @@ function translateRegexp(src) {
 					const end = chars.indexOf('>', start);
 					const name = end < 0 ? '' : chars.slice(start, end).join('');
 					if (!/^[A-Za-z0-9_]+$/.test(name))
-						throw goErr('invalid named capture: `' + chars.slice(i, end + 1).join('') + '`');
-					if (name in names) throw goErr('duplicate capture group name: `' + name + '`');
+						throw goErr(`invalid named capture: \`${chars.slice(i, end + 1).join('')}\``);
+					if (name in names) throw goErr(`duplicate capture group name: \`${name}\``);
 					groups++;
 					names[name] = groups;
 					stack.push({ flags: Object.assign({}, top().flags), wraps: [] });
@@ -471,7 +471,7 @@ function translateRegexp(src) {
 					out += '(?:';
 					i += 3;
 				} else {
-					if (/^[=!>]|^<[=!]/.test(rest)) throw goErr('invalid or unsupported Perl syntax: `(?' + rest + '`');
+					if (/^[=!>]|^<[=!]/.test(rest)) throw goErr(`invalid or unsupported Perl syntax: \`(?${rest}\``);
 					const [set, closer, next] = readFlags(i + 2);
 					const flags = Object.assign({}, top().flags, set);
 					if (closer === ':') {
@@ -505,8 +505,8 @@ function translateRegexp(src) {
 			continue;
 		}
 		if (c === ')') {
-			if (stack.length === 1) throw goErr('unexpected ): `' + src + '`');
-			out += ')'.repeat(top().wraps.length) + ')';
+			if (stack.length === 1) throw goErr(`unexpected ): \`${src}\``);
+			out += `${')'.repeat(top().wraps.length)})`;
 			stack.pop();
 			i++;
 			canRepeat = true;
@@ -515,7 +515,7 @@ function translateRegexp(src) {
 		}
 		if (c === '|') {
 			const wraps = top().wraps;
-			out += ')'.repeat(wraps.length) + '|' + wraps.join('');
+			out += `${')'.repeat(wraps.length)}|${wraps.join('')}`;
 			i++;
 			canRepeat = false;
 			repeated = false;
@@ -531,7 +531,7 @@ function translateRegexp(src) {
 			if (m) {
 				const min = Number(m[1]);
 				const max = m[2] ? (m[3] === '' ? -1 : Number(m[3])) : min;
-				if (min > 1000 || max > 1000 || (max >= 0 && max < min)) throw goErr('invalid repeat count: `' + m[0] + '`');
+				if (min > 1000 || max > 1000 || (max >= 0 && max < min)) throw goErr(`invalid repeat count: \`${m[0]}\``);
 				i += m[0].length;
 				emitRepeat(m[0]);
 				continue;
@@ -543,7 +543,7 @@ function translateRegexp(src) {
 			continue;
 		}
 		if (c === '}' || c === ']') {
-			out += '\\' + c;
+			out += `\\${c}`;
 		} else if (c === '.') {
 			out += top().flags.s ? '[\\s\\S]' : '[^\\n]';
 		} else if (c === '^' || c === '$') {
@@ -557,14 +557,14 @@ function translateRegexp(src) {
 		canRepeat = true;
 		repeated = false;
 	}
-	if (stack.length > 1) throw goErr('missing closing ): `' + src + '`');
+	if (stack.length > 1) throw goErr(`missing closing ): \`${src}\``);
 	out += ')'.repeat(top().wraps.length);
-	const flags = 'u' + (globalFlags.i ? 'i' : '') + (globalFlags.m ? 'm' : '');
+	const flags = `u${globalFlags.i ? 'i' : ''}${globalFlags.m ? 'm' : ''}`;
 	let re;
 	try {
 		re = new RegExp(out, flags);
 	} catch (e) {
-		throw new RegexError('js', 'the test mode can’t evaluate this pattern (' + e.message + ')');
+		throw new RegexError('js', `the test mode can’t evaluate this pattern (${e.message})`);
 	}
 	return { re: re, names: names };
 }
@@ -612,7 +612,7 @@ function regexValue(rx, s) {
 }
 
 function replaceAll(rx, s, repl) {
-	const re = new RegExp(rx.re.source, rx.re.flags + 'g');
+	const re = new RegExp(rx.re.source, `${rx.re.flags}g`);
 	return s.replace(re, repl);
 }
 
@@ -639,6 +639,7 @@ function decodeEntity(text) {
 
 function unescapeHTML(s) {
 	if (s.indexOf('&') < 0) return s;
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: split in #114
 	return s.replace(/&(#[xX]?)?([0-9A-Za-z]*);?/g, (all, num, name) => {
 		if (num) {
 			const hex = num.length === 2;
@@ -647,17 +648,17 @@ function unescapeHTML(s) {
 			let cp = parseInt(digits, hex ? 16 : 10);
 			if (cp >= 0x80 && cp <= 0x9f) cp = REPLACEMENT_TABLE[cp - 0x80];
 			else if (cp === 0 || (cp >= 0xd800 && cp <= 0xdfff) || cp > 0x10ffff) cp = 0xfffd;
-			const used = '&' + num + digits + (all.endsWith(';') && name === digits ? ';' : '');
+			const used = `&${num}${digits}${all.endsWith(';') && name === digits ? ';' : ''}`;
 			return String.fromCodePoint(cp) + all.slice(used.length);
 		}
 		if (!name) return all;
 		if (all.endsWith(';')) {
-			const v = decodeEntity('&' + name + ';');
+			const v = decodeEntity(`&${name};`);
 			if (v !== null) return v;
 		}
 		// legacy names without ";" (at most 6 letters), longest first
 		for (let j = Math.min(name.length, 6); j > 1; j--) {
-			const v = decodeEntity('&' + name.slice(0, j));
+			const v = decodeEntity(`&${name.slice(0, j)}`);
 			if (v !== null) return v + all.slice(1 + j);
 		}
 		return all;
@@ -690,6 +691,7 @@ function textRegexps() {
 }
 
 function stripInvisible(s) {
+	// biome-ignore lint/suspicious/noMisleadingCharacterClass: the joiners are removed one by one, on purpose
 	return s.replace(/[\u00ad\u200b\u200c\u200d\u2060\ufeff]/g, '');
 }
 
@@ -709,7 +711,7 @@ function truncateRunes(s, limit) {
 	let cut = runes.slice(0, limit).join('');
 	const idx = Math.max(cut.lastIndexOf(' '), cut.lastIndexOf('\n'));
 	if (idx >= 0 && utf8Length(cut.slice(0, idx)) > Math.floor(limit / 2)) cut = cut.slice(0, idx);
-	return trimSet(cut, ' \n,;:.-–', false, true) + ' …';
+	return `${trimSet(cut, ' \n,;:.-–', false, true)} …`;
 }
 
 function cleanMultiline(s) {
@@ -749,7 +751,7 @@ JSONNumber.prototype.toJSON = function () {
 /* JSON.parse that keeps numbers as JSONNumber; where the browser doesn't
    pass the source text to the reviver, the number as JS writes it. */
 function parseJSONKeepNumbers(text) {
-	return JSON.parse(text, function (key, value, context) {
+	return JSON.parse(text, (_key, value, context) => {
 		if (typeof value !== 'number') return value;
 		return new JSONNumber(context && typeof context.source === 'string' ? context.source : String(value));
 	});
@@ -774,26 +776,27 @@ function formatFloat(f) {
 	let eprec = 6;
 	if (eprec > nd && nd >= dp) eprec = nd;
 	if (exp < -4 || exp >= eprec) {
-		const m = digits.length > 1 ? digits[0] + '.' + digits.slice(1) : digits;
-		return sign + m + 'e' + (exp < 0 ? '-' : '+') + String(Math.abs(exp)).padStart(2, '0');
+		const m = digits.length > 1 ? `${digits[0]}.${digits.slice(1)}` : digits;
+		return `${sign + m}e${exp < 0 ? '-' : '+'}${String(Math.abs(exp)).padStart(2, '0')}`;
 	}
-	if (dp <= 0) return sign + '0.' + '0'.repeat(-dp) + digits;
+	if (dp <= 0) return `${sign}0.${'0'.repeat(-dp)}${digits}`;
 	if (dp >= nd) return sign + digits + '0'.repeat(dp - nd);
-	return sign + digits.slice(0, dp) + '.' + digits.slice(dp);
+	return `${sign + digits.slice(0, dp)}.${digits.slice(dp)}`;
 }
 
 /* fmt.Sprintf("%v", v) for values from encoding/json */
-function formatV(v, nested) {
+function formatV(v) {
 	if (v === null || v === undefined) return '<nil>';
 	if (typeof v === 'string') return v;
 	if (typeof v === 'number') return formatFloat(v);
 	if (v instanceof JSONNumber) return v.text;
 	if (typeof v === 'boolean') return String(v);
-	if (Array.isArray(v)) return '[' + v.map((x) => formatV(x, true)).join(' ') + ']';
+	if (Array.isArray(v)) return `[${v.map((x) => formatV(x)).join(' ')}]`;
 	const keys = Object.keys(v).sort();
-	return 'map[' + keys.map((k) => k + ':' + formatV(v[k], true)).join(' ') + ']';
+	return `map[${keys.map((k) => `${k}:${formatV(v[k])}`).join(' ')}]`;
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: split in #114
 function getPath(node, path) {
 	if (path === '') return node === null || node === undefined ? undefined : node;
 	let cur = node;
@@ -801,7 +804,7 @@ function getPath(node, path) {
 	for (let k = 0; k < parts.length; k++) {
 		const p = parts[k];
 		if (isMap(cur)) {
-			if (!Object.prototype.hasOwnProperty.call(cur, p)) return undefined;
+			if (!Object.hasOwn(cur, p)) return undefined;
 			cur = cur[p];
 		} else if (Array.isArray(cur)) {
 			if (!/^[+-]?\d+$/.test(p)) return undefined;
@@ -928,6 +931,8 @@ function startsWithLower(s) {
 	return c >= 97 && c <= 122;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: split in #114
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: split in #114
 function nextStdChunk(layout) {
 	for (let i = 0; i < layout.length; i++) {
 		const c = layout[i];
@@ -1123,10 +1128,12 @@ function daysIn(month, year) {
 
 /* time.parse: the wall clock fields and the zone the value names, or
    { error } */
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: split in #114
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: split in #114
 function parseLayout(layout, value) {
 	const alayout = layout;
 	const avalue = value;
-	const fail = (msg) => ({ error: 'parsing time “' + avalue + '” as “' + alayout + '”' + (msg ? ': ' + msg : '') });
+	const fail = (msg) => ({ error: `parsing time “${avalue}” as “${alayout}”${msg ? `: ${msg}` : ''}` });
 	let amSet = false;
 	let pmSet = false;
 	let year = 0;
@@ -1142,10 +1149,10 @@ function parseLayout(layout, value) {
 		const before = layout;
 		const chunk = nextStdChunk(layout);
 		const rest = skip(value, chunk.prefix);
-		if (rest === null) return fail('cannot parse “' + value + '” as “' + chunk.prefix + '”');
+		if (rest === null) return fail(`cannot parse “${value}” as “${chunk.prefix}”`);
 		value = rest;
 		if (chunk.std === 0) {
-			if (value.length !== 0) return fail('extra text: “' + value + '”');
+			if (value.length !== 0) return fail(`extra text: “${value}”`);
 			break;
 		}
 		layout = chunk.suffix;
@@ -1411,7 +1418,7 @@ function parseLayout(layout, value) {
 			default:
 				break;
 		}
-		if (range) return fail(range + ' out of range');
+		if (range) return fail(`${range} out of range`);
 		if (bad)
 			return fail(
 				'cannot parse “' +
@@ -1480,7 +1487,7 @@ function validTimeZone(tz) {
 	try {
 		dtf(tz);
 		return true;
-	} catch (e) {
+	} catch {
 		return false;
 	}
 }
@@ -1574,7 +1581,7 @@ function pad(v, len) {
 /* model.LocalParts */
 function localParts(ms, tz) {
 	const w = wallAt(ms, tz);
-	return [pad(w.year, 4) + '-' + pad(w.month, 2) + '-' + pad(w.day, 2), pad(w.hour, 2) + ':' + pad(w.min, 2)];
+	return [`${pad(w.year, 4)}-${pad(w.month, 2)}-${pad(w.day, 2)}`, `${pad(w.hour, 2)}:${pad(w.min, 2)}`];
 }
 
 function addDate(ms, tz, years, months, days) {
@@ -1693,8 +1700,8 @@ function renderTemplate(item, tmpl) {
 
 function regexNote(field, what, rx) {
 	return rx.error.kind === 'go'
-		? field + ': the ' + what + ' is invalid in Go, the core ignores it (' + rx.error.message + ').'
-		: field + ': ' + rx.error.message + '; the result may differ from the core.';
+		? `${field}: the ${what} is invalid in Go, the core ignores it (${rx.error.message}).`
+		: `${field}: ${rx.error.message}; the result may differ from the core.`;
 }
 
 function resolveString(item, rule, field, notes) {
@@ -1728,7 +1735,7 @@ function resolveTime(item, rule, field, ctx, notes) {
 			': “' +
 			s +
 			'” matches none of the formats ' +
-			layouts.map((l) => '“' + resolveLayout(trimSpace(l)) + '”').join(', ') +
+			layouts.map((l) => `“${resolveLayout(trimSpace(l))}”`).join(', ') +
 			'.',
 	);
 	return null;
@@ -1790,7 +1797,7 @@ function labelledAmount(item, path, regex, kind, notes) {
 	if (regex) {
 		const rx = goRegexp(regex);
 		if (rx.error) {
-			notes.push(regexNote('price', kind + ' regex', rx));
+			notes.push(regexNote('price', `${kind} regex`, rx));
 			return undefined;
 		}
 		const s = trimSpace(regexValue(rx, getString(item, path)));
@@ -1818,7 +1825,7 @@ function parseAmountText(s) {
 }
 
 function resolveBool(item, r) {
-	if (!r || !r.path) return false;
+	if (!r?.path) return false;
 	if (r.equals) {
 		const v = trimSpace(getString(item, r.path));
 		return (
@@ -1922,11 +1929,10 @@ const NAMED_DATE =
 const BARE_DAY = '(\\d{1,2})\\.';
 const RANGE_SEP =
 	'(?:,?\\s*(?:um\\s+)?\\d{1,2}[:.]\\d{2}(?:\\s*Uhr)?)?\\s*(?:–|—|-|/|\\bbis(?:\\s+zum)?\\b|\\bto\\b)\\s*(?:(?:montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonnabend|sonntag|mo|di|mi|do|fr|sa|so)\\b\\.?,?\\s*)?';
-const FULL_DATE = '(?:' + ISO_DATE + '|' + NUMERIC_DATE + '|' + NAMED_DATE + ')';
+const FULL_DATE = `(?:${ISO_DATE}|${NUMERIC_DATE}|${NAMED_DATE})`;
 // groups: start 1-9 (ISO, numeric, named), 10 bare day, end 11-19
-const RANGE_PATTERN =
-	'(?i)\\b(?:' + ISO_DATE + '|' + NUMERIC_DATE + '|' + NAMED_DATE + '|' + BARE_DAY + ')' + RANGE_SEP + FULL_DATE;
-const SINGLE_PATTERN = '(?i)\\b' + FULL_DATE;
+const RANGE_PATTERN = `(?i)\\b(?:${ISO_DATE}|${NUMERIC_DATE}|${NAMED_DATE}|${BARE_DAY})${RANGE_SEP}${FULL_DATE}`;
+const SINGLE_PATTERN = `(?i)\\b${FULL_DATE}`;
 
 /* a date as written from the nine groups of FULL_DATE: month and year are
    0 when missing */
@@ -1943,10 +1949,11 @@ function readDate(g) {
 
 const validDate = (d, year) => d.month >= 1 && d.month <= 12 && d.day >= 1 && d.day <= daysIn(d.month, year);
 const before = (a, b) => a.month * 100 + a.day < b.month * 100 + b.day;
-const isoDay = (d, year) => pad(year, 4) + '-' + pad(d.month, 2) + '-' + pad(d.day, 2);
+const isoDay = (d, year) => `${pad(year, 4)}-${pad(d.month, 2)}-${pad(d.day, 2)}`;
 
 /* mapping.ParseDateRange: the first date range in s, else the first single
    date, as { first, last }, or null */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: split in #114
 function parseDateRange(s, ctx) {
 	const text = cleanText(s);
 	let start;
@@ -1983,6 +1990,7 @@ function parseDateRange(s, ctx) {
 
 /* mapping.Rules.LastDay: the last day of an event over several days, or ''.
    Notes on values that don't parse are left to buildEvent. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: split in #114
 function lastDay(item, m, ev, ctx) {
 	const date = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ev.date);
 	if (!date || !validDate({ month: Number(date[2]), day: Number(date[3]) }, Number(date[1]))) return '';
@@ -1994,7 +2002,7 @@ function lastDay(item, m, ev, ctx) {
 		if (r && r.last > ev.date) return r.last;
 	}
 	const time = (field) => (m[field] ? resolveTime(item, m[field], field, ctx, []) : null);
-	if (m.endDate && m.endDate.format) {
+	if (m.endDate?.format) {
 		const end = time('endDate');
 		if (end) return later(localParts(end.ms, ctx.tz)[0]);
 	} else {
@@ -2014,6 +2022,7 @@ function lastDay(item, m, ev, ctx) {
 }
 
 /* mapping.BuildEvent */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: split in #114
 function buildEvent(item, m, ctx) {
 	m = m || {};
 	const notes = [];
@@ -2045,7 +2054,7 @@ function buildEvent(item, m, ctx) {
 		if (!start.clock) ev.startTime = '';
 		if (start.clock && m.end) {
 			const end = resolveTime(item, m.end, 'end', ctx, notes);
-			if (end && end.clock && end.ms > start.ms) ev.endTime = localParts(end.ms, ctx.tz)[1];
+			if (end?.clock && end.ms > start.ms) ev.endTime = localParts(end.ms, ctx.tz)[1];
 		}
 	} else {
 		ev.date = str('date');
@@ -2056,7 +2065,7 @@ function buildEvent(item, m, ctx) {
 	if (range) {
 		const r = parseDateRange(range, ctx);
 		if (r) ev.date = r.first;
-		else notes.push('dateRange: “' + range + '” holds no date the core can read.');
+		else notes.push(`dateRange: “${range}” holds no date the core can read.`);
 	}
 	const last = lastDay(item, m, ev, ctx);
 	if (last)
@@ -2082,6 +2091,7 @@ function readIdent(s) {
 	return [s.slice(0, k), s.slice(k)];
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: split in #114
 function parseCompound(s) {
 	const c = { tag: '', id: '', classes: [], attrs: [], nthOfType: 0 };
 	if (s[0] === '*') {
@@ -2139,7 +2149,7 @@ function parseCompound(s) {
 					c.nthOfType = Number(v);
 					s = s.slice(end + 1);
 				} else {
-					throw new Error('pseudo-class :' + name + ' not supported');
+					throw new Error(`pseudo-class :${name} not supported`);
 				}
 				break;
 			case ' ':
@@ -2148,7 +2158,7 @@ function parseCompound(s) {
 			case '>':
 				return [c, s];
 			default:
-				throw new Error('unexpected ' + JSON.stringify(s[0]));
+				throw new Error(`unexpected ${JSON.stringify(s[0])}`);
 		}
 	}
 	return [c, s];
@@ -2163,7 +2173,7 @@ function parseSelector(src) {
 	while (s.length > 0) {
 		s = trimSet(s, ' \t\n', true, false);
 		if (s[0] === '>') {
-			if (steps.length === 0 || child) throw new Error('selector ' + JSON.stringify(src) + ": misplaced '>'");
+			if (steps.length === 0 || child) throw new Error(`selector ${JSON.stringify(src)}: misplaced '>'`);
 			child = true;
 			s = s.slice(1);
 			continue;
@@ -2173,12 +2183,12 @@ function parseSelector(src) {
 		try {
 			[c, s] = parseCompound(s);
 		} catch (e) {
-			throw new Error('selector ' + JSON.stringify(src) + ': ' + e.message);
+			throw new Error(`selector ${JSON.stringify(src)}: ${e.message}`);
 		}
 		steps.push({ c: c, child: child });
 		child = false;
 	}
-	if (child) throw new Error('selector ' + JSON.stringify(src) + ": dangling '>'");
+	if (child) throw new Error(`selector ${JSON.stringify(src)}: dangling '>'`);
 	return { steps: steps, src: src };
 }
 
@@ -2190,6 +2200,7 @@ function attrOf(n, name) {
 	return null;
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: split in #114
 function compoundMatch(c, n) {
 	if (n.nodeType !== 1) return false;
 	const tag = n.localName;
@@ -2277,7 +2288,7 @@ function resolveURL(v, base) {
 	if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(v) || !base) return v;
 	try {
 		return new URL(v, base).href;
-	} catch (e) {
+	} catch {
 		return v;
 	}
 }
@@ -2317,7 +2328,7 @@ function htmlItems(body, cfg, result) {
 	try {
 		itemSel = parseSelector(cfg.itemSelector);
 	} catch (e) {
-		throw new SourceError('itemSelector: ' + e.message);
+		throw new SourceError(`itemSelector: ${e.message}`);
 	}
 	const extract = cfg.extract || {};
 	const rules = Object.keys(extract)
@@ -2330,31 +2341,28 @@ function htmlItems(body, cfg, result) {
 				try {
 					r.sel = parseSelector(rule.selector);
 				} catch (e) {
-					throw new SourceError('extract “' + name + '”: ' + e.message);
+					throw new SourceError(`extract “${name}”: ${e.message}`);
 				}
 			}
 			if (rule.regex) {
 				const rx = goRegexp(rule.regex);
-				if (rx.error && rx.error.kind === 'go')
-					throw new SourceError('extract “' + name + '”: regex: ' + rx.error.message);
+				if (rx.error && rx.error.kind === 'go') throw new SourceError(`extract “${name}”: regex: ${rx.error.message}`);
 				if (rx.error)
-					result.warnings.push(
-						'extract “' + name + '”: ' + rx.error.message + '; the value is shown without the regex.',
-					);
+					result.warnings.push(`extract “${name}”: ${rx.error.message}; the value is shown without the regex.`);
 				else r.re = rx;
 			}
 			return r;
 		});
 	const doc = parseHTML(body);
 	const items = queryAll(itemSel, doc);
-	if (!items.length) throw new SourceError('itemSelector “' + cfg.itemSelector + '” matched nothing in the sample.');
+	if (!items.length) throw new SourceError(`itemSelector “${cfg.itemSelector}” matched nothing in the sample.`);
 	let sections = null;
 	if (cfg.sectionSelector) {
 		let secSel;
 		try {
 			secSel = parseSelector(cfg.sectionSelector);
 		} catch (e) {
-			throw new SourceError('sectionSelector: ' + e.message);
+			throw new SourceError(`sectionSelector: ${e.message}`);
 		}
 		sections = new Array(items.length).fill('');
 		const index = new Map(items.map((it, k) => [it, k]));
@@ -2392,15 +2400,14 @@ function jsonItems(body, cfg) {
 	try {
 		root = parseJSONKeepNumbers(body);
 	} catch (e) {
-		throw new SourceError('parse json: ' + e.message);
+		throw new SourceError(`parse json: ${e.message}`);
 	}
 	let items = root;
 	if (cfg.itemsPath) {
 		items = getPath(root, cfg.itemsPath);
-		if (items === undefined) throw new SourceError('itemsPath “' + cfg.itemsPath + '” not found in the sample.');
+		if (items === undefined) throw new SourceError(`itemsPath “${cfg.itemsPath}” not found in the sample.`);
 	}
-	if (!Array.isArray(items))
-		throw new SourceError('itemsPath “' + (cfg.itemsPath || '') + '” does not point to an array.');
+	if (!Array.isArray(items)) throw new SourceError(`itemsPath “${cfg.itemsPath || ''}” does not point to an array.`);
 	return items;
 }
 
@@ -2414,7 +2421,7 @@ function rssItems(body) {
 		);
 	const doc = new DOMParser().parseFromString(body, 'application/xml');
 	const error = doc.getElementsByTagName('parsererror')[0];
-	if (error) throw new SourceError('parse rss: ' + trimSpace(error.textContent).split('\n')[0]);
+	if (error) throw new SourceError(`parse rss: ${trimSpace(error.textContent).split('\n')[0]}`);
 	const items = [];
 	const children = (n, name) =>
 		Array.prototype.filter.call(n.childNodes, (c) => c.nodeType === 1 && (!name || c.localName === name));
@@ -2433,7 +2440,7 @@ function rssItems(body) {
 					if (c.nodeType === 3 || c.nodeType === 4) text += c.data;
 				});
 				put(key, text);
-				Array.prototype.forEach.call(f.attributes, (a) => put(key + '@' + a.localName.toLowerCase(), a.value));
+				Array.prototype.forEach.call(f.attributes, (a) => put(`${key}@${a.localName.toLowerCase()}`, a.value));
 			});
 			items.push(item);
 		});
@@ -2525,8 +2532,8 @@ function unfold(s) {
 		} else if (!lines.length) {
 			lines.push(l);
 		} else if (prevBare && !startsICalProperty(l)) {
-			if (l[0] === '\t') lines[lines.length - 1] += '\n' + l.slice(1);
-			else lines[lines.length - 1] += ' ' + (l[0] === ' ' ? l.slice(1) : l);
+			if (l[0] === '\t') lines[lines.length - 1] += `\n${l.slice(1)}`;
+			else lines[lines.length - 1] += ` ${l[0] === ' ' ? l.slice(1) : l}`;
 		} else if (l[0] === ' ' || l[0] === '\t') {
 			lines[lines.length - 1] += l.slice(1);
 		} else {
@@ -2569,6 +2576,7 @@ function parseCalendar(s) {
 	let calTZ = '';
 	let cur = null;
 	let depth = 0;
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: split in #114
 	unfold(s).forEach((line) => {
 		if (line === '') return;
 		const p = parseICalLine(line);
@@ -2584,7 +2592,8 @@ function parseCalendar(s) {
 		} else if (cur && p.name === 'END') {
 			depth--;
 		} else if (cur && depth === 0) {
-			(cur[p.name] = cur[p.name] || []).push(p);
+			cur[p.name] ||= [];
+			cur[p.name].push(p);
 		} else if (!cur && p.name === 'X-WR-TIMEZONE') {
 			calTZ = trimSpace(p.value);
 		}
@@ -2604,7 +2613,7 @@ function goParseFloat(s) {
 	if (!m) return NaN;
 	const intPart = (m[2] || '').replace(/_/g, '');
 	const frac = (m[2] !== undefined ? m[3] || '' : m[4]).replace(/_/g, '');
-	let mant = BigInt('0x0' + intPart + frac);
+	let mant = BigInt(`0x0${intPart}${frac}`);
 	if (mant === 0n) return m[1] === '-' ? -0 : 0;
 	let exp = Number(m[5].replace(/_/g, '')) - 4 * frac.length;
 	// Keep 60 bits and a sticky bit, so Number() rounds as Go does.
@@ -2634,7 +2643,7 @@ function parseGeo(s) {
 	return [lat, lng];
 }
 
-const first = (v, name) => (v[name] && v[name][0]) || null;
+const first = (v, name) => v[name]?.[0] || null;
 const vtext = (v, name) => {
 	const p = first(v, name);
 	return p ? unescapeICal(p.value) : '';
@@ -2660,6 +2669,7 @@ function parseICalTime(p, calTZ, ctx) {
 	return { ms: wallToInstant(parsed.wall, tz), allDay: false };
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: split in #114
 function parseICalDuration(s) {
 	s = trimSpace(s).toUpperCase();
 	const neg = s.startsWith('-');
@@ -2724,6 +2734,7 @@ function utcStamp(ms) {
 	);
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: split in #114
 function icalEvents(body, cfg, ctx, result) {
 	if (body.indexOf('BEGIN:VCALENDAR') < 0)
 		throw new SourceError('The sample is not an iCalendar file (no BEGIN:VCALENDAR).');
@@ -2734,7 +2745,7 @@ function icalEvents(body, cfg, ctx, result) {
 		let shift = 0;
 		if (!equalFold(s, 'local')) {
 			const m = /^([+-])(\d{2}):?(\d{2})$/.exec(s);
-			if (!m) throw new SourceError('icalUTCAs “' + cfg.icalUTCAs + '”: want “local” or an offset like “+01:00”.');
+			if (!m) throw new SourceError(`icalUTCAs “${cfg.icalUTCAs}”: want “local” or an offset like “+01:00”.`);
 			shift = (Number(m[2]) * 60 + Number(m[3])) * 60000 * (m[1] === '-' ? -1 : 1);
 		}
 		vevents.forEach((v) => {
@@ -2758,7 +2769,8 @@ function icalEvents(body, cfg, ctx, result) {
 		const t = parseICalTime(rid, cal.calTZ, ctx);
 		if (t.error) return;
 		const uid = vtext(v, 'UID');
-		(overridden[uid] = overridden[uid] || {})[Math.floor(t.ms / 1000)] = true;
+		overridden[uid] ||= {};
+		overridden[uid][Math.floor(t.ms / 1000)] = true;
 	});
 	const plainUIDs = {};
 	vevents.forEach((v) => {
@@ -2766,12 +2778,13 @@ function icalEvents(body, cfg, ctx, result) {
 			plainUIDs[vtext(v, 'UID')] = (plainUIDs[vtext(v, 'UID')] || 0) + 1;
 	});
 	const rows = [];
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: split in #114
 	vevents.forEach((v) => {
 		const dtstart = first(v, 'DTSTART');
 		if (!dtstart) return;
 		const start = parseICalTime(dtstart, cal.calTZ, ctx);
 		if (start.error) {
-			result.warnings.push('Skipped “' + vtext(v, 'SUMMARY') + '”: DTSTART: ' + start.error + '.');
+			result.warnings.push(`Skipped “${vtext(v, 'SUMMARY')}”: DTSTART: ${start.error}.`);
 			return;
 		}
 		let length = 0;
@@ -2803,12 +2816,12 @@ function icalEvents(body, cfg, ctx, result) {
 		const geo = first(v, 'GEO');
 		if (geo && ev.location.lat === undefined)
 			notes.push(
-				'GEO:' + geo.value + ' is not a valid coordinate pair (“lat;lng” in degrees, not 0;0): the core ignores it.',
+				`GEO:${geo.value} is not a valid coordinate pair (“lat;lng” in degrees, not 0;0): the core ignores it.`,
 			);
-		if (recurring || (!rid && plainUIDs[uid] > 1)) ev.sourceId = uid + '|' + utcStamp(occ);
+		if (recurring || (!rid && plainUIDs[uid] > 1)) ev.sourceId = `${uid}|${utcStamp(occ)}`;
 		else if (rid) {
 			const t = parseICalTime(rid, cal.calTZ, ctx);
-			if (!t.error) ev.sourceId = uid + '|' + utcStamp(t.ms);
+			if (!t.error) ev.sourceId = `${uid}|${utcStamp(t.ms)}`;
 		}
 		const values = {};
 		Object.keys(v).forEach((name) => {
@@ -2824,6 +2837,8 @@ function icalEvents(body, cfg, ctx, result) {
 	return rows;
 }
 
+// biome-ignore lint/complexity/useMaxParams: split in #114
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: split in #114
 function icalEvent(v, cfg, start, length, allDay, ctx, wall) {
 	const ev = newEvent();
 	ev.title = cleanText(vtext(v, 'SUMMARY'));
@@ -2844,7 +2859,7 @@ function icalEvent(v, cfg, start, length, allDay, ctx, wall) {
 		}
 	}
 	const apple = first(v, 'X-APPLE-STRUCTURED-LOCATION');
-	if (apple && apple.params['X-TITLE']) {
+	if (apple?.params['X-TITLE']) {
 		ev.location = {
 			name: cleanText(unescapeICal(apple.params['X-TITLE'])),
 			address: cleanText(unescapeICal(apple.params['X-ADDRESS'] || '')),
@@ -2856,7 +2871,7 @@ function icalEvent(v, cfg, start, length, allDay, ctx, wall) {
 	const coords = geo ? parseGeo(geo.value) : null;
 	if (coords) [ev.location.lat, ev.location.lng] = coords;
 	if (allDay) {
-		ev.date = pad(wall.year, 4) + '-' + pad(wall.month, 2) + '-' + pad(wall.day, 2);
+		ev.date = `${pad(wall.year, 4)}-${pad(wall.month, 2)}-${pad(wall.day, 2)}`;
 		return ev;
 	}
 	[ev.date, ev.startTime] = localParts(start, ctx.tz);
@@ -2881,7 +2896,7 @@ function splitDays(ev, start, length, allDay, ctx) {
 		firstDay = wallAt(start, ctx.tz);
 		lastDay = wallAt(start + length - 1, ctx.tz);
 	}
-	const day = (w) => pad(w.year, 4) + '-' + pad(w.month, 2) + '-' + pad(w.day, 2);
+	const day = (w) => `${pad(w.year, 4)}-${pad(w.month, 2)}-${pad(w.day, 2)}`;
 	const fromDay = localParts(ctx.from, ctx.tz)[0];
 	const toDay = localParts(ctx.to, ctx.tz)[0];
 	const last = day(lastDay);
@@ -2896,7 +2911,7 @@ function splitDays(ev, start, length, allDay, ctx) {
 			e.startTime = '';
 			e.endTime = '';
 		}
-		e.sourceId = ev.sourceId + '|' + d;
+		e.sourceId = `${ev.sourceId}|${d}`;
 		out.push(e);
 		if (k > 400) break;
 	}
@@ -2952,8 +2967,8 @@ function cancelRegexps() {
 function keptImage(raw, allowed) {
 	if (!allowed || raw === '') return '';
 	const m = /^([a-zA-Z][a-zA-Z0-9+.-]*):\/\/([^/?#]*)([\s\S]*)$/.exec(trimSpace(raw));
-	if (!m || m[1].toLowerCase() !== 'https' || !m[2] || m[2].indexOf('@') >= 0) return '';
-	return 'https://' + m[2] + m[3];
+	if (m?.[1].toLowerCase() !== 'https' || !m[2] || m[2].indexOf('@') >= 0) return '';
+	return `https://${m[2]}${m[3]}`;
 }
 
 const MATCH_FIELDS = ['title', 'location', 'organizer', 'category', 'description'];
@@ -2963,7 +2978,7 @@ function fieldValue(e, field) {
 		case 'title':
 			return e.title;
 		case 'location':
-			return e.location.name + ' ' + e.location.address;
+			return `${e.location.name} ${e.location.address}`;
 		case 'organizer':
 			return e.organizer;
 		case 'category':
@@ -2995,8 +3010,8 @@ function compileMatchRules(kind, rules, warnings) {
 					r.regex +
 					'”: ' +
 					(rx.error.kind === 'go'
-						? 'invalid in Go, the core skips the rule (' + rx.error.message + ').'
-						: rx.error.message + '; the rule is skipped here.'),
+						? `invalid in Go, the core skips the rule (${rx.error.message}).`
+						: `${rx.error.message}; the rule is skipped here.`),
 			);
 			return;
 		}
@@ -3010,7 +3025,7 @@ function categoryKey(name) {
 }
 
 function keySet(names) {
-	if (!names || !names.length) return null;
+	if (!names?.length) return null;
 	const set = {};
 	names.forEach((n) => {
 		set[categoryKey(n)] = true;
@@ -3037,13 +3052,14 @@ function anyIn(set, names) {
 }
 
 /* withCommonFilters: what the core keeps, and why it drops the rest */
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: split in #114
 function applyFilters(rows, cfg, ctx, warnings) {
 	const today = localParts(ctx.now, ctx.tz)[0];
 	let maxDate = '';
 	if (cfg.daysAhead > 0) {
 		const [y, mo, d] = today.split('-').map(Number);
 		const w = normalizedWall({ year: y, month: mo, day: d + Number(cfg.daysAhead) });
-		maxDate = pad(w.year, 4) + '-' + pad(w.month, 2) + '-' + pad(w.day, 2);
+		maxDate = `${pad(w.year, 4)}-${pad(w.month, 2)}-${pad(w.day, 2)}`;
 	}
 	const map = {};
 	Object.keys(cfg.categoryMap || {}).forEach((k) => {
@@ -3063,13 +3079,14 @@ function applyFilters(rows, cfg, ctx, warnings) {
 		'categoryRules',
 		(cfg.categoryRules || []).filter((r) => {
 			if (trimSpace(String(r.category || ''))) return true;
-			warnings.push('categoryRules: rule “' + r.regex + '” on “' + r.field + '” has no category; the core skips it.');
+			warnings.push(`categoryRules: rule “${r.regex}” on “${r.field}” has no category; the core skips it.`);
 			return false;
 		}),
 		warnings,
 	);
 	const includeRules = compileMatchRules('include', cfg.include, warnings);
 	const excludeRules = compileMatchRules('exclude', cfg.exclude, warnings);
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: split in #114
 	rows.forEach((row) => {
 		const e = Object.assign({}, row.event, {
 			location: Object.assign({}, row.event.location),
@@ -3090,14 +3107,14 @@ function applyFilters(rows, cfg, ctx, warnings) {
 			return;
 		}
 		if (maxDate !== '' && e.date > maxDate) {
-			row.dropped = 'after daysAhead (' + maxDate + ')';
+			row.dropped = `after daysAhead (${maxDate})`;
 			return;
 		}
 		markCancelledByTitle(e);
 		if (e.postponed) e.cancelled = true;
 		e.image = keptImage(e.image, !!cfg.images);
 		if (e.place === '') e.place = cfg.place || '';
-		let names = e.categories && e.categories.length ? e.categories : [];
+		let names = e.categories?.length ? e.categories : [];
 		if (!names.length && e.category !== '')
 			names = cfg.categorySeparator ? e.category.split(cfg.categorySeparator) : [e.category];
 		names = uniqueCategories(names);
@@ -3112,8 +3129,8 @@ function applyFilters(rows, cfg, ctx, warnings) {
 		let main = '';
 		names.forEach((n) => {
 			const k = categoryKey(n);
-			if ((include && !include[k]) || (exclude && exclude[k])) return;
-			if (Object.prototype.hasOwnProperty.call(map, k)) {
+			if ((include && !include[k]) || exclude?.[k]) return;
+			if (Object.hasOwn(map, k)) {
 				n = map[k];
 				if (main === '') main = n;
 			}
@@ -3126,12 +3143,12 @@ function applyFilters(rows, cfg, ctx, warnings) {
 		for (const r of categoryRules) {
 			if (matchString(r.rx, fieldValue(e, r.field))) {
 				e.category = trimSpace(r.category);
-				row.rule = r.field + ' ~ ' + r.regex;
+				row.rule = `${r.field} ~ ${r.regex}`;
 				break;
 			}
 		}
 		if (allowed && allowed.indexOf(e.category) < 0) {
-			row.dropped = '“categories” doesn’t list “' + e.category + '”';
+			row.dropped = `“categories” doesn’t list “${e.category}”`;
 			return;
 		}
 		if (includeRules.length && !includeRules.some((r) => matchString(r.rx, fieldValue(e, r.field)))) {
@@ -3139,7 +3156,7 @@ function applyFilters(rows, cfg, ctx, warnings) {
 			return;
 		}
 		const ex = excludeRules.find((r) => matchString(r.rx, fieldValue(e, r.field)));
-		if (ex) row.dropped = 'exclude rule ' + ex.field + ' ~ ' + ex.regex;
+		if (ex) row.dropped = `exclude rule ${ex.field} ~ ${ex.regex}`;
 	});
 }
 
@@ -3166,8 +3183,7 @@ function fillPlaceholders(node, values) {
 function expandPreset(obj, preset) {
 	const given = obj.params || {};
 	Object.keys(given).forEach((k) => {
-		if (!(k in (preset.params || {})))
-			throw new SourceError('preset “' + preset.name + '” has no parameter “' + k + '”.');
+		if (!(k in (preset.params || {}))) throw new SourceError(`preset “${preset.name}” has no parameter “${k}”.`);
 	});
 	const values = {};
 	const missing = [];
@@ -3175,10 +3191,10 @@ function expandPreset(obj, preset) {
 		const def = preset.params[k];
 		const v = trimSpace(String(given[k] || '')) || def.default || '';
 		if (v === '' && def.required) missing.push(k);
-		values['{' + k + '}'] = v;
+		values[`{${k}}`] = v;
 	});
 	if (missing.length)
-		throw new SourceError('preset “' + preset.name + '”: missing parameter(s) ' + missing.sort().join(', ') + '.');
+		throw new SourceError(`preset “${preset.name}”: missing parameter(s) ${missing.sort().join(', ')}.`);
 	const base = fillPlaceholders(JSON.parse(JSON.stringify(preset.source || {})), values);
 	Object.keys(obj).forEach((k) => {
 		const v = obj[k];
@@ -3203,7 +3219,7 @@ function expandPreset(obj, preset) {
    assigns id and source) */
 function coreJSON(e) {
 	const out = { id: '', title: e.title, description: e.description, category: e.category };
-	if (e.categories && e.categories.length) out.categories = e.categories.slice();
+	if (e.categories?.length) out.categories = e.categories.slice();
 	out.date = e.date;
 	out.startTime = e.startTime;
 	out.endTime = e.endTime;
@@ -3236,19 +3252,19 @@ function checkRegexes(cfg) {
 	const bad = (where, src) => {
 		if (!src) return;
 		const rx = goRegexp(String(src));
-		if (rx.error && rx.error.kind === 'go') throw new SourceError(where + ': ' + rx.error.message);
+		if (rx.error && rx.error.kind === 'go') throw new SourceError(`${where}: ${rx.error.message}`);
 	};
 	const m = cfg.mapping || {};
 	Object.keys(m).forEach((field) => {
 		const rule = m[field];
 		if (!rule || typeof rule !== 'object') return;
-		bad('mapping ' + field + ': regex', rule.regex);
+		bad(`mapping ${field}: regex`, rule.regex);
 		if (field === 'price') {
-			['amountRegex', 'advanceRegex', 'doorRegex'].forEach((k) => bad('mapping price: ' + k, rule[k]));
+			['amountRegex', 'advanceRegex', 'doorRegex'].forEach((k) => bad(`mapping price: ${k}`, rule[k]));
 		}
 	});
 	['include', 'exclude', 'categoryRules'].forEach((kind) => {
-		(Array.isArray(cfg[kind]) ? cfg[kind] : []).forEach((r) => bad(kind + ' “' + (r && r.regex) + '”', r && r.regex));
+		(Array.isArray(cfg[kind]) ? cfg[kind] : []).forEach((r) => bad(`${kind} “${r?.regex}”`, r?.regex));
 	});
 }
 
@@ -3261,21 +3277,21 @@ function checkRegexes(cfg) {
    error, warnings }: item is what the mapping reads (the extracted values
    for html), event the mapped event, kept the event after the filters
    and dropped why the core would drop it ('' if kept). */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: split in #114
 function run(cfg, sample, opts) {
 	opts = opts || {};
 	const result = { type: '', columns: null, rows: [], error: '', warnings: [] };
 	let tz = opts.tz || DEFAULT_TZ;
 	if (!validTimeZone(tz)) {
-		result.warnings.push('Unknown time zone “' + tz + '”; using ' + DEFAULT_TZ + '.');
+		result.warnings.push(`Unknown time zone “${tz}”; using ${DEFAULT_TZ}.`);
 		tz = DEFAULT_TZ;
 	}
 	const now = opts.now === undefined ? Date.now() : opts.now;
 	const ctx = { tz: tz, now: now };
 	try {
 		if (cfg.preset) {
-			const preset = (opts.presets || {})[cfg.preset];
-			if (!preset)
-				throw new SourceError('The preset “' + cfg.preset + '” is not known to this version of the config UI.');
+			const preset = opts.presets?.[cfg.preset];
+			if (!preset) throw new SourceError(`The preset “${cfg.preset}” is not known to this version of the config UI.`);
 			cfg = expandPreset(cfg, preset);
 		}
 		const type = cfg.type || '';
@@ -3330,7 +3346,7 @@ function run(cfg, sample, opts) {
 				'The test mode doesn’t cover openLitfass sources: the core reads the other instance’s data/events.json as it is.',
 			);
 		} else {
-			throw new SourceError('Unknown source type “' + type + '”.');
+			throw new SourceError(`Unknown source type “${type}”.`);
 		}
 		applyFilters(result.rows, cfg, ctx, result.warnings);
 	} catch (e) {
@@ -3367,4 +3383,4 @@ const internals = {
 	resolveCoords: resolveCoords,
 };
 
-export { run, coreJSON, expandPreset, internals };
+export { coreJSON, expandPreset, internals, run };

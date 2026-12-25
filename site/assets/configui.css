@@ -1,3 +1,5 @@
+/* biome-ignore-all lint/style/noExcessiveLinesPerFile: existing code, not restructured in #112 */
+/* biome-ignore-all lint/style/noDescendingSpecificity: the rules are grouped by component; reordering them would change the cascade */
 /* openLitfass config: layout and colours on top of markdown-pages.js.
    Colours follow the core's default tokens (openlitfass web/css/tokens.css). */
 
@@ -574,6 +576,7 @@ main form button[type="submit"]:hover {
 	display: none;
 }
 .cfg-message {
+	/* biome-ignore lint/complexity/noImportantStyles: has to win over the colour set by the renderer */
 	color: var(--text) !important;
 }
 
@@ -671,6 +674,7 @@ main form button[type="submit"]:hover {
 }
 
 [hidden] {
+	/* biome-ignore lint/complexity/noImportantStyles: [hidden] has to win over any display rule */
 	display: none !important;
 }
 

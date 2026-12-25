@@ -1,3 +1,4 @@
+// biome-ignore-all lint/style/noExcessiveLinesPerFile: split in #113
 /* openLitfass config: turns the :::form blocks of a page into a JSON file.
    markdown-pages.js renders the forms (field names are the labels in lower
    case, spaces as "_"); a page spec below maps those names to JSON keys.
@@ -104,7 +105,7 @@ function parseIcon(text) {
 	if (!source) return { paths: [], other: 0 };
 	if (source.indexOf('<') >= 0) {
 		const doc = new DOMParser().parseFromString(
-			source.indexOf('<svg') >= 0 ? source : '<svg xmlns="http://www.w3.org/2000/svg">' + source + '</svg>',
+			source.indexOf('<svg') >= 0 ? source : `<svg xmlns="http://www.w3.org/2000/svg">${source}</svg>`,
 			'image/svg+xml',
 		);
 		const paths = Array.prototype.map
@@ -141,7 +142,7 @@ function iconPreview(paths) {
 /* ---------- form fields ---------- */
 
 function fields(root, name) {
-	return Array.prototype.slice.call(root.querySelectorAll('[name="' + CSS.escape(name) + '"]'));
+	return Array.prototype.slice.call(root.querySelectorAll(`[name="${CSS.escape(name)}"]`));
 }
 
 function field(root, name) {
@@ -192,6 +193,7 @@ function getRawValue(root, name) {
 
 function readObject(root, descs) {
 	const obj = {};
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: split in #113
 	descs.forEach((d) => {
 		if (d.type === 'meta') return;
 		const raw = d.type === 'raw' ? getRawValue(root, d.name) : getValue(root, d.name);
@@ -213,7 +215,7 @@ function readObject(root, descs) {
 			case 'intlist':
 				value = splitList(raw)
 					.map((n) => parseInt(n, 10))
-					.filter((n) => !isNaN(n));
+					.filter((n) => !Number.isNaN(n));
 				break;
 			case 'icon':
 				value = parseIcon(raw).paths;
@@ -235,13 +237,14 @@ function readObject(root, descs) {
 			default:
 				value = raw;
 		}
-		if (typeof value === 'number' && isNaN(value)) value = undefined;
+		if (typeof value === 'number' && Number.isNaN(value)) value = undefined;
 		if (!isEmpty(value)) setPath(obj, d.key || d.name, value);
 	});
 	return obj;
 }
 
 function writeObject(root, descs, obj) {
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: split in #113
 	descs.forEach((d) => {
 		if (d.type === 'meta') return;
 		if (d.type === 'flags') {
@@ -301,7 +304,7 @@ function decorate(root, descs) {
 		if (d.datalist) first.setAttribute('list', d.datalist);
 		if (d.hint) {
 			const anchor = first.closest('fieldset') || first;
-			const hint = el('small', { class: 'cfg-hint', id: (first.id || d.name) + '-hint', text: d.hint });
+			const hint = el('small', { class: 'cfg-hint', id: `${first.id || d.name}-hint`, text: d.hint });
 			anchor.insertAdjacentElement('afterend', hint);
 			first.setAttribute('aria-describedby', hint.id);
 		}
@@ -349,6 +352,7 @@ function formOf(root, name) {
 
 /* ---------- list editor: one form edits one entry of a list ---------- */
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: split in #113
 function listEditor(ctx, opts) {
 	const form = formOf(ctx.main, opts.anchor);
 	if (!form) return null;
@@ -366,7 +370,7 @@ function listEditor(ctx, opts) {
 	decorate(form, opts.descs);
 
 	function labelOf(item, i) {
-		return (opts.label ? opts.label(item) : item[opts.key]) || '#' + (i + 1);
+		return (opts.label ? opts.label(item) : item[opts.key]) || `#${i + 1}`;
 	}
 
 	function stopEditing() {
@@ -422,7 +426,7 @@ function listEditor(ctx, opts) {
 						if (opts.onEdit) opts.onEdit(item);
 						if (submit) submit.textContent = 'Save changes';
 						cancel.hidden = false;
-						message.textContent = 'Editing “' + label + '”.';
+						message.textContent = `Editing “${label}”.`;
 						form.scrollIntoView({ block: 'start' });
 						const first = form.querySelector('input, textarea, select');
 						if (first) first.focus();
@@ -433,9 +437,10 @@ function listEditor(ctx, opts) {
 				button('↓', () => move(i, i + 1), 'cfg-link'),
 				button(
 					'Remove',
+					// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: split in #113
 					() => {
 						const note = opts.removeNote ? opts.removeNote(item) : '';
-						if (!window.confirm('Remove “' + label + '”?' + (note ? '\n\n' + note : ''))) return;
+						if (!window.confirm(`Remove “${label}”?${note ? `\n\n${note}` : ''}`)) return;
 						items.splice(i, 1);
 						if (editing === i) stopEditing();
 						else if (editing > i) editing--;
@@ -444,13 +449,14 @@ function listEditor(ctx, opts) {
 					'cfg-link cfg-danger',
 				),
 			]);
-			actions.querySelectorAll('button')[1].setAttribute('aria-label', 'Move “' + label + '” up');
-			actions.querySelectorAll('button')[2].setAttribute('aria-label', 'Move “' + label + '” down');
+			actions.querySelectorAll('button')[1].setAttribute('aria-label', `Move “${label}” up`);
+			actions.querySelectorAll('button')[2].setAttribute('aria-label', `Move “${label}” down`);
 			body.appendChild(el('tr', {}, cells.concat([actions])));
 		});
 		container.appendChild(el('table', {}, [el('thead', {}, [head]), body]));
 	}
 
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: split in #113
 	form.addEventListener('mdp:form-submit', (event) => {
 		event.stopPropagation();
 		const previous = editing >= 0 ? items[editing] : {};
@@ -464,7 +470,7 @@ function listEditor(ctx, opts) {
 		if (opts.finish) item = opts.finish(item, previous);
 		const clash = opts.key ? items.findIndex((other, i) => i !== editing && other[opts.key] === item[opts.key]) : -1;
 		if (clash >= 0) {
-			message.textContent = 'There is already an entry “' + item[opts.key] + '”.';
+			message.textContent = `There is already an entry “${item[opts.key]}”.`;
 			return;
 		}
 		const problem = opts.check ? opts.check(item, form) : '';
@@ -479,7 +485,7 @@ function listEditor(ctx, opts) {
 		let note = '';
 		if (oldKey !== undefined && oldKey !== item[opts.key] && opts.onRename)
 			note = opts.onRename(oldKey, item[opts.key], items) || '';
-		message.textContent = 'Saved “' + labelOf(item, items.indexOf(item)) + '”.' + (note ? ' ' + note : '');
+		message.textContent = `Saved “${labelOf(item, items.indexOf(item))}”.${note ? ` ${note}` : ''}`;
 		changed();
 		const first = form.querySelector('input, textarea, select');
 		if (first) first.focus();
@@ -519,8 +525,7 @@ function iconField(root, name, labelName) {
 		el('a', { href: TABLER_URL, target: '_blank', rel: 'noopener', text: 'Tabler Icons' }),
 		' (outline, MIT Licence) and paste it here.',
 	]);
-	const after =
-		area.nextElementSibling && area.nextElementSibling.classList.contains('cfg-hint') ? area.nextElementSibling : area;
+	const after = area.nextElementSibling?.classList.contains('cfg-hint') ? area.nextElementSibling : area;
 	after.insertAdjacentElement('afterend', tools);
 	tools.insertAdjacentElement('afterend', preview);
 	const update = () => {
@@ -532,7 +537,7 @@ function iconField(root, name, labelName) {
 			document.createTextNode(
 				icon.paths.length +
 					(icon.paths.length === 1 ? ' path' : ' paths') +
-					(icon.other ? ' – ' + icon.other + ' other shapes (circle, rect, …) are left out; use path-only icons' : ''),
+					(icon.other ? ` – ${icon.other} other shapes (circle, rect, …) are left out; use path-only icons` : ''),
 			),
 		);
 	};
@@ -543,6 +548,8 @@ function iconField(root, name, labelName) {
 
 /* ---------- the page: output, import, draft ---------- */
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: split in #113
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: split in #113
 function setUp(main, spec) {
 	/* ctx.bound: the path of the file in the loaded instance that this
 	   page edits; changes made by the user are saved there. */
@@ -581,10 +588,11 @@ function setUp(main, spec) {
 	ctx.refresh = () => {
 		if (pending) return;
 		pending = true;
+		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: split in #113
 		setTimeout(() => {
 			pending = false;
 			const obj = current();
-			code.textContent = JSON.stringify(obj, null, 2) + '\n';
+			code.textContent = `${JSON.stringify(obj, null, 2)}\n`;
 			if (spec.changed) spec.changed(obj, ctx);
 			const problems = spec.validate ? spec.validate(obj, ctx) : [];
 			// fields the form has no input for are kept; the core refuses those it does not know
@@ -624,7 +632,7 @@ function setUp(main, spec) {
 					DRAFT_PREFIX + page,
 					JSON.stringify({ obj: obj, meta: spec.meta ? spec.meta(ctx) : null }),
 				);
-			} catch (e) {}
+			} catch {}
 		});
 	};
 
@@ -635,17 +643,16 @@ function setUp(main, spec) {
 			try {
 				obj = JSON.parse(String(reader.result).replace(/^﻿/, ''));
 			} catch (e) {
-				status.textContent = file.name + ' is not valid JSON: ' + e.message;
+				status.textContent = `${file.name} is not valid JSON: ${e.message}`;
 				return;
 			}
 			if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
-				status.textContent = file.name + ' does not contain a JSON object.';
+				status.textContent = `${file.name} does not contain a JSON object.`;
 				return;
 			}
 			load(obj);
 			if (spec.imported) spec.imported(ctx, file.name);
-			status.textContent =
-				'Loaded ' + file.name + '.' + (ctx.bound ? ' It replaces ' + ctx.bound + ' in the loaded instance.' : '');
+			status.textContent = `Loaded ${file.name}.${ctx.bound ? ` It replaces ${ctx.bound} in the loaded instance.` : ''}`;
 			ctx.touched = true;
 			ctx.refresh();
 		};
@@ -662,14 +669,14 @@ function setUp(main, spec) {
 			'Download',
 			() => {
 				const obj = current();
-				const blob = new Blob([JSON.stringify(obj, null, 2) + '\n'], { type: 'application/json' });
+				const blob = new Blob([`${JSON.stringify(obj, null, 2)}\n`], { type: 'application/json' });
 				const url = URL.createObjectURL(blob);
 				const link = el('a', { href: url, download: fileName(obj) });
 				document.body.appendChild(link);
 				link.click();
 				link.remove();
 				setTimeout(() => URL.revokeObjectURL(url), 1000);
-				status.textContent = 'Downloaded ' + fileName(obj) + '.';
+				status.textContent = `Downloaded ${fileName(obj)}.`;
 			},
 			'cfg-button cfg-primary',
 		),
@@ -678,7 +685,7 @@ function setUp(main, spec) {
 			const done = () => {
 				status.textContent = 'Copied to the clipboard.';
 			};
-			if (navigator.clipboard && navigator.clipboard.writeText) {
+			if (navigator.clipboard?.writeText) {
 				navigator.clipboard.writeText(text).then(done, () => {
 					status.textContent = 'Copying failed; select the JSON and copy it by hand.';
 				});
@@ -691,19 +698,17 @@ function setUp(main, spec) {
 			const wasBound = ctx.bound;
 			if (
 				!window.confirm(
-					'Clear all fields of this page?' +
-						(wasBound ? ' ' + wasBound + ' in the loaded instance stays as it is.' : ''),
+					`Clear all fields of this page?${wasBound ? ` ${wasBound} in the loaded instance stays as it is.` : ''}`,
 				)
 			)
 				return;
 			try {
 				localStorage.removeItem(DRAFT_PREFIX + page);
-			} catch (e) {}
+			} catch {}
 			bind(null);
 			load({});
 			if (spec.cleared) spec.cleared(ctx);
-			status.textContent =
-				'All fields cleared.' + (wasBound ? ' ' + wasBound + ' in the loaded instance is unchanged.' : '');
+			status.textContent = `All fields cleared.${wasBound ? ` ${wasBound} in the loaded instance is unchanged.` : ''}`;
 			ctx.touched = false;
 			ctx.refresh();
 			renderBar();
@@ -729,13 +734,13 @@ function setUp(main, spec) {
 		try {
 			if (path) localStorage.setItem(BOUND_PREFIX + page, path);
 			else localStorage.setItem(BOUND_PREFIX + page, '');
-		} catch (e) {}
+		} catch {}
 	}
 
 	function storedBinding() {
 		try {
 			return localStorage.getItem(BOUND_PREFIX + page);
-		} catch (e) {
+		} catch {
 			return null;
 		}
 	}
@@ -743,7 +748,7 @@ function setUp(main, spec) {
 	function openFromInstance(path) {
 		const obj = WS.get(path);
 		if (!obj) {
-			status.textContent = path + ' in the loaded instance is not valid JSON; fix it in an editor first.';
+			status.textContent = `${path} in the loaded instance is not valid JSON; fix it in an editor first.`;
 			return false;
 		}
 		bind(path);
@@ -757,16 +762,17 @@ function setUp(main, spec) {
 	function addToInstance() {
 		const obj = current();
 		const path = (spec.folder || '') + fileName(obj);
-		if (WS.has(path) && !window.confirm(path + ' already exists in the loaded instance. Replace it?')) return;
+		if (WS.has(path) && !window.confirm(`${path} already exists in the loaded instance. Replace it?`)) return;
 		bind(path);
 		ctx.touched = true;
 		WS.save(path, obj);
-		status.textContent = 'Added ' + path + ' to the loaded instance.';
+		status.textContent = `Added ${path} to the loaded instance.`;
 		ctx.refresh();
 		renderBar();
 	}
 
 	const top = main.querySelector('[data-cfg-import]');
+	// biome-ignore lint/complexity/noExcessiveLinesPerFunction: split in #113
 	function renderBar() {
 		if (!top) return;
 		top.textContent = '';
@@ -804,7 +810,7 @@ function setUp(main, spec) {
 				renderBar();
 			});
 			top.appendChild(
-				el('label', { class: 'cfg-bar-label' }, ['Instance “' + name + '”, file in ' + spec.folder + ': ', select]),
+				el('label', { class: 'cfg-bar-label' }, [`Instance “${name}”, file in ${spec.folder}: `, select]),
 			);
 			if (ctx.bound) {
 				top.appendChild(el('span', { class: 'cfg-bar-note', text: ' Changes are saved to the loaded instance. ' }));
@@ -812,10 +818,9 @@ function setUp(main, spec) {
 					button(
 						'Remove from the instance',
 						() => {
-							if (!window.confirm('Remove ' + ctx.bound + ' from the loaded instance? The fields stay filled in.'))
-								return;
+							if (!window.confirm(`Remove ${ctx.bound} from the loaded instance? The fields stay filled in.`)) return;
 							WS.remove(ctx.bound);
-							status.textContent = 'Removed ' + ctx.bound + ' from the loaded instance.';
+							status.textContent = `Removed ${ctx.bound} from the loaded instance.`;
 							bind(null);
 							renderBar();
 						},
@@ -828,12 +833,10 @@ function setUp(main, spec) {
 			}
 		} else if (ctx.bound) {
 			top.appendChild(
-				document.createTextNode(
-					'Editing ' + spec.file + ' of the loaded instance “' + name + '”; changes are saved there. ',
-				),
+				document.createTextNode(`Editing ${spec.file} of the loaded instance “${name}”; changes are saved there. `),
 			);
 		} else if (WS.has(spec.file)) {
-			top.appendChild(document.createTextNode('The loaded instance “' + name + '” has a ' + spec.file + '. '));
+			top.appendChild(document.createTextNode(`The loaded instance “${name}” has a ${spec.file}. `));
 			top.appendChild(
 				button('Edit it', () => {
 					openFromInstance(spec.file);
@@ -841,7 +844,7 @@ function setUp(main, spec) {
 				}),
 			);
 		} else {
-			top.appendChild(document.createTextNode('The loaded instance “' + name + '” has no ' + spec.file + ' yet. '));
+			top.appendChild(document.createTextNode(`The loaded instance “${name}” has no ${spec.file} yet. `));
 			top.appendChild(button('Add this one', addToInstance));
 		}
 		top.appendChild(document.createTextNode(' '));
@@ -859,7 +862,7 @@ function setUp(main, spec) {
 	// the forms are only edited live; Enter in a single-field form must not do anything
 	main.addEventListener('mdp:form-submit', (event) => event.preventDefault());
 	const edited = (event) => {
-		if (top && top.contains(event.target)) return;
+		if (top?.contains(event.target)) return;
 		ctx.touched = true;
 		ctx.refresh();
 	};
@@ -871,7 +874,7 @@ function setUp(main, spec) {
 	let draft = null;
 	try {
 		draft = JSON.parse(localStorage.getItem(DRAFT_PREFIX + page) || 'null');
-	} catch (e) {}
+	} catch {}
 	const requested = new URLSearchParams(window.location.search).get('file');
 	const stored = storedBinding();
 	let start = null;
@@ -886,7 +889,7 @@ function setUp(main, spec) {
 	// (stored ''); otherwise it edits the instance's file
 	if (!(start && openFromInstance(start))) {
 		ctx.bound = null;
-		if (draft && draft.obj && typeof draft.obj === 'object' && !(requested && multi)) {
+		if (draft?.obj && typeof draft.obj === 'object' && !(requested && multi)) {
 			load(draft.obj);
 			if (spec.restore && draft.meta) spec.restore(ctx, draft.meta);
 		}
@@ -909,8 +912,8 @@ function downloadZip(status) {
 	const name = slug(WS.instanceName()) || 'instance';
 	WS.zip().then(
 		(blob) => {
-			downloadBlob(blob, name + '-config.zip');
-			status.textContent = 'Downloaded ' + name + '-config.zip with ' + WS.paths().length + ' files.';
+			downloadBlob(blob, `${name}-config.zip`);
+			status.textContent = `Downloaded ${name}-config.zip with ${WS.paths().length} files.`;
 		},
 		(e) => {
 			status.textContent = e.message;
@@ -923,8 +926,8 @@ function downloadZip(status) {
 function draftOf(name) {
 	try {
 		const draft = JSON.parse(localStorage.getItem(DRAFT_PREFIX + name) || 'null');
-		return draft && draft.obj ? draft.obj : null;
-	} catch (e) {
+		return draft?.obj ? draft.obj : null;
+	} catch {
 		return null;
 	}
 }
@@ -969,9 +972,7 @@ function refProblems(catRefs, placeRefs) {
 	if (cats) {
 		catRefs.forEach((r) => {
 			if (r.value && cats.names.indexOf(r.value) < 0)
-				p.push(
-					r.where + ': “' + r.value + '” is not a category in ' + cats.from + '; such events get the fallback icon.',
-				);
+				p.push(`${r.where}: “${r.value}” is not a category in ${cats.from}; such events get the fallback icon.`);
 		});
 	} else if (catRefs.length) {
 		p.push('The categories cannot be checked: load your instance on the start page, or fill in categories.json first.');
@@ -980,7 +981,7 @@ function refProblems(catRefs, placeRefs) {
 	if (places) {
 		placeRefs.forEach((r) => {
 			if (r.value && places.names.indexOf(r.value) < 0)
-				p.push(r.where + ': “' + r.value + '” is not an id or ref in ' + places.from + '.');
+				p.push(`${r.where}: “${r.value}” is not an id or ref in ${places.from}.`);
 		});
 	}
 	return p;
@@ -1032,17 +1033,16 @@ function renameElsewhere(what, from, to, refs, rename) {
 				'” there as well?',
 		)
 	) {
-		return 'Still “' + from + '” in: ' + files.join(', ') + '.';
+		return `Still “${from}” in: ${files.join(', ')}.`;
 	}
 	const changed = rename(from, to);
-	return 'Renamed in ' + changed.length + (changed.length === 1 ? ' file' : ' files') + ': ' + changed.join(', ') + '.';
+	return `Renamed in ${changed.length}${changed.length === 1 ? ' file' : ' files'}: ${changed.join(', ')}.`;
 }
 
 function removeNote(refs, value, consequence) {
-	if (!WS.active())
-		return 'Sources and inbox events that use “' + value + '” need to be changed as well. ' + consequence;
+	if (!WS.active()) return `Sources and inbox events that use “${value}” need to be changed as well. ${consequence}`;
 	const files = filesUsing(refs, value);
-	return files.length ? 'It is used in: ' + files.join(', ') + '. ' + consequence : '';
+	return files.length ? `It is used in: ${files.join(', ')}. ${consequence}` : '';
 }
 
 /* ---------- shared validation ---------- */
@@ -1059,7 +1059,7 @@ const RE = {
 function timeZones() {
 	try {
 		return Intl.supportedValuesOf('timeZone');
-	} catch (e) {
+	} catch {
 		return [];
 	}
 }
@@ -1376,7 +1376,7 @@ function offerLanguages(root, codes) {
 		.forEach((code) => {
 			const box = el('input', { type: 'checkbox', name: last.name, value: code });
 			const label = el('label', { 'data-cfg-extra': '' });
-			label.append(box, ' ' + code);
+			label.append(box, ` ${code}`);
 			after.insertAdjacentElement('afterend', label);
 			after = label;
 		});
@@ -1424,7 +1424,7 @@ INSTANCE.push(
    changes the rest of the instance to match. */
 function schemaProblems(obj) {
 	const now = MIGRATIONS.status(obj);
-	if (now.state === 'invalid') return ['schemaVersion must be a version such as “' + MIGRATIONS.LATEST + '”.'];
+	if (now.state === 'invalid') return [`schemaVersion must be a version such as “${MIGRATIONS.LATEST}”.`];
 	if (now.state === 'outdated')
 		return [
 			'This file has the format of openLitfass ' +
@@ -1497,6 +1497,7 @@ SPECS.instance = {
 			ctx.auto.reset();
 		}
 	},
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: split in #113
 	validate: (obj) => {
 		const p = schemaProblems(obj);
 		if (!obj.name) p.push('Name is required.');
@@ -1504,7 +1505,7 @@ SPECS.instance = {
 		if (obj.baseUrl && /\/$/.test(obj.baseUrl)) p.push('Base URL: leave out the trailing slash.');
 		const zones = timeZones();
 		if (obj.timezone && zones.length && zones.indexOf(obj.timezone) < 0 && obj.timezone !== 'UTC')
-			p.push('Time zone “' + obj.timezone + '” is not a known IANA time zone.');
+			p.push(`Time zone “${obj.timezone}” is not a known IANA time zone.`);
 		const language = String(obj.language || DEFAULT_LANGUAGE).trim();
 		if (!LANGUAGE_TAG.test(language)) p.push('Language should be a language tag such as en, de or de-AT.');
 		if (obj.languages !== undefined) {
@@ -1518,7 +1519,7 @@ SPECS.instance = {
 							INTERFACE_LANGUAGES.join(' and ') +
 							'.',
 					);
-				else if (obj.languages.indexOf(l) !== i) p.push('Further languages: “' + l + '” is listed twice.');
+				else if (obj.languages.indexOf(l) !== i) p.push(`Further languages: “${l}” is listed twice.`);
 				if (l === base)
 					p.push(
 						'Further languages: leave out “' +
@@ -1550,7 +1551,7 @@ SPECS.instance = {
 		SERVE_LIMITS.forEach((l) => {
 			const v = obj[l.key];
 			if (v !== undefined && !(Number.isInteger(v) && v >= l.min && v <= l.max))
-				p.push(l.label + ' must be a whole number from ' + l.min + ' to ' + l.max + '.');
+				p.push(`${l.label} must be a whole number from ${l.min} to ${l.max}.`);
 		});
 		if (obj.logClientIp !== undefined && LOG_CLIENT_IP.indexOf(obj.logClientIp) < 0)
 			p.push('Log client addresses must be truncated, full or off.');
@@ -1635,7 +1636,7 @@ SPECS.categories = {
 					.filter((other) => other.group === c.name)
 					.map((other) => other.name);
 				const notes = [];
-				if (groups.length) notes.push('It is the group of ' + groups.join(', ') + '.');
+				if (groups.length) notes.push(`It is the group of ${groups.join(', ')}.`);
 				notes.push(removeNote(WS.categoryRefs(), c.name, 'Events with this category then get the fallback icon.'));
 				return notes.filter(Boolean).join('\n');
 			},
@@ -1657,15 +1658,14 @@ SPECS.categories = {
 		const names = obj.categories.map((c) => c.name);
 		if (!obj.categories.length) p.push('Add at least one category.');
 		if (!obj.fallback) p.push('The fallback category is required.');
-		else if (names.indexOf(obj.fallback) < 0)
-			p.push('The fallback “' + obj.fallback + '” is not one of the categories.');
+		else if (names.indexOf(obj.fallback) < 0) p.push(`The fallback “${obj.fallback}” is not one of the categories.`);
 		obj.categories.forEach((c) => {
-			if (!c.icon || !c.icon.length) p.push('“' + c.name + '” has no icon.');
+			if (!c.icon?.length) p.push(`“${c.name}” has no icon.`);
 			if (!c.group) return;
 			const group = obj.categories.find((g) => g.name === c.group);
-			if (!group) p.push('“' + c.name + '”: the group “' + c.group + '” is not a category.');
+			if (!group) p.push(`“${c.name}”: the group “${c.group}” is not a category.`);
 			else if (group.group)
-				p.push('“' + c.name + '”: the group “' + c.group + '” is itself in a group; groups are one level deep.');
+				p.push(`“${c.name}”: the group “${c.group}” is itself in a group; groups are one level deep.`);
 		});
 		return p;
 	},
@@ -1751,21 +1751,21 @@ const ORIGIN_DETAILS = [
 ORIGIN_DETAILS.forEach((d, i) => {
 	PLACE.push(
 		{
-			name: d.field + '_source',
-			key: 'origin.' + d.key + '.name',
+			name: `${d.field}_source`,
+			key: `origin.${d.key}.name`,
 			placeholder: 'OpenStreetMap',
 			hint: i
 				? ''
 				: 'Where the detail comes from; shown under it on the place page as “Quelle: …”. Fill in only for details that have a value.',
 		},
 		{
-			name: d.field + '_source_link',
-			key: 'origin.' + d.key + '.url',
+			name: `${d.field}_source_link`,
+			key: `origin.${d.key}.url`,
 			placeholder: 'https://www.openstreetmap.org/way/123456',
 		},
 		{
-			name: d.field + '_checked',
-			key: 'origin.' + d.key + '.checked',
+			name: `${d.field}_checked`,
+			key: `origin.${d.key}.checked`,
 			hint: i ? '' : 'The day the detail was last compared with the source (“geprüft am …”); not in the future.',
 		},
 	);
@@ -1773,7 +1773,7 @@ ORIGIN_DETAILS.forEach((d, i) => {
 PLACE.push({
 	name: 'unconfirmed',
 	type: 'flags',
-	flags: Object.fromEntries(ORIGIN_DETAILS.map((d) => [d.label, 'origin.' + d.key + '.unconfirmed'])),
+	flags: Object.fromEntries(ORIGIN_DETAILS.map((d) => [d.label, `origin.${d.key}.unconfirmed`])),
 	hint: 'Marks the detail “Unbestätigt” on the place page; needs a source for it.',
 });
 
@@ -1782,22 +1782,23 @@ function originProblems(pl) {
 	const p = [];
 	const today = new Date();
 	const limit = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: split in #113
 	Object.keys(pl.origin || {}).forEach((key) => {
 		const o = pl.origin[key] || {};
 		const d = ORIGIN_DETAILS.find((x) => x.key === key);
 		const what = d ? d.label : key;
-		if (!d) p.push('“' + key + '” cannot have a source.');
-		else if (isEmpty(pl[key])) p.push(what + ' has a source but no value.');
-		if (!(o.name || '').trim()) p.push(what + ': the source needs a name.');
-		else if (o.name.length > 100) p.push(what + ': the source name is longer than 100 characters.');
+		if (!d) p.push(`“${key}” cannot have a source.`);
+		else if (isEmpty(pl[key])) p.push(`${what} has a source but no value.`);
+		if (!(o.name || '').trim()) p.push(`${what}: the source needs a name.`);
+		else if (o.name.length > 100) p.push(`${what}: the source name is longer than 100 characters.`);
 		if (o.url && !/^https?:\/\/[^\s/?#]+/i.test(o.url))
-			p.push(what + ': the source link must start with http:// or https://.');
+			p.push(`${what}: the source link must start with http:// or https://.`);
 		if (o.checked) {
 			const [y, mo, day] = o.checked.split('-').map(Number);
 			const dt = new Date(y, mo - 1, day);
 			if (!RE.date.test(o.checked) || dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== day)
-				p.push(what + ': “checked” must be a date YYYY-MM-DD.');
-			else if (dt > limit) p.push(what + ': “checked” lies in the future.');
+				p.push(`${what}: “checked” must be a date YYYY-MM-DD.`);
+			else if (dt > limit) p.push(`${what}: “checked” lies in the future.`);
 		}
 	});
 	return p;
@@ -1814,6 +1815,7 @@ const PLACES_TOP = [
 SPECS.places = {
 	file: 'places.json',
 	keys: () => ['types', 'places', 'publicHolidays'],
+	// biome-ignore lint/complexity/noExcessiveLinesPerFunction: split in #113
 	init: (ctx) => {
 		decorate(ctx.main, PLACES_TOP);
 		ctx.types = listEditor(ctx, {
@@ -1840,12 +1842,12 @@ SPECS.places = {
 					}
 				});
 				if (count) ctx.places.render();
-				return count ? 'The type of ' + count + (count === 1 ? ' place' : ' places') + ' was changed as well.' : '';
+				return count ? `The type of ${count}${count === 1 ? ' place' : ' places'} was changed as well.` : '';
 			},
 			removeNote: (t) => {
 				const count = ctx.places.items().filter((pl) => pl.type === t.name).length;
 				return count
-					? count + (count === 1 ? ' place has' : ' places have') + ' this type; give them another one afterwards.'
+					? `${count + (count === 1 ? ' place has' : ' places have')} this type; give them another one afterwards.`
 					: '';
 			},
 		});
@@ -1889,8 +1891,7 @@ SPECS.places = {
 			removeNote: (pl) => removeNote(WS.placeRefs(), pl.id, 'Events linked to it lose the link to the place.'),
 			check: (pl) => {
 				const types = ctx.types.items().map((t) => t.name);
-				if (types.length && types.indexOf(pl.type) < 0)
-					return 'The type “' + pl.type + '” is not one of the place types.';
+				if (types.length && types.indexOf(pl.type) < 0) return `The type “${pl.type}” is not one of the place types.`;
 				if ((pl.refs || []).indexOf(pl.id) >= 0) return 'A ref must not equal the ID.';
 				return originProblems(pl)[0] || '';
 			},
@@ -1915,25 +1916,25 @@ SPECS.places = {
 		const types = obj.types.map((t) => t.name);
 		if (!obj.types.length) p.push('Add at least one place type.');
 		obj.types.forEach((t) => {
-			if (!t.icon || !t.icon.length) p.push('Type “' + t.name + '” has no icon.');
+			if (!t.icon?.length) p.push(`Type “${t.name}” has no icon.`);
 		});
 		const seen = {};
 		obj.places.forEach((pl) => {
 			if (!RE.id.test(pl.id || ''))
-				p.push('Place “' + (pl.name || pl.id) + '”: the ID may only contain lower-case letters, digits and hyphens.');
+				p.push(`Place “${pl.name || pl.id}”: the ID may only contain lower-case letters, digits and hyphens.`);
 			if (types.indexOf(pl.type) < 0)
-				p.push('Place “' + pl.id + '”: the type “' + (pl.type || '') + '” is not one of the place types.');
+				p.push(`Place “${pl.id}”: the type “${pl.type || ''}” is not one of the place types.`);
 			[pl.id].concat(pl.refs || []).forEach((ref) => {
 				if (!ref) return;
 				if (seen[ref] && seen[ref] !== pl.id)
-					p.push('“' + ref + '” is used by “' + seen[ref] + '” and “' + pl.id + '”; IDs and refs must be unique.');
+					p.push(`“${ref}” is used by “${seen[ref]}” and “${pl.id}”; IDs and refs must be unique.`);
 				seen[ref] = pl.id;
 			});
 			if ((pl.lat === undefined) !== (pl.lon === undefined))
-				p.push('Place “' + pl.id + '”: give both latitude and longitude, or neither.');
+				p.push(`Place “${pl.id}”: give both latitude and longitude, or neither.`);
 			if (/\bPH\b/i.test(pl.hours || '') && !obj.publicHolidays)
-				p.push('Place “' + pl.id + '”: the hours use PH, so name the day list of the public holidays below.');
-			originProblems(pl).forEach((msg) => p.push('Place “' + pl.id + '”: ' + msg));
+				p.push(`Place “${pl.id}”: the hours use PH, so name the day list of the public holidays below.`);
+			originProblems(pl).forEach((msg) => p.push(`Place “${pl.id}”: ${msg}`));
 		});
 		return p;
 	},
@@ -1981,6 +1982,7 @@ function daysInYear(entries, lists, year) {
 		if (date.getUTCFullYear() === year) out[date.getTime()] = date;
 	};
 	const walk = (list, path) =>
+		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: split in #113
 		list.forEach((entry) => {
 			const name = String(entry).trim();
 			if (name in lists) {
@@ -2017,7 +2019,7 @@ function daysPreview(entries, lists, year) {
 	if (!days.length) return el('span', { class: 'cfg-muted', text: '–' });
 	const format = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 	const all = days.map((d) => format.format(d));
-	const shown = all.length > 8 ? all.slice(0, 8).join(', ') + ', … (' + all.length + ' days)' : all.join(', ');
+	const shown = all.length > 8 ? `${all.slice(0, 8).join(', ')}, … (${all.length} days)` : all.join(', ');
 	return el('span', { title: all.join('\n'), text: shown });
 }
 
@@ -2037,7 +2039,7 @@ SPECS.holidays = {
 		const columns = [
 			{ label: 'Name', render: (item) => el('code', { text: item.name }) },
 			{ label: 'Days', render: (item) => (item.days || []).join(', ') },
-			{ label: 'In ' + year, render: (item) => daysPreview(item.days || [], listsOf(ctx.list.items()), year) },
+			{ label: `In ${year}`, render: (item) => daysPreview(item.days || [], listsOf(ctx.list.items()), year) },
 		];
 		if (WS.active()) columns.push({ label: 'Used in', render: (item) => usedIn(WS.dayListRefs(), item.name) });
 		ctx.list = listEditor(ctx, {
@@ -2047,7 +2049,7 @@ SPECS.holidays = {
 			empty: 'No day lists yet. Add the first one above.',
 			columns: columns,
 			check: (item) => {
-				if (WS.parseDay(item.name)) return 'The name “' + item.name + '” looks like a day; pick another name.';
+				if (WS.parseDay(item.name)) return `The name “${item.name}” looks like a day; pick another name.`;
 				if ((item.days || []).some((d) => d.trim() === item.name)) return 'A list cannot contain itself.';
 				return '';
 			},
@@ -2063,7 +2065,7 @@ SPECS.holidays = {
 					.filter((other) => (other.days || []).some((d) => d.trim() === item.name))
 					.map((other) => other.name);
 				const notes = [];
-				if (users.length) notes.push('It is part of ' + users.join(', ') + '.');
+				if (users.length) notes.push(`It is part of ${users.join(', ')}.`);
 				notes.push(removeNote(WS.dayListRefs(), item.name, 'An unknown name makes the whole inbox fail.'));
 				return notes.filter(Boolean).join('\n');
 			},
@@ -2085,8 +2087,7 @@ SPECS.holidays = {
 		const refs = WS.active() ? WS.dayListRefs() : [];
 		const names = Object.keys(WS.dayLists(obj));
 		refs.forEach((r) => {
-			if (names.indexOf(r.value) < 0)
-				p.push(r.path + ', ' + r.where + ': “' + r.value + '” is not one of these lists.');
+			if (names.indexOf(r.value) < 0) p.push(`${r.path}, ${r.where}: “${r.value}” is not one of these lists.`);
 		});
 		return p;
 	},
@@ -2285,7 +2286,7 @@ function fileStem(name) {
 function inboxPaidPrice(ctx) {
 	const num = (name) => {
 		const v = getValue(ctx.main, name);
-		return v !== '' && !isNaN(Number(v)) ? Number(v) : undefined;
+		return v !== '' && !Number.isNaN(Number(v)) ? Number(v) : undefined;
 	};
 	const price = { free: false };
 	const advance = num('advance_in_euros');
@@ -2301,14 +2302,14 @@ function inboxPaidPrice(ctx) {
 
 SPECS.inbox = {
 	folder: 'inbox/',
-	file: (obj, ctx) => (fileStem(getValue(ctx.main, 'file_name')) || 'event') + '.json',
+	file: (_obj, ctx) => `${fileStem(getValue(ctx.main, 'file_name')) || 'event'}.json`,
 	keys: () => INBOX_ORDER,
 	init: (ctx) => {
 		decorate(ctx.main, INBOX);
 		instanceDatalists();
 		ctx.auto = autoFill(ctx.main, 'title', 'file_name', () => {
 			const date = getValue(ctx.main, 'date');
-			return slug((date ? date + ' ' : '') + getValue(ctx.main, 'title'));
+			return slug((date ? `${date} ` : '') + getValue(ctx.main, 'title'));
 		});
 	},
 	build: (ctx) => {
@@ -2325,11 +2326,11 @@ SPECS.inbox = {
 	load: (ctx, obj) => {
 		writeObject(ctx.main, INBOX, obj);
 		const price = obj.price;
-		if (!price || price.free !== false) setValue(ctx.main, 'price', 'free');
+		if (price?.free !== false) setValue(ctx.main, 'price', 'free');
 		else if (['amount', 'advance', 'door'].some((k) => typeof price[k] === 'number')) {
 			setValue(ctx.main, 'price', 'paid');
 			['amount', 'advance', 'door'].forEach((k) => {
-				if (typeof price[k] === 'number') setValue(ctx.main, k + '_in_euros', price[k]);
+				if (typeof price[k] === 'number') setValue(ctx.main, `${k}_in_euros`, price[k]);
 			});
 		} else setValue(ctx.main, 'price', 'unknown');
 	},
@@ -2347,6 +2348,7 @@ SPECS.inbox = {
 	cleared: (ctx) => {
 		if (ctx.auto) ctx.auto.reset();
 	},
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: split in #113
 	validate: (obj, ctx) => {
 		const p = [];
 		const r = obj.repeat;
@@ -2359,7 +2361,7 @@ SPECS.inbox = {
 		if (!r && !obj.date) p.push('Give a date, or fill in “Recurring event”.');
 		if (obj.date && !RE.date.test(obj.date)) p.push('The date must be YYYY-MM-DD.');
 		['startTime', 'endTime'].forEach((key) => {
-			if (obj[key] && !RE.time.test(obj[key])) p.push(key + ' must be HH:MM.');
+			if (obj[key] && !RE.time.test(obj[key])) p.push(`${key} must be HH:MM.`);
 		});
 		if (obj.endTime && !obj.startTime) p.push('An end time needs a start time.');
 		p.push(...coordinateProblems(obj.location));
@@ -2386,9 +2388,9 @@ SPECS.inbox = {
 			(r.dates || []).concat(r.except || []).forEach((day) => {
 				if (WS.parseDay(day)) return;
 				if (!DAY_LIST_NAME.test(day))
-					p.push('“' + day + '” is not a day (YYYY-MM-DD, MM-DD, *-DD, easter±N or a day list).');
+					p.push(`“${day}” is not a day (YYYY-MM-DD, MM-DD, *-DD, easter±N or a day list).`);
 				else if (lists && lists.names.indexOf(day) < 0)
-					p.push('“' + day + '” is neither a day nor a list in ' + lists.from + '; the inbox would fail.');
+					p.push(`“${day}” is neither a day nor a list in ${lists.from}; the inbox would fail.`);
 			});
 			if (!r.weekdays && !r.dates) p.push('A recurring event needs weekdays or additional dates.');
 		}
@@ -3040,7 +3042,7 @@ function goRegexProblem(src) {
 function stepProblems(step) {
 	const p = [];
 	const type = step.type || 'html';
-	if (type !== 'html' && type !== 'json') p.push('unknown step type “' + type + '”.');
+	if (type !== 'html' && type !== 'json') p.push(`unknown step type “${type}”.`);
 	if (!step.url) p.push('the URL is required.');
 	else if (!WHOLE_PLACEHOLDER.test(step.url) && !RE.url.test(step.url))
 		p.push('the URL must start with https:// (or http://).');
@@ -3049,23 +3051,24 @@ function stepProblems(step) {
 	names.forEach((name) => {
 		const rule = step.collect[name] || {};
 		if (name === 'months') p.push('“months” is built in; choose another variable name.');
-		if (type === 'html' && !rule.selector) p.push('variable “' + name + '”: the selector is required.');
-		if (type === 'json' && !rule.path) p.push('variable “' + name + '”: the path is required.');
+		if (type === 'html' && !rule.selector) p.push(`variable “${name}”: the selector is required.`);
+		if (type === 'json' && !rule.path) p.push(`variable “${name}”: the path is required.`);
 		const regex = goRegexProblem(rule.regex);
-		if (regex) p.push('variable “' + name + '”: invalid regex (' + regex + ').');
+		if (regex) p.push(`variable “${name}”: invalid regex (${regex}).`);
 	});
 	return p;
 }
 
 /* steps, forEach and the placeholders of the URLs, as the core checks them
    when it fetches */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: split in #113
 function requestProblems(obj) {
 	const p = [];
 	const known = BUILTIN_VARIABLES.slice();
 	(Array.isArray(obj.steps) ? obj.steps : []).forEach((step, i) => {
-		const what = 'Step ' + (i + 1);
-		stepProblems(step).forEach((problem) => p.push(what + ': ' + problem));
-		const unknown = placeholderProblem(what + ' URL', step.url || '', known);
+		const what = `Step ${i + 1}`;
+		stepProblems(step).forEach((problem) => p.push(`${what}: ${problem}`));
+		const unknown = placeholderProblem(`${what} URL`, step.url || '', known);
 		if (unknown) p.push(unknown);
 		Object.keys(step.collect || {}).forEach((name) => {
 			if (known.indexOf(name) < 0) known.push(name);
@@ -3076,7 +3079,7 @@ function requestProblems(obj) {
 	const inUrl = known.slice();
 	if (each) {
 		if (!each.var) p.push('Repeat the main request: give the variable in “Repeat for”.');
-		else if (known.indexOf(each.var) < 0) p.push('Repeat the main request: no step collects “' + each.var + '”.');
+		else if (known.indexOf(each.var) < 0) p.push(`Repeat the main request: no step collects “${each.var}”.`);
 		if (!each.param) {
 			const months = each.var === 'months';
 			if (url.indexOf('{item}') < 0 && !(months && url.indexOf('{year}') >= 0)) {
@@ -3103,6 +3106,7 @@ const requests = {
 /* the list editor of the steps with a nested one for the variables of the
    step being written. The nested form is a sibling, not a child, so the
    step's button and list move below it. */
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: split in #113
 function stepEditors(ctx) {
 	const stepForm = formOf(ctx.main, 'step_url');
 	const ruleForm = formOf(ctx.main, 'variable_name');
@@ -3143,7 +3147,7 @@ function stepEditors(ctx) {
 				label: 'Rule',
 				render: (r) =>
 					COLLECT_ORDER.filter((k) => r[k] !== undefined)
-						.map((k) => k + ': ' + r[k])
+						.map((k) => `${k}: ${r[k]}`)
 						.join(' · '),
 			},
 		],
@@ -3159,7 +3163,7 @@ function stepEditors(ctx) {
 		anchor: 'step_url',
 		descs: STEP,
 		key: null,
-		label: (s) => (s.type || 'html') + ' step ' + short(s.url, 60),
+		label: (s) => `${s.type || 'html'} step ${short(s.url, 60)}`,
 		empty: 'No steps: the source fetches its URL directly.',
 		columns: [
 			{ label: 'Type', render: (s) => s.type || 'html' },
@@ -3218,7 +3222,7 @@ const DEPRECATED = [
 
 /* source categories that categoryAttributes marks as family-friendly */
 function familyFriendlyNames(attributes) {
-	return Object.keys(attributes || {}).filter((name) => (attributes[name] || {}).familyFriendly);
+	return Object.keys(attributes || {}).filter((name) => attributes[name]?.familyFriendly);
 }
 
 /* categoryAttributes with familyFriendly set for exactly the given names;
@@ -3416,13 +3420,13 @@ const PRESET_KEEP = [
 function loadPresets() {
 	const get = (path) =>
 		fetch(path, { cache: 'no-cache' }).then((r) =>
-			r.ok ? r.json() : Promise.reject(new Error(path + ': ' + r.status)),
+			r.ok ? r.json() : Promise.reject(new Error(`${path}: ${r.status}`)),
 		);
 	return get('assets/presets/index.json')
 		.then((names) =>
 			Promise.all(
 				names.map((name) =>
-					get('assets/presets/' + encodeURIComponent(name) + '.json').then((p) => Object.assign(p, { name: name })),
+					get(`assets/presets/${encodeURIComponent(name)}.json`).then((p) => Object.assign(p, { name: name })),
 				),
 			),
 		)
@@ -3492,7 +3496,7 @@ const SAMPLE_HINTS = {
 const MAX_TEST_ROWS = 100;
 
 function table(head, rows, cls) {
-	return el('div', { class: 'cfg-list' + (cls ? ' ' + cls : '') }, [
+	return el('div', { class: `cfg-list${cls ? ` ${cls}` : ''}` }, [
 		el('table', {}, [
 			el('thead', {}, [
 				el(
@@ -3524,30 +3528,30 @@ function table(head, rows, cls) {
 
 function short(text, max) {
 	const s = String(text || '');
-	return s.length > max ? s.slice(0, max - 1) + '…' : s;
+	return s.length > max ? `${s.slice(0, max - 1)}…` : s;
 }
 
 /* like priceText in the core's web/js/price.js, without Intl's rounding */
 function testPriceText(p) {
-	const euro = (v) => String(v).replace('.', ',') + ' €';
+	const euro = (v) => `${String(v).replace('.', ',')} €`;
 	if (p.free) return 'free';
 	const parts = [];
-	if (typeof p.advance === 'number') parts.push('VVK ' + euro(p.advance));
-	if (typeof p.door === 'number') parts.push('AK ' + euro(p.door));
+	if (typeof p.advance === 'number') parts.push(`VVK ${euro(p.advance)}`);
+	if (typeof p.door === 'number') parts.push(`AK ${euro(p.door)}`);
 	if (parts.length) return parts.join(' · ');
 	return typeof p.amount === 'number' ? euro(p.amount) : '';
 }
 
 function testEventCells(row, index) {
 	const e = row.dropped ? row.event : row.kept;
-	const time = e.startTime ? e.startTime + (e.endTime ? '–' + e.endTime : '') : e.date ? 'all day' : '';
+	const time = e.startTime ? e.startTime + (e.endTime ? `–${e.endTime}` : '') : e.date ? 'all day' : '';
 	const price = testPriceText(e.price);
 	const flags = ['cancelled', 'postponed', 'soldOut', 'ticketRequired', 'registrationRequired', 'familyFriendly']
 		.filter((k) => e[k])
 		.join(', ');
 	const status = row.dropped
-		? el('td', { class: 'cfg-test-dropped', text: 'dropped: ' + row.dropped })
-		: el('td', { class: 'cfg-test-kept', text: 'kept' + (row.rule ? ' (category rule ' + row.rule + ')' : '') });
+		? el('td', { class: 'cfg-test-dropped', text: `dropped: ${row.dropped}` })
+		: el('td', { class: 'cfg-test-kept', text: `kept${row.rule ? ` (category rule ${row.rule})` : ''}` });
 	const details = el('details', {}, [
 		el('summary', {
 			text: row.notes.length ? row.notes.length + (row.notes.length === 1 ? ' note' : ' notes') : 'details',
@@ -3577,7 +3581,7 @@ function testEventCells(row, index) {
 			.concat((e.categories || []).filter((c) => c !== e.category))
 			.filter(Boolean)
 			.join(', '),
-		[e.location.name, e.location.address, e.location.lat !== undefined ? e.location.lat + ', ' + e.location.lng : '']
+		[e.location.name, e.location.address, e.location.lat !== undefined ? `${e.location.lat}, ${e.location.lng}` : '']
 			.filter(Boolean)
 			.join(', '),
 		price,
@@ -3586,6 +3590,7 @@ function testEventCells(row, index) {
 	];
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: split in #113
 function sourceTestPanel(ctx) {
 	const box = ctx.main.querySelector('[data-cfg-sourcetest]');
 	if (!box) return null;
@@ -3604,15 +3609,16 @@ function sourceTestPanel(ctx) {
 	let timer = null;
 	try {
 		area.value = sessionStorage.getItem(SAMPLE_KEY) || '';
-	} catch (e) {}
+	} catch {}
 
+	// biome-ignore lint/complexity/noExcessiveLinesPerFunction: split in #113
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: split in #113
 	function render() {
 		timer = null;
 		output.textContent = '';
 		const sample = area.value;
 		if (!config) return;
-		hint.textContent =
-			(SAMPLE_HINTS[config.type] || 'What the source’s URL returns.') + ' Kept in this browser tab only.';
+		hint.textContent = `${SAMPLE_HINTS[config.type] || 'What the source’s URL returns.'} Kept in this browser tab only.`;
 		// a source the instance does not load has no events to preview
 		const refused = CORE.source(config, {
 			presets: ctx.presetsLoaded && Object.keys(ctx.presets).length ? ctx.presets : undefined,
@@ -3624,7 +3630,7 @@ function sourceTestPanel(ctx) {
 					el(
 						'ul',
 						{},
-						refused.map((text) => el('li', { text: text + '.' })),
+						refused.map((text) => el('li', { text: `${text}.` })),
 					),
 				]),
 			);
@@ -3667,13 +3673,13 @@ function sourceTestPanel(ctx) {
 					' kept, ' +
 					dropped +
 					' dropped by the filters' +
-					(noted ? '; ' + noted + ' with notes on the mapping' : '') +
+					(noted ? `; ${noted} with notes on the mapping` : '') +
 					'.',
 			}),
 		);
 		if (!rows.length) return;
 		const shown = rows.slice(0, MAX_TEST_ROWS);
-		if (result.columns && result.columns.length) {
+		if (result.columns?.length) {
 			output.appendChild(el('h4', { text: 'Values per item' }));
 			output.appendChild(
 				el('p', {
@@ -3698,7 +3704,7 @@ function sourceTestPanel(ctx) {
 		);
 		if (rows.length > shown.length)
 			output.appendChild(
-				el('p', { class: 'cfg-hint', text: 'Showing the first ' + shown.length + ' of ' + rows.length + ' events.' }),
+				el('p', { class: 'cfg-hint', text: `Showing the first ${shown.length} of ${rows.length} events.` }),
 			);
 	}
 
@@ -3711,7 +3717,7 @@ function sourceTestPanel(ctx) {
 		if (event) event.stopPropagation();
 		try {
 			sessionStorage.setItem(SAMPLE_KEY, area.value.length < 2000000 ? area.value : '');
-		} catch (e) {}
+		} catch {}
 		schedule();
 	}
 
@@ -3752,9 +3758,10 @@ function sourceTestPanel(ctx) {
 
 SPECS.source = {
 	folder: 'sources/',
-	file: (obj, ctx) => (fileStem(getValue(ctx.main, 'file_name')) || 'source') + '.json',
+	file: (_obj, ctx) => `${fileStem(getValue(ctx.main, 'file_name')) || 'source'}.json`,
 	keys: () => SOURCE_ORDER,
 	drop: ['status'],
+	// biome-ignore lint/complexity/noExcessiveLinesPerFunction: split in #113
 	init: (ctx) => {
 		const all = [];
 		[
@@ -3801,7 +3808,7 @@ SPECS.source = {
 					render: (x) =>
 						['attr', 'html', 'all', 'skip', 'regex']
 							.filter((k) => x[k] !== undefined)
-							.map((k) => (x[k] === true ? k : k + ' ' + x[k]))
+							.map((k) => (x[k] === true ? k : `${k} ${x[k]}`))
 							.join(', '),
 				},
 			],
@@ -3819,7 +3826,7 @@ SPECS.source = {
 					render: (r) =>
 						['path', 'template', 'regex', 'format', 'default', 'equals']
 							.filter((k) => r[k] !== undefined)
-							.map((k) => k + ': ' + r[k])
+							.map((k) => `${k}: ${r[k]}`)
 							.join(' · '),
 				},
 			],
@@ -3849,20 +3856,20 @@ SPECS.source = {
 			anchor: 'match_pattern',
 			descs: CATEGORY_RULE,
 			key: null,
-			label: (r) => r.field + ' ' + r.regex + ' → ' + r.category,
+			label: (r) => `${r.field} ${r.regex} → ${r.category}`,
 			empty: 'No rules: categories come from the source and the category map.',
 			columns: [
 				{ label: 'Field', render: (r) => r.field },
 				{ label: 'Regex', render: (r) => el('code', { text: r.regex || '' }) },
 				{ label: 'Category', render: (r) => r.category || '' },
 			],
-			check: (r) => (r.category && r.category.trim() ? '' : 'Give the category the rule sets.'),
+			check: (r) => (r.category?.trim() ? '' : 'Give the category the rule sets.'),
 		});
 		ctx.matches = listEditor(ctx, {
 			anchor: 'pattern',
 			descs: MATCH,
 			key: null,
-			label: (m) => m.kind + ' ' + m.field + ' ' + m.regex,
+			label: (m) => `${m.kind} ${m.field} ${m.regex}`,
 			empty: 'No rules: every event is kept.',
 			columns: [
 				{ label: 'Rule', render: (m) => m.kind },
@@ -3912,11 +3919,11 @@ SPECS.source = {
 			const form = el('form', { class: 'cfg-preset-form', onsubmit: (event) => event.preventDefault() });
 			Object.keys(preset.params || {}).forEach((key) => {
 				const def = preset.params[key];
-				const id = 'cfg-preset-param-' + key;
+				const id = `cfg-preset-param-${key}`;
 				const input = el('input', {
 					type: 'text',
 					id: id,
-					name: 'preset_param_' + key,
+					name: `preset_param_${key}`,
 					autocomplete: 'off',
 					spellcheck: 'false',
 				});
@@ -3926,11 +3933,11 @@ SPECS.source = {
 				input.addEventListener('input', () => {
 					ctx.presetParams[key] = input.value;
 				});
-				const hint = [def.description, def.default ? 'Default: ' + def.default + '.' : ''].filter(Boolean).join(' ');
+				const hint = [def.description, def.default ? `Default: ${def.default}.` : ''].filter(Boolean).join(' ');
 				form.appendChild(el('label', { for: id, text: (def.label || key) + (def.required ? '*' : '') }));
 				form.appendChild(input);
 				if (hint) {
-					const small = el('small', { class: 'cfg-hint', id: id + '-hint', text: hint });
+					const small = el('small', { class: 'cfg-hint', id: `${id}-hint`, text: hint });
 					input.setAttribute('aria-describedby', small.id);
 					form.appendChild(small);
 				}
@@ -3940,7 +3947,7 @@ SPECS.source = {
 				paramsBox.appendChild(
 					el('p', {
 						class: 'cfg-hint',
-						text: 'Kept from the loaded file as overrides of the preset: ' + ctx.presetKept.join(', ') + '.',
+						text: `Kept from the loaded file as overrides of the preset: ${ctx.presetKept.join(', ')}.`,
 					}),
 				);
 			}
@@ -3967,7 +3974,7 @@ SPECS.source = {
 				const type = sourceType(ctx);
 				if (
 					(getValue(ctx.main, 'url') || ctx.steps.items().length) &&
-					!window.confirm('Replace the current fields with the example for “' + type + '”?')
+					!window.confirm(`Replace the current fields with the example for “${type}”?`)
 				)
 					return;
 				ctx.load(JSON.parse(JSON.stringify(SOURCE_TEMPLATES[type])));
@@ -4018,7 +4025,7 @@ SPECS.source = {
 		Object.keys(ctx.forEach)
 			.filter((key) => ['var', 'param', 'batch'].indexOf(key) < 0)
 			.forEach((key) => {
-				setPath(obj, 'forEach.' + key, ctx.forEach[key]);
+				setPath(obj, `forEach.${key}`, ctx.forEach[key]);
 			});
 		if (type === 'html') {
 			const extract = {};
@@ -4046,6 +4053,8 @@ SPECS.source = {
 		}
 		return ordered(sourceFilters(ctx, obj), SOURCE_ORDER);
 	},
+	// biome-ignore lint/complexity/noExcessiveLinesPerFunction: split in #113
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: split in #113
 	load: (ctx, obj) => {
 		const preset = typeof obj.preset === 'string' ? obj.preset : '';
 		ctx.presetParams = Object.assign({}, obj.params || {});
@@ -4128,6 +4137,8 @@ SPECS.source = {
 		ctx.auto.keep();
 	},
 	cleared: (ctx) => ctx.auto.reset(),
+	// biome-ignore lint/complexity/noExcessiveLinesPerFunction: split in #113
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: split in #113
 	validate: (obj, ctx) => {
 		const p = [];
 		const stem = fileStem(getValue(ctx.main, 'file_name'));
@@ -4142,15 +4153,15 @@ SPECS.source = {
 		if (obj.preset) {
 			const preset = ctx.presets[obj.preset];
 			if (!preset && ctx.presetsLoaded)
-				p.push('The core of this config UI has no preset “' + obj.preset + '”; check the name or the core version.');
+				p.push(`The core of this config UI has no preset “${obj.preset}”; check the name or the core version.`);
 			const params = obj.params || {};
 			if (preset) {
 				Object.keys(preset.params || {}).forEach((key) => {
 					if (preset.params[key].required && !params[key])
-						p.push('Preset: “' + (preset.params[key].label || key) + '” is required.');
+						p.push(`Preset: “${preset.params[key].label || key}” is required.`);
 				});
 				Object.keys(params).forEach((key) => {
-					if (!(key in (preset.params || {}))) p.push('Preset: “' + obj.preset + '” has no parameter “' + key + '”.');
+					if (!(key in (preset.params || {}))) p.push(`Preset: “${obj.preset}” has no parameter “${key}”.`);
 				});
 			}
 			return p.concat(sourceRefProblems(obj));
@@ -4205,7 +4216,7 @@ SPECS.source = {
 						return all;
 					});
 					refs.forEach((ref) => {
-						if (names.indexOf(ref) < 0) p.push(target + ': “' + ref + '” is not one of the extracted values.');
+						if (names.indexOf(ref) < 0) p.push(`${target}: “${ref}” is not one of the extracted values.`);
 					});
 				});
 			}
@@ -4238,18 +4249,18 @@ function authEnvProblems(obj) {
 function sourceRefProblems(obj) {
 	const catRefs = [];
 	Object.keys(obj.categoryMap || {}).forEach((from) =>
-		catRefs.push({ where: 'Category map “' + from + '”', value: obj.categoryMap[from] }),
+		catRefs.push({ where: `Category map “${from}”`, value: obj.categoryMap[from] }),
 	);
 	(obj.categoryRules || []).forEach((r) => {
-		if (r && r.category) catRefs.push({ where: 'Category rule “' + r.regex + '”', value: r.category });
+		if (r?.category) catRefs.push({ where: `Category rule “${r.regex}”`, value: r.category });
 	});
 	(obj.categories || []).forEach((name) => catRefs.push({ where: 'Allowed categories', value: name }));
 	const mapping = obj.mapping || {};
-	if (mapping.category && mapping.category.default)
+	if (mapping.category?.default)
 		catRefs.push({ where: 'Field mapping, category default', value: mapping.category.default });
 	const placeRefs = [];
 	if (obj.place) placeRefs.push({ where: 'Place', value: obj.place });
-	if (mapping.placeRef && mapping.placeRef.default)
+	if (mapping.placeRef?.default)
 		placeRefs.push({ where: 'Field mapping, placeRef default', value: mapping.placeRef.default });
 	return refProblems(catRefs, placeRefs);
 }
@@ -4270,7 +4281,7 @@ function ruleKeys(target) {
 }
 const ruleGroups = TARGETS.filter((target) => target !== 'price').map((target) => ({
 	page: 'source',
-	prefix: 'mapping.' + target + '.',
+	prefix: `mapping.${target}.`,
 	descs: RULE.filter((d) => ruleKeys(target).indexOf(d.key) >= 0),
 	mapKeys: ['target'],
 }));
@@ -4352,6 +4363,7 @@ function pageHref(url) {
 
 /* without a loaded instance: the usual file names and the instance script */
 function instancePage(markdown) {
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: split in #113
 	return Promise.resolve(window.MarkdownPages.ready).then(() => {
 		const editor = window.markdownPagesEditor;
 		if (!editor || typeof editor.htmlDocument !== 'function')
@@ -4373,7 +4385,7 @@ function instancePage(markdown) {
 			'<div class="app static-page">',
 			'  <header class="app-header">',
 			'    <div class="app-header__inner">',
-			'      <a class="logo" href="./"><span>' + escapeHtml(name || 'Zum Kalender') + '</span></a>',
+			`      <a class="logo" href="./"><span>${escapeHtml(name || 'Zum Kalender')}</span></a>`,
 			'    </div>',
 			'  </header>',
 			'  <main class="content" id="main">',
@@ -4381,8 +4393,8 @@ function instancePage(markdown) {
 			'    <footer class="site-footer">',
 			'      <a href="./">Zum Kalender</a>',
 			'      <a href="termine/">Alle Termine</a>',
-			imprint ? '      <a href="' + imprint + '">Impressum</a>' : '',
-			privacy ? '      <a href="' + privacy + '">Datenschutz</a>' : '',
+			imprint ? `      <a href="${imprint}">Impressum</a>` : '',
+			privacy ? `      <a href="${privacy}">Datenschutz</a>` : '',
 			'      <a href="./#einstellungen">Einstellungen</a>',
 			'    </footer>',
 			'  </main>',
@@ -4422,7 +4434,7 @@ const PAGES_CHECK_KEY = 'ol-config-pages-check';
 /* { same, text, frame, at } of a page's HTML against what its Markdown
    gives; text and frame are null when only a plain comparison was made */
 function comparePage(expected, html) {
-	const compare = window.markdownPagesEditor && window.markdownPagesEditor.compareHtml;
+	const compare = window.markdownPagesEditor?.compareHtml;
 	if (typeof compare !== 'function') {
 		const same = String(expected).replace(/\r\n?/g, '\n') === String(html).replace(/\r\n?/g, '\n');
 		return { same: same, text: null, frame: null, at: null };
@@ -4453,7 +4465,7 @@ function checkPagesAtLoad() {
 	).then((list) => {
 		try {
 			localStorage.setItem(PAGES_CHECK_KEY, JSON.stringify({ loaded: loaded, pages: list.filter(Boolean) }));
-		} catch (e) {}
+		} catch {}
 	});
 }
 
@@ -4462,7 +4474,7 @@ function pagesCheck() {
 	let check = null;
 	try {
 		check = JSON.parse(localStorage.getItem(PAGES_CHECK_KEY) || 'null');
-	} catch (e) {}
+	} catch {}
 	if (!check || !WS.active() || check.loaded !== WS.loadedAt() || !Array.isArray(check.pages)) return [];
 	return check.pages.filter((p) => p && WS.has(p.path));
 }
@@ -4471,31 +4483,31 @@ function forgetPageCheck(path) {
 	const rest = pagesCheck().filter((p) => p.path !== path);
 	try {
 		localStorage.setItem(PAGES_CHECK_KEY, JSON.stringify({ loaded: WS.loadedAt(), pages: rest }));
-	} catch (e) {}
+	} catch {}
 }
 
 function pageCheckText(p) {
 	if (p.missing) return 'is missing; it is written when the page is saved.';
 	// a plain comparison (older editor, or a result stored before) cannot say more
 	if (typeof p.text !== 'boolean')
-		return 'does not match ' + p.path + ' (edited by hand, or made from another text or version).';
+		return `does not match ${p.path} (edited by hand, or made from another text or version).`;
 	if (!p.text)
 		return (
 			'has the text of ' +
 			p.path +
 			', but another frame (title, styles or scripts – made with other settings or another version).'
 		);
-	const quote = (text) => '“' + text + '”';
+	const quote = (text) => `“${text}”`;
 	const at =
 		p.at && (p.at.expected !== null || p.at.actual !== null)
 			? ' First difference' +
-				(p.at.path ? ' in ' + p.at.path : '') +
+				(p.at.path ? ` in ${p.at.path}` : '') +
 				': ' +
 				(p.at.actual === null
-					? quote(p.at.expected) + ' is missing'
+					? `${quote(p.at.expected)} is missing`
 					: p.at.expected === null
-						? 'additional ' + quote(p.at.actual)
-						: quote(p.at.actual) + ' instead of ' + quote(p.at.expected)) +
+						? `additional ${quote(p.at.actual)}`
+						: `${quote(p.at.actual)} instead of ${quote(p.at.expected)}`) +
 				'.'
 			: '';
 	return (
@@ -4508,6 +4520,7 @@ function pageCheckText(p) {
 	);
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: split in #113
 function setUpPages(box) {
 	const draftKey = DRAFT_PREFIX + PAGES_PAGE;
 	const boundKey = BOUND_PREFIX + PAGES_PAGE;
@@ -4547,12 +4560,12 @@ function setUpPages(box) {
 	});
 
 	const name = () => nameInput.value.trim();
-	const target = () => (WS.pageName(name()) ? WS.PAGES_DIR + name() + '.md' : null);
+	const target = () => (WS.pageName(name()) ? `${WS.PAGES_DIR + name()}.md` : null);
 
 	function readDraft() {
 		try {
 			return JSON.parse(localStorage.getItem(draftKey) || 'null');
-		} catch (e) {
+		} catch {
 			return null;
 		}
 	}
@@ -4560,14 +4573,14 @@ function setUpPages(box) {
 	function writeDraft() {
 		try {
 			localStorage.setItem(draftKey, JSON.stringify({ name: nameInput.value, text: editor.getValue() }));
-		} catch (e) {}
+		} catch {}
 	}
 
 	function bind(path) {
 		bound = path;
 		try {
 			localStorage.setItem(boundKey, path || '');
-		} catch (e) {}
+		} catch {}
 	}
 
 	function show(fileName, text) {
@@ -4606,13 +4619,13 @@ function setUpPages(box) {
 				' (the text) and ',
 				el('code', { text: WS.htmlPath(path) }),
 				' (the page of the site). Link it as ',
-				el('code', { text: name() + '.html' }),
+				el('code', { text: `${name()}.html` }),
 				', for example as imprintUrl or privacyUrl.',
 			);
 		} else {
 			fileLabel.append(
 				'The page is saved as ',
-				el('code', { text: WS.PAGES_DIR + '<name>.md' }),
+				el('code', { text: `${WS.PAGES_DIR}<name>.md` }),
 				' and ',
 				el('code', { text: 'site/<name>.html' }),
 				'.',
@@ -4694,12 +4707,13 @@ function setUpPages(box) {
 		report(savePage(path, editor.getValue()));
 		try {
 			localStorage.removeItem(draftKey);
-		} catch (e) {}
-		status.textContent = 'Added ' + path + ' and ' + html + ' to the loaded instance.';
+		} catch {}
+		status.textContent = `Added ${path} and ${html} to the loaded instance.`;
 		update();
 		renderBar();
 	}
 
+	// biome-ignore lint/complexity/noExcessiveLinesPerFunction: split in #113
 	function renderBar() {
 		bar.textContent = '';
 		if (!WS.active()) {
@@ -4726,17 +4740,14 @@ function setUpPages(box) {
 			renderBar();
 		});
 		bar.appendChild(
-			el('label', { class: 'cfg-bar-label' }, [
-				'Instance “' + WS.instanceName() + '”, page in ' + WS.PAGES_DIR + ': ',
-				select,
-			]),
+			el('label', { class: 'cfg-bar-label' }, [`Instance “${WS.instanceName()}”, page in ${WS.PAGES_DIR}: `, select]),
 		);
 		const list = pagesCheck();
 		if (list.length) {
 			bar.appendChild(
 				el('span', { class: 'cfg-bar-note' }, [
 					' When the instance was loaded: ' +
-						list.map((p) => WS.htmlPath(p.path) + ' ' + pageCheckText(p)).join(' ') +
+						list.map((p) => `${WS.htmlPath(p.path)} ${pageCheckText(p)}`).join(' ') +
 						' ',
 					button(
 						'Write the HTML anew',
@@ -4753,7 +4764,7 @@ function setUpPages(box) {
 								return;
 							report(
 								Promise.all(list.map((p) => savePage(p.path, WS.text(p.path) || ''))).then(() => {
-									status.textContent = 'Wrote ' + list.map((p) => WS.htmlPath(p.path)).join(', ') + ' anew.';
+									status.textContent = `Wrote ${list.map((p) => WS.htmlPath(p.path)).join(', ')} anew.`;
 								}),
 							);
 						},
@@ -4771,15 +4782,13 @@ function setUpPages(box) {
 					() => {
 						const files = [bound, WS.htmlPath(bound)].filter((p) => WS.has(p));
 						if (
-							!window.confirm(
-								'Remove ' + files.join(' and ') + ' from the loaded instance? The text stays in the editor.',
-							)
+							!window.confirm(`Remove ${files.join(' and ')} from the loaded instance? The text stays in the editor.`)
 						)
 							return;
 						clearTimeout(saveTimer);
 						saveTimer = null;
 						files.forEach((p) => WS.remove(p));
-						status.textContent = 'Removed ' + files.join(' and ') + ' from the loaded instance.';
+						status.textContent = `Removed ${files.join(' and ')} from the loaded instance.`;
 						bind(null);
 						writeDraft();
 						renderBar();
@@ -4810,8 +4819,7 @@ function setUpPages(box) {
 			const text = String(reader.result).replace(/^﻿/, '');
 			if (!bound) nameInput.value = file.name.replace(/\.(md|markdown|txt)$/i, '');
 			editor.setValue(text);
-			status.textContent =
-				'Loaded ' + file.name + '.' + (bound ? ' It replaces ' + bound + ' in the loaded instance.' : '');
+			status.textContent = `Loaded ${file.name}.${bound ? ` It replaces ${bound} in the loaded instance.` : ''}`;
 		};
 		reader.readAsText(file);
 	});
@@ -4821,11 +4829,11 @@ function setUpPages(box) {
 			button(
 				'Download HTML',
 				() => {
-					const file = (name() || 'page') + '.html';
+					const file = `${name() || 'page'}.html`;
 					report(
 						instancePage(editor.getValue()).then((html) => {
 							downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), file);
-							status.textContent = 'Downloaded ' + file + '; put it into site/ of your instance.';
+							status.textContent = `Downloaded ${file}; put it into site/ of your instance.`;
 						}),
 					);
 				},
@@ -4833,26 +4841,20 @@ function setUpPages(box) {
 			),
 			button('Download Markdown', () => {
 				editor.download(name() || 'page');
-				status.textContent =
-					'Downloaded ' + (name() || 'page') + '.md; keep it next to the HTML in site/ to edit the page again.';
+				status.textContent = `Downloaded ${name() || 'page'}.md; keep it next to the HTML in site/ to edit the page again.`;
 			}),
 			button('Import a file…', () => fileInput.click()),
 			button('Start over', () => {
 				const wasBound = bound;
-				if (
-					!window.confirm(
-						'Clear the page?' + (wasBound ? ' ' + wasBound + ' in the loaded instance stays as it is.' : ''),
-					)
-				)
+				if (!window.confirm(`Clear the page?${wasBound ? ` ${wasBound} in the loaded instance stays as it is.` : ''}`))
 					return;
 				if (saveTimer) save();
 				try {
 					localStorage.removeItem(draftKey);
-				} catch (e) {}
+				} catch {}
 				bind(null);
 				show('', '');
-				status.textContent =
-					'The page was cleared.' + (wasBound ? ' ' + wasBound + ' in the loaded instance is unchanged.' : '');
+				status.textContent = `The page was cleared.${wasBound ? ` ${wasBound} in the loaded instance is unchanged.` : ''}`;
 				renderBar();
 			}),
 			status,
@@ -4864,7 +4866,7 @@ function setUpPages(box) {
 	let stored = null;
 	try {
 		stored = localStorage.getItem(boundKey);
-	} catch (e) {}
+	} catch {}
 	const start = WS.active()
 		? [requested, requested === null ? stored : null].find((p) => p && WS.isPage(p) && WS.has(p))
 		: null;
@@ -4947,9 +4949,7 @@ function mdBlock(lines) {
 
 function mdMail(address) {
 	const mail = String(address || '').trim();
-	return /^[^\s@<>()[\]]+@[^\s@<>()[\]]+\.[^\s@<>()[\]]+$/.test(mail)
-		? '[' + mail + '](mailto:' + mail + ')'
-		: mdText(mail);
+	return /^[^\s@<>()[\]]+@[^\s@<>()[\]]+\.[^\s@<>()[\]]+$/.test(mail) ? `[${mail}](mailto:${mail})` : mdText(mail);
 }
 
 function imprintMarkdown(v) {
@@ -4963,9 +4963,7 @@ function imprintMarkdown(v) {
 		'## Kontakt',
 		'',
 	];
-	out.push(
-		mdBlock(['E-Mail: ' + (mdMail(v.email) || '[E-Mail-Adresse]'), v.phone ? 'Telefon: ' + mdText(v.phone) : '']),
-	);
+	out.push(mdBlock([`E-Mail: ${mdMail(v.email) || '[E-Mail-Adresse]'}`, v.phone ? `Telefon: ${mdText(v.phone)}` : '']));
 	if (v.responsible) {
 		out.push(
 			'',
@@ -4980,9 +4978,10 @@ function imprintMarkdown(v) {
 		'',
 		'Die Termine stammen von den Websites der Veranstalter und werden automatisch übernommen. Für ihre Richtigkeit sind die jeweiligen Veranstalter verantwortlich.',
 	);
-	return out.join('\n') + '\n';
+	return `${out.join('\n')}\n`;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: split in #113
 function privacyMarkdown(v) {
 	const out = [
 		'# Datenschutzerklärung',
@@ -4992,7 +4991,7 @@ function privacyMarkdown(v) {
 		mdBlock([
 			mdText(v.name) || '[Name]',
 			mdLines(v.address) || '[Anschrift]',
-			'E-Mail: ' + (mdMail(v.email) || '[E-Mail-Adresse]'),
+			`E-Mail: ${mdMail(v.email) || '[E-Mail-Adresse]'}`,
 		]),
 		'',
 	];
@@ -5006,9 +5005,7 @@ function privacyMarkdown(v) {
 		);
 	} else {
 		out.push(
-			(v.hostingCompany
-				? 'Die Website liegt bei ' + mdText(v.hostingCompany.replace(/\s*\r?\n\s*/g, ', ')) + '. '
-				: '') +
+			(v.hostingCompany ? `Die Website liegt bei ${mdText(v.hostingCompany.replace(/\s*\r?\n\s*/g, ', '))}. ` : '') +
 				'Beim Aufruf jeder Seite verarbeitet der Server technisch notwendige Daten – deine IP-Adresse, Datum und Uhrzeit, die aufgerufene Adresse und Angaben zu deinem Browser –, um die Seite auszuliefern und vor Missbrauch zu schützen. ' +
 				'**[Ergänze, ob diese Daten in Protokolldateien gespeichert werden und wann sie gelöscht werden.]**',
 		);
@@ -5060,12 +5057,13 @@ function privacyMarkdown(v) {
 		'',
 		'Du hast das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerspruch (Art. 21). Schreib dazu an die oben genannte Adresse. ' +
 			'Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren (Art. 77 DSGVO)' +
-			(v.authority ? ', zum Beispiel bei: ' + mdText(v.authority) : '') +
+			(v.authority ? `, zum Beispiel bei: ${mdText(v.authority)}` : '') +
 			'.',
 	);
-	return out.join('\n') + '\n';
+	return `${out.join('\n')}\n`;
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: split in #113
 function setUpLegal(main, box) {
 	const draftKey = DRAFT_PREFIX + LEGAL_PAGE;
 	const bar = main.querySelector('[data-cfg-legal-bar]');
@@ -5100,7 +5098,7 @@ function setUpLegal(main, box) {
 	function addToInstance() {
 		const md = pages();
 		const stems = Object.keys(md);
-		const source = (stem) => WS.PAGES_DIR + stem + '.md';
+		const source = (stem) => `${WS.PAGES_DIR + stem}.md`;
 		const replace = stems
 			.filter((stem) => WS.has(source(stem)) && WS.text(source(stem)) !== md[stem])
 			.map(source)
@@ -5124,7 +5122,7 @@ function setUpLegal(main, box) {
 				!other.length ||
 				window.confirm(
 					'instance.json links ' +
-						other.map((key) => key + ' to “' + inst[key] + '”').join(' and ') +
+						other.map((key) => `${key} to “${inst[key]}”`).join(' and ') +
 						'. Point ' +
 						(other.length === 1 ? 'it' : 'them') +
 						' to the new pages?',
@@ -5139,9 +5137,7 @@ function setUpLegal(main, box) {
 		Promise.all(stems.map((stem) => savePage(source(stem), md[stem])))
 			.then(() => {
 				status.textContent = [
-					'Saved ' +
-						stems.map((stem) => WS.htmlPath(source(stem)) + ' (from ' + source(stem) + ')').join(' and ') +
-						'.',
+					`Saved ${stems.map((stem) => `${WS.htmlPath(source(stem))} (from ${source(stem)})`).join(' and ')}.`,
 				]
 					.concat(notes)
 					.join(' ');
@@ -5164,7 +5160,7 @@ function setUpLegal(main, box) {
 			return;
 		}
 		const existing = Object.keys(LEGAL_URLS)
-			.map((stem) => 'site/' + stem + '.html')
+			.map((stem) => `site/${stem}.html`)
 			.filter((path) => WS.has(path));
 		bar.append(
 			'Instance “' +
@@ -5188,7 +5184,7 @@ function setUpLegal(main, box) {
 	function downloadHtml(stem) {
 		instancePage(pages()[stem])
 			.then((html) => {
-				downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), stem + '.html');
+				downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), `${stem}.html`);
 				status.textContent =
 					'Downloaded ' +
 					stem +
@@ -5204,20 +5200,19 @@ function setUpLegal(main, box) {
 	}
 
 	function downloadMarkdown(stem) {
-		downloadBlob(new Blob([pages()[stem]], { type: 'text/markdown;charset=utf-8' }), stem + '.md');
-		status.textContent =
-			'Downloaded ' + stem + '.md; keep it next to the HTML in site/ to edit the page on the Pages page.';
+		downloadBlob(new Blob([pages()[stem]], { type: 'text/markdown;charset=utf-8' }), `${stem}.md`);
+		status.textContent = `Downloaded ${stem}.md; keep it next to the HTML in site/ to edit the page on the Pages page.`;
 	}
 
 	Object.keys(LEGAL_URLS).forEach((stem) => {
 		const preview = el('div', { class: 'cfg-legal-preview' });
 		outputs[stem] = preview;
 		box.append(
-			el('h3', {}, [el('code', { text: 'site/' + stem + '.html' })]),
+			el('h3', {}, [el('code', { text: `site/${stem}.html` })]),
 			preview,
 			el('p', { class: 'cfg-actions' }, [
-				button('Download ' + stem + '.html', () => downloadHtml(stem), 'cfg-button cfg-primary'),
-				button('Download ' + stem + '.md', () => downloadMarkdown(stem)),
+				button(`Download ${stem}.html`, () => downloadHtml(stem), 'cfg-button cfg-primary'),
+				button(`Download ${stem}.md`, () => downloadMarkdown(stem)),
 			]),
 		);
 	});
@@ -5228,7 +5223,7 @@ function setUpLegal(main, box) {
 				if (!window.confirm('Clear all fields of this page?')) return;
 				try {
 					localStorage.removeItem(draftKey);
-				} catch (e) {}
+				} catch {}
 				main.querySelectorAll('form').forEach((form) => form.reset());
 				refresh();
 			}),
@@ -5246,7 +5241,7 @@ function setUpLegal(main, box) {
 			if (!v.address) problems.push('Address: a postal address is required.');
 			if (!v.email) problems.push('E-mail: an address for fast contact is required.');
 			else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email))
-				problems.push('E-mail: “' + v.email + '” does not look like an e-mail address.');
+				problems.push(`E-mail: “${v.email}” does not look like an e-mail address.`);
 			if (v.hosting === 'github' && v.hostingCompany)
 				problems.push('Hosting company is only used for a server of your own; it is left out for GitHub Pages.');
 			warnings.textContent = '';
@@ -5265,7 +5260,7 @@ function setUpLegal(main, box) {
 			});
 			try {
 				localStorage.setItem(draftKey, JSON.stringify(draft));
-			} catch (e) {}
+			} catch {}
 		}, 150);
 	}
 	main.addEventListener('input', refresh);
@@ -5274,7 +5269,7 @@ function setUpLegal(main, box) {
 	let draft = null;
 	try {
 		draft = JSON.parse(localStorage.getItem(draftKey) || 'null');
-	} catch (e) {}
+	} catch {}
 	if (draft) Object.keys(draft).forEach((name) => setValue(main, name, draft[name]));
 	refresh();
 	renderBar();
@@ -5294,13 +5289,13 @@ const EDIT_PAGES = {
 };
 
 function editLink(path) {
-	if (EDIT_PAGES[path]) return '?page=' + EDIT_PAGES[path];
+	if (EDIT_PAGES[path]) return `?page=${EDIT_PAGES[path]}`;
 	const page = WS.isHtmlPage(path) ? path.replace(/\.html$/i, '.md') : path;
-	if (WS.isPage(page)) return WS.has(page) ? '?page=' + PAGES_PAGE + '&file=' + encodeURIComponent(page) : '';
+	if (WS.isPage(page)) return WS.has(page) ? `?page=${PAGES_PAGE}&file=${encodeURIComponent(page)}` : '';
 	const folder = Object.keys(EDIT_PAGES).find(
 		(key) => key.slice(-1) === '/' && path.indexOf(key) === 0 && path.indexOf('/', key.length) < 0,
 	);
-	return folder ? '?page=' + EDIT_PAGES[folder] + '&file=' + encodeURIComponent(path) : '';
+	return folder ? `?page=${EDIT_PAGES[folder]}&file=${encodeURIComponent(path)}` : '';
 }
 
 /* files and folders dropped onto the page: [{ path, file }] */
@@ -5323,7 +5318,7 @@ async function droppedEntries(dataTransfer) {
 					reader.readEntries(
 						(batch) => {
 							if (!batch.length) {
-								Promise.all(all.map((child) => walk(child, prefix + entry.name + '/'))).then(resolve);
+								Promise.all(all.map((child) => walk(child, `${prefix + entry.name}/`))).then(resolve);
 								return;
 							}
 							all.push.apply(all, batch);
@@ -5344,6 +5339,7 @@ async function droppedEntries(dataTransfer) {
 	return { entries: out, folder: false };
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: split in #113
 function setUpWorkspace(box) {
 	box.classList.add('cfg-workspace');
 	const status = el('p', { class: 'cfg-status', role: 'status' });
@@ -5365,7 +5361,7 @@ function setUpWorkspace(box) {
 			.forEach((name) => {
 				try {
 					localStorage.removeItem(BOUND_PREFIX + name);
-				} catch (e) {}
+				} catch {}
 			});
 	}
 
@@ -5373,7 +5369,7 @@ function setUpWorkspace(box) {
 		return (
 			!WS.active() ||
 			window.confirm(
-				'Replace the loaded instance “' + WS.instanceName() + '”? Changes that you have not downloaded are lost.',
+				`Replace the loaded instance “${WS.instanceName()}”? Changes that you have not downloaded are lost.`,
 			)
 		);
 	}
@@ -5402,11 +5398,12 @@ function setUpWorkspace(box) {
 				REPO_KEY,
 				JSON.stringify({ preset: result.origin.preset, url: address, ref: result.origin.ref }),
 			);
-		} catch (e) {}
+		} catch {}
 		repoForm.hidden = true;
 		await importAndReport(result.entries, true, result.origin);
 	}
 
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: split in #113
 	async function importAndReport(entries, replace, origin) {
 		try {
 			const report = await WS.importEntries(entries, replace, origin);
@@ -5418,11 +5415,11 @@ function setUpWorkspace(box) {
 					report.added.length +
 						(report.added.length === 1 ? ' file' : ' files') +
 						' loaded' +
-						(origin ? ' from ' + origin.label : ''),
+						(origin ? ` from ${origin.label}` : ''),
 				);
-			if (report.replaced.length) parts.push(report.replaced.length + ' replaced');
-			if (report.invalid.length) parts.push('not valid JSON: ' + report.invalid.join(', '));
-			if (report.ignored.length) parts.push('ignored (not a configuration file): ' + report.ignored.join(', '));
+			if (report.replaced.length) parts.push(`${report.replaced.length} replaced`);
+			if (report.invalid.length) parts.push(`not valid JSON: ${report.invalid.join(', ')}`);
+			if (report.ignored.length) parts.push(`ignored (not a configuration file): ${report.ignored.join(', ')}`);
 			status.textContent =
 				(parts.join('; ') ||
 					'No configuration files found. Pick the instance folder, the one with instance.json, sources/ and inbox/.') +
@@ -5513,7 +5510,7 @@ function setUpWorkspace(box) {
 		showTarget(true);
 	});
 	repoAddress.addEventListener('input', () => {
-		const match = REPO.presets().find((p) => p.server && repoAddress.value.trim().indexOf(p.server + '/') === 0);
+		const match = REPO.presets().find((p) => p.server && repoAddress.value.trim().indexOf(`${p.server}/`) === 0);
 		if (match && repoHost.value !== match.id) {
 			repoHost.value = match.id;
 			showPlaceholder();
@@ -5535,7 +5532,7 @@ function setUpWorkspace(box) {
 		if (!last) {
 			try {
 				last = JSON.parse(localStorage.getItem(REPO_KEY) || 'null');
-			} catch (e) {}
+			} catch {}
 		}
 		if (last && REPO.preset(last.preset) && !repoAddress.value) {
 			repoHost.value = last.preset;
@@ -5573,9 +5570,10 @@ function setUpWorkspace(box) {
 	});
 
 	/* what a migration changes, shown before the button that carries it out */
+	// biome-ignore lint/complexity/noExcessiveLinesPerFunction: split in #113
 	function migrationPanel(plan) {
 		const panel = el('section', { class: 'cfg-migration', 'aria-labelledby': 'cfg-migration-head' }, [
-			el('h3', { id: 'cfg-migration-head', text: 'Migrate this instance to openLitfass ' + plan.to }),
+			el('h3', { id: 'cfg-migration-head', text: `Migrate this instance to openLitfass ${plan.to}` }),
 			el('p', {
 				text:
 					'It has the format of version ' +
@@ -5586,10 +5584,11 @@ function setUpWorkspace(box) {
 			}),
 		]);
 		plan.steps.forEach((step) => {
-			if (plan.steps.length > 1) panel.appendChild(el('h4', { text: 'Version ' + step.version }));
+			if (plan.steps.length > 1) panel.appendChild(el('h4', { text: `Version ${step.version}` }));
 			const byPath = {};
 			step.changes.forEach((c) => {
-				(byPath[c.path] = byPath[c.path] || []).push(c.text);
+				byPath[c.path] ||= [];
+				byPath[c.path].push(c.text);
 			});
 			Object.keys(byPath).forEach((path) => {
 				panel.appendChild(el('p', {}, [el('code', { text: path })]));
@@ -5608,7 +5607,7 @@ function setUpWorkspace(box) {
 				el('code', { text: 'schemaVersion' }),
 				' in ',
 				el('code', { text: 'instance.json' }),
-				' is set to “' + plan.to + '”.',
+				` is set to “${plan.to}”.`,
 			]),
 		);
 		const notes = [
@@ -5631,7 +5630,7 @@ function setUpWorkspace(box) {
 		panel.appendChild(
 			el('p', { class: 'cfg-actions' }, [
 				button(
-					'Migrate to ' + plan.to,
+					`Migrate to ${plan.to}`,
 					() => {
 						try {
 							const changed = WS.migrate();
@@ -5656,14 +5655,11 @@ function setUpWorkspace(box) {
 		return panel;
 	}
 
+	// biome-ignore lint/complexity/noExcessiveLinesPerFunction: split in #113
 	function render() {
 		content.textContent = '';
 		const actions = el('p', { class: 'cfg-actions' }, [
-			button(
-				'Load the instance folder…',
-				() => folderInput.click(),
-				'cfg-button' + (WS.active() ? '' : ' cfg-primary'),
-			),
+			button('Load the instance folder…', () => folderInput.click(), `cfg-button${WS.active() ? '' : ' cfg-primary'}`),
 			button('Load files or a ZIP…', () => filesInput.click()),
 			button('Load from a git repository…', openRepoForm),
 			el('span', { class: 'cfg-muted', text: 'or drop them here.' }),
@@ -5678,8 +5674,8 @@ function setUpWorkspace(box) {
 			'p',
 			{ class: 'cfg-workspace-head' },
 			[
-				el('strong', { text: 'Loaded: “' + WS.instanceName() + '”' }),
-				' – ' + paths.length + (paths.length === 1 ? ' file' : ' files'),
+				el('strong', { text: `Loaded: “${WS.instanceName()}”` }),
+				` – ${paths.length}${paths.length === 1 ? ' file' : ' files'}`,
 			].concat(origin ? [', from ', el('a', { href: origin.url, rel: 'noopener', text: origin.label }), '. '] : ['. ']),
 		);
 		content.appendChild(head);
@@ -5688,7 +5684,7 @@ function setUpWorkspace(box) {
 		const download = button(
 			'Download all (ZIP)',
 			() => downloadZip(status),
-			'cfg-button' + (migration ? '' : ' cfg-primary'),
+			`cfg-button${migration ? '' : ' cfg-primary'}`,
 		);
 		download.setAttribute('data-cfg-download', '');
 		content.appendChild(
@@ -5717,7 +5713,7 @@ function setUpWorkspace(box) {
 			content.appendChild(
 				el('p', {
 					class: 'cfg-problems-head',
-					text: problems.length + (problems.length === 1 ? ' thing needs' : ' things need') + ' your attention:',
+					text: `${problems.length + (problems.length === 1 ? ' thing needs' : ' things need')} your attention:`,
 				}),
 			);
 			content.appendChild(
@@ -5728,7 +5724,7 @@ function setUpWorkspace(box) {
 						const link = editLink(pr.path);
 						return el('li', {}, [
 							link && WS.has(pr.path) ? el('a', { href: link, text: pr.path }) : el('code', { text: pr.path }),
-							' ' + pr.text,
+							` ${pr.text}`,
 						]);
 					}),
 				),
@@ -5753,7 +5749,7 @@ function setUpWorkspace(box) {
 						button(
 							'Remove',
 							() => {
-								if (!window.confirm('Remove ' + path + ' from the loaded instance?')) return;
+								if (!window.confirm(`Remove ${path} from the loaded instance?`)) return;
 								WS.remove(path);
 								render();
 							},
@@ -5794,7 +5790,7 @@ function setUpWorkspace(box) {
    the pages of the instance and the legal pages */
 function setUpPage(main) {
 	const spec = SPECS[page];
-	if (spec && spec.init) setUp(main, spec);
+	if (spec?.init) setUp(main, spec);
 	const box = main.querySelector('[data-cfg-workspace]');
 	if (box) setUpWorkspace(box);
 	const pages = main.querySelector('[data-cfg-pages]');
@@ -5804,20 +5800,20 @@ function setUpPage(main) {
 }
 
 export {
-	setUpPage,
-	SPECS as specs,
-	languages,
-	logChoices,
-	SERVE_LIMITS as serveLimits,
-	requests,
-	forms,
-	// helpers for the pages with a module of their own (composegen.js, themeform.js)
-	el,
 	button,
-	getValue,
-	setValue,
+	DRAFT_PREFIX,
 	decorate,
 	downloadBlob,
 	downloadZip,
-	DRAFT_PREFIX,
+	// helpers for the pages with a module of their own (composegen.js, themeform.js)
+	el,
+	forms,
+	getValue,
+	languages,
+	logChoices,
+	requests,
+	SERVE_LIMITS as serveLimits,
+	SPECS as specs,
+	setUpPage,
+	setValue,
 };

@@ -4,7 +4,7 @@
    configui.js (forms) whose label is in a :::form block of
    the page (window.CONFIG_PAGES). */
 import { forms } from '../../site/assets/configui.js';
-import { test, eq } from '../sourcetest/harness.js';
+import { eq, test } from '../sourcetest/harness.js';
 
 /* field paths without an input, each with its reason; a path covers the
    fields below it */
@@ -33,7 +33,7 @@ const WITHOUT_INPUT = {
 			status: 'written by fetch',
 		},
 		...RULE_TARGETS.map((t) => ({
-			['mapping.' + t + '.format']: 'the core parses only start, end and endDate with a format',
+			[`mapping.${t}.format`]: 'the core parses only start, end and endDate with a format',
 		})),
 	),
 	inbox: {
@@ -77,7 +77,7 @@ function offered(groups) {
 		const names = formNames(window.CONFIG_PAGES[group.page]);
 		group.descs.forEach((d) => {
 			if (!names.has(d.name)) {
-				missing.push(group.page + '.md has no field “' + d.name + '”');
+				missing.push(`${group.page}.md has no field “${d.name}”`);
 				return;
 			}
 			let keys;
@@ -95,7 +95,7 @@ function offered(groups) {
 	return { paths: paths, missing: missing };
 }
 
-const covers = (list, path) => list.some((entry) => path === entry || path.indexOf(entry + '.') === 0);
+const covers = (list, path) => list.some((entry) => path === entry || path.indexOf(`${entry}.`) === 0);
 
 /* the tests that need the data scripts/test.sh takes from the core */
 function parityTests() {
@@ -107,11 +107,11 @@ function parityTests() {
 		const core = window.CORE_FIELDS[kind] || [];
 		const skipped = Object.keys(WITHOUT_INPUT[kind] || {});
 
-		test('fields: ' + kind + ': every form field is on its page', () => {
+		test(`fields: ${kind}: every form field is on its page`, () => {
 			eq(offered(forms[kind]).missing, []);
 		});
 
-		test('fields: ' + kind + ': every core field has an input or a reason for none', () => {
+		test(`fields: ${kind}: every core field has an input or a reason for none`, () => {
 			// Arrange
 			const paths = offered(forms[kind]).paths;
 			// Act
@@ -120,7 +120,7 @@ function parityTests() {
 			eq(gaps, []);
 		});
 
-		test('fields: ' + kind + ': the list of fields without input is current', () => {
+		test(`fields: ${kind}: the list of fields without input is current`, () => {
 			// Arrange
 			const paths = Array.from(offered(forms[kind]).paths);
 			// Act
@@ -131,7 +131,7 @@ function parityTests() {
 			eq(offeredAnyway, []);
 		});
 
-		test('fields: ' + kind + ': the forms offer no field the core does not have', () => {
+		test(`fields: ${kind}: the forms offer no field the core does not have`, () => {
 			eq(
 				Array.from(offered(forms[kind]).paths).filter((path) => core.indexOf(path) < 0),
 				[],

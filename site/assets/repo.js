@@ -28,11 +28,11 @@ const loading = {};
 
 function loadPlugin(type) {
 	if (!loading[type]) {
-		loading[type] = import('./hosts/' + type + '.js').then(
+		loading[type] = import(`./hosts/${type}.js`).then(
 			(module) => module.host,
 			() => {
 				loading[type] = null;
-				throw new Error('The ' + type + ' support did not load.');
+				throw new Error(`The ${type} support did not load.`);
 			},
 		);
 	}
@@ -56,7 +56,7 @@ async function request(url, what) {
 	let res;
 	try {
 		res = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer' });
-	} catch (e) {
+	} catch {
 		throw new Error(
 			host +
 				' did not answer, or it does not allow this page to read from it (CORS). Allowing that is up to the operator of the server; until then, load the files as a ZIP.',
@@ -75,7 +75,7 @@ async function request(url, what) {
 	if ((res.status === 403 || res.status === 429) && host === 'api.github.com') {
 		throw new Error('GitHub allows 60 requests per hour without signing in, and they are used up. Try again later.');
 	}
-	throw new Error(host + ' answered ' + res.status + ' for ' + what + '.');
+	throw new Error(`${host} answered ${res.status} for ${what}.`);
 }
 
 const http = {
@@ -83,8 +83,8 @@ const http = {
 		const res = await request(url, what);
 		try {
 			return await res.json();
-		} catch (e) {
-			throw new Error(new URL(url).host + ' did not send JSON for ' + what + '. Is this the right kind of server?');
+		} catch {
+			throw new Error(`${new URL(url).host} did not send JSON for ${what}. Is this the right kind of server?`);
 		}
 	},
 	text: async (url, what) => (await request(url, what)).text(),
@@ -97,13 +97,13 @@ function resolve(presetId, input) {
 	let raw = String(input || '').trim();
 	if (!raw) throw new Error('Enter the address of the repository.');
 	if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(raw)) {
-		if (!chosen || !chosen.server) throw new Error('Enter the full address of the repository, starting with https://.');
-		raw = chosen.server + '/' + raw.replace(/^\/+/, '');
+		if (!chosen?.server) throw new Error('Enter the full address of the repository, starting with https://.');
+		raw = `${chosen.server}/${raw.replace(/^\/+/, '')}`;
 	}
 	let url;
 	try {
 		url = new URL(raw);
-	} catch (e) {
+	} catch {
 		throw new Error('That is not a valid address.');
 	}
 	if (url.protocol !== 'https:') throw new Error('Only https:// addresses can be loaded.');
@@ -148,7 +148,7 @@ async function analyse(presetId, input, branch) {
 	const target = resolve(presetId, input);
 	const plugin = await loadPlugin(target.preset.type);
 	const repo = plugin.parse(target.parts);
-	if (!repo || !repo.project.split('/').every((s) => SEGMENT.test(s))) {
+	if (!repo?.project.split('/').every((s) => SEGMENT.test(s))) {
 		throw new Error(
 			'That address does not point to a repository. Example: ' +
 				plugin.example.replace('{server}', target.preset.server || 'https://git.example.org'),
@@ -202,11 +202,11 @@ function describe(target) {
 		'/' +
 		repo.project +
 		', ' +
-		(repo.ref ? 'branch ' + repo.ref : 'the default branch') +
-		(repo.dir ? ', folder ' + repo.dir : '')
+		(repo.ref ? `branch ${repo.ref}` : 'the default branch') +
+		(repo.dir ? `, folder ${repo.dir}` : '')
 	);
 }
 
 const presets = () => PRESETS.slice();
 
-export { presets, preset, analyse, describe, load };
+export { analyse, describe, load, preset, presets };

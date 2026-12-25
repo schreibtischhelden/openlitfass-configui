@@ -3,7 +3,7 @@
    depends on the current date. */
 import * as CFG from '../../site/assets/configui.js';
 import * as ST from '../../site/assets/sourcetest.js';
-import { test, eq, ok } from './harness.js';
+import { eq, ok, test } from './harness.js';
 
 const I = ST.internals;
 const TZ = 'Europe/Berlin';
@@ -191,7 +191,7 @@ test('time: what Go refuses', () => {
 		['2006-01-02', '2031-01-02 x'],
 		['2006-01-02T15:04:05Z07:00', '2031-06-01T10:00:00'],
 	];
-	bad.forEach(([layout, value]) => ok(I.parseLayout(layout, value).error, layout + ' / ' + value + ' should fail'));
+	bad.forEach(([layout, value]) => ok(I.parseLayout(layout, value).error, `${layout} / ${value} should fail`));
 });
 
 test('time: Go’s choice in the DST gap and overlap', () => {
@@ -243,10 +243,10 @@ test('selectors: what the core’s htmlsel accepts', () => {
 		let failed = false;
 		try {
 			I.parseSelector(s);
-		} catch (e) {
+		} catch {
 			failed = true;
 		}
-		ok(failed, '“' + s + '” should be refused');
+		ok(failed, `“${s}” should be refused`);
 	});
 });
 
@@ -278,7 +278,7 @@ test('run: a regex that is invalid in Go fails the source, like the core (core #
 	// Act and assert: also when no item reaches the rule
 	bad.forEach((cfg) => {
 		const r = ST.run(cfg, '[]', { now: Date.UTC(2031, 0, 1) });
-		ok(r.error !== '', JSON.stringify(cfg) + ' gave no error');
+		ok(r.error !== '', `${JSON.stringify(cfg)} gave no error`);
 	});
 });
 
@@ -554,7 +554,7 @@ test('serve limits: the form knows every limit of the core and nothing else', ()
 	// Act
 	const got = CFG.serveLimits.map((l) => l.key).sort();
 	// Assert
-	ok(want.length === 9, 'limits.json has ' + want.length + ' limits');
+	ok(want.length === 9, `limits.json has ${want.length} limits`);
 	eq(got, want);
 });
 
@@ -578,9 +578,9 @@ test('serve limits: validation accepts the bounds and rejects values outside the
 		// Assert
 		eq(problems(l.min), []);
 		eq(problems(l.max), []);
-		ok(problems(l.min - 1).length === 1, l.key + ': ' + (l.min - 1) + ' accepted');
-		ok(problems(l.max + 1).length === 1, l.key + ': ' + (l.max + 1) + ' accepted');
-		ok(problems(1.5).length === 1, l.key + ': 1.5 accepted');
+		ok(problems(l.min - 1).length === 1, `${l.key}: ${l.min - 1} accepted`);
+		ok(problems(l.max + 1).length === 1, `${l.key}: ${l.max + 1} accepted`);
+		ok(problems(1.5).length === 1, `${l.key}: 1.5 accepted`);
 	});
 });
 
@@ -610,7 +610,7 @@ test('languages: the form offers the interface languages and default of the core
 test('languages: validation takes the language tags the core takes', () => {
 	// Act and assert
 	LANGUAGES.validTags.forEach((v) => eq(languageProblems({ language: v }), []));
-	LANGUAGES.invalidTags.forEach((v) => ok(languageProblems({ language: v }).length === 1, v + ' accepted'));
+	LANGUAGES.invalidTags.forEach((v) => ok(languageProblems({ language: v }).length === 1, `${v} accepted`));
 });
 
 test('languages: further languages must have texts and differ from the language', () => {
@@ -628,13 +628,13 @@ test('languages: further languages must have texts and differ from the language'
 	['logFormat', 'Log format', ['text', 'json']],
 	['logLevel', 'Log level', ['debug', 'info', 'warn', 'error']],
 ].forEach(([key, label, values]) => {
-	test(label.toLowerCase() + ': the form offers the values of the core and validates them', () => {
+	test(`${label.toLowerCase()}: the form offers the values of the core and validates them`, () => {
 		// Arrange
-		const problems = (v) => instanceSpec.validate({ name: 'x', [key]: v }).filter((p) => p.indexOf(label + ' ') === 0);
+		const problems = (v) => instanceSpec.validate({ name: 'x', [key]: v }).filter((p) => p.indexOf(`${label} `) === 0);
 		// Act and assert
 		eq(CFG.logChoices[key], values);
 		values.forEach((v) => eq(problems(v), []));
 		ok(problems('loud').length === 1, 'loud accepted');
-		eq(problems(' ' + values[1].toUpperCase()), []);
+		eq(problems(` ${values[1].toUpperCase()}`), []);
 	});
 });

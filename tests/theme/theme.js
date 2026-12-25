@@ -3,7 +3,7 @@
    (window.CORE_TOKENS, window.CORE_STYLES, written by scripts/test.sh),
    the parity of the colour roles. */
 import * as Theme from '../../site/assets/theme.js';
-import { test, eq, ok } from '../sourcetest/harness.js';
+import { eq, ok, test } from '../sourcetest/harness.js';
 
 const none = () => ({ light: {}, dark: {} });
 const hex = (c) => Theme.toHex(c, true);
@@ -52,7 +52,7 @@ test('theme: a failing pair is reported for the mode it fails in', () => {
 test('theme: a mix of roles is computed as the browser does', () => {
 	const rest =
 		':root { --color-on-accent: color-mix(in srgb, var(--color-accent-500) 25%, #000000); --color-on-primary: color-mix(in srgb, var(--color-accent-500), var(--color-neutral-0, red) 50%); --color-text: color-mix(in srgb, var(--color-nothing) 50%, #000); --focus-ring: color-mix(in srgb, var(--color-accent-500) 50%, rgb(0 0 0 / 0)); }';
-	const set = Theme.colours(rest + '\n:root { --color-accent-500: #c86400; }', none()).light;
+	const set = Theme.colours(`${rest}\n:root { --color-accent-500: #c86400; }`, none()).light;
 	eq(hex(set['--color-on-accent']), '#321900');
 	eq(hex(set['--color-on-primary']), '#e4b280');
 	eq(set['--color-text'], null);
@@ -76,7 +76,7 @@ test('theme: the accent as text and the ended card follow their colours', () => 
 test('theme: every text and component pair of the default theme passes', () => {
 	const low = Theme.pairs(Theme.colours('', none()))
 		.filter((pair) => !pair.light.ok || !pair.dark.ok)
-		.map((pair) => pair.fg + ' on ' + pair.on);
+		.map((pair) => `${pair.fg} on ${pair.on}`);
 	eq(low, []);
 });
 
@@ -200,7 +200,7 @@ function parityTests() {
 	/* the colour tokens of tokens.css, as DEFAULTS holds them */
 	function coreColours() {
 		const found = Theme.read(window.CORE_TOKENS);
-		const value = (mode, name) => (found[mode][name] || found.light[name] || {}).value;
+		const value = (mode, name) => (found[mode][name] || found.light[name])?.value;
 		const isColour = (name, seen) => {
 			const text = value('light', name) || '';
 			const ref = /^var\((--[\w-]+)\)$/.exec(text);
@@ -222,14 +222,14 @@ function parityTests() {
 	}
 
 	Theme.MODES.forEach((mode) => {
-		test('theme parity: the form knows every colour token of the core, ' + mode, () => {
+		test(`theme parity: the form knows every colour token of the core, ${mode}`, () => {
 			// Arrange
 			const core = coreColours()[mode];
 			const known = Theme.DEFAULTS[mode];
 			// Act
 			const differences = Object.keys(Object.assign({}, core, known))
 				.filter((name) => String(core[name]).toLowerCase() !== String(known[name]).toLowerCase())
-				.map((name) => name + ': core ' + core[name] + ', form ' + known[name]);
+				.map((name) => `${name}: core ${core[name]}, form ${known[name]}`);
 			// Assert
 			ok(Object.keys(core).length > 10, 'tokens.css was not read');
 			eq(differences, []);
@@ -250,7 +250,7 @@ function parityTests() {
 		Object.keys(Theme.NOT_OFFERED)
 			.filter((name) => Theme.NOT_OFFERED[name].via)
 			.forEach((name) => {
-				eq(coreColours().light[name], 'var(' + Theme.NOT_OFFERED[name].via + ')', name);
+				eq(coreColours().light[name], `var(${Theme.NOT_OFFERED[name].via})`, name);
 			});
 	});
 }

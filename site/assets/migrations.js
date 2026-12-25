@@ -43,7 +43,7 @@ const STEPS = [
 			if (instance.theme !== null) {
 				const renamed = renameTokens(instance.theme, TOKENS_0_16);
 				instance.theme = renamed.text;
-				renamed.names.forEach((name) => changes.push({ path: THEME, text: name + ' becomes ' + TOKENS_0_16[name] }));
+				renamed.names.forEach((name) => changes.push({ path: THEME, text: `${name} becomes ${TOKENS_0_16[name]}` }));
 			}
 			return changes;
 		},
@@ -55,7 +55,7 @@ const LATEST = STEPS[STEPS.length - 1].version;
 function renameTokens(css, table) {
 	const found = new Set();
 	const text = css.replace(/[\w-]+/g, (word) => {
-		if (!Object.prototype.hasOwnProperty.call(table, word)) return word;
+		if (!Object.hasOwn(table, word)) return word;
 		found.add(word);
 		return table[word];
 	});
@@ -122,4 +122,4 @@ function outdatedTokens(theme, version) {
 
 const versions = STEPS.map((s) => s.version);
 
-export { LATEST, THEME, versions, compare, status, plan, outdatedTokens };
+export { compare, LATEST, outdatedTokens, plan, status, THEME, versions };

@@ -1,7 +1,7 @@
 /* The form values behind the files in this folder. scripts/test.sh loads the
    YAML files next to it and checks them with `docker compose config`; the
    unit tests check that the generator writes exactly these files. */
-window.COMPOSE_PIN = { version: '0.15.0', digest: 'sha256:' + '0123456789abcdef'.repeat(4) };
+window.COMPOSE_PIN = { version: '0.15.0', digest: `sha256:${'0123456789abcdef'.repeat(4)}` };
 window.COMPOSE_INPUTS = {
 	defaults: {},
 	full: {

@@ -4,7 +4,7 @@
 import { specs } from '../../site/assets/configui.js';
 import * as M from '../../site/assets/migrations.js';
 import * as WS from '../../site/assets/workspace.js';
-import { test, eq, ok } from '../sourcetest/harness.js';
+import { eq, ok, test } from '../sourcetest/harness.js';
 
 const CASES = window.MIGRATION_CASES;
 const THEME = 'site/css/theme.css';
@@ -13,11 +13,11 @@ const plan = (files) => M.plan(files, JSON.parse(files['instance.json']));
 const state = (value) => M.status(value === undefined ? {} : { schemaVersion: value }).state;
 
 CASES.forEach((c) => {
-	test('migration: ' + c.name, () => {
+	test(`migration: ${c.name}`, () => {
 		// Act
 		const p = plan(c.before);
 		// Assert: texts, so that the key order and line ends count
-		eq(JSON.stringify(p.config, null, 2) + '\n', c.after['instance.json']);
+		eq(`${JSON.stringify(p.config, null, 2)}\n`, c.after['instance.json']);
 		eq(p.theme, c.after[THEME] === undefined ? null : c.after[THEME]);
 		eq(p.themeMissing, c.before[THEME] === undefined);
 		eq(plan(c.after), null);
@@ -31,7 +31,7 @@ test('migration: every step has a case that starts below it, the newest version 
 	M.versions.forEach((v) =>
 		ok(
 			starts.some((s) => M.compare(s, v) < 0),
-			'no case for ' + v,
+			`no case for ${v}`,
 		),
 	);
 	eq(M.versions.slice().sort(M.compare), M.versions);

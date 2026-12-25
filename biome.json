@@ -11,11 +11,24 @@
 			"!**/*.{md,yml,yaml}",
 			"!site/assets/lib",
 			"!site/assets/icons",
+			"!site/assets/img",
 			"!site/assets/coreschema.js"
 		]
 	},
 	"formatter": { "indentStyle": "tab", "lineWidth": 120 },
 	"javascript": { "formatter": { "quoteStyle": "single" } },
+	"overrides": [
+		{
+			"includes": ["site/assets/setup.js"],
+			"linter": {
+				"rules": {
+					"complexity": { "useArrowFunction": "off" },
+					"suspicious": { "noRedundantUseStrict": "off", "noVar": "off" },
+					"correctness": { "noInnerDeclarations": "off" }
+				}
+			}
+		}
+	],
 	"linter": {
 		"rules": {
 			"preset": "recommended",

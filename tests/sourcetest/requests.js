@@ -1,7 +1,7 @@
 /* Unit tests of the "Several requests" part of site/assets/configui.js:
    the checks of steps and forEach and the form of the collect rules. */
 import { requests as R } from '../../site/assets/configui.js';
-import { test, eq, ok } from './harness.js';
+import { eq, ok, test } from './harness.js';
 
 const widget = () => ({
 	url: 'https://example.org/items',
@@ -17,7 +17,7 @@ const widget = () => ({
 const has = (problems, part) =>
 	ok(
 		problems.some((p) => p.indexOf(part) >= 0),
-		'missing “' + part + '” in ' + JSON.stringify(problems),
+		`missing “${part}” in ${JSON.stringify(problems)}`,
 	);
 
 test('requests: a multi-step source has no problems', () => {

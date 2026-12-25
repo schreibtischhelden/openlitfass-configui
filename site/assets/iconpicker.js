@@ -225,13 +225,13 @@ function loadIndex() {
 	if (!index) {
 		index = fetch(INDEX_URL)
 			.then((response) => {
-				if (!response.ok) throw new Error('HTTP ' + response.status);
+				if (!response.ok) throw new Error(`HTTP ${response.status}`);
 				return response.json();
 			})
 			.then((data) =>
 				data.icons.map(([name, tags, paths]) => ({
 					name: name,
-					tags: ' ' + tags + ' ',
+					tags: ` ${tags} `,
 					parts: name.split('-'),
 					paths: paths,
 				})),
@@ -253,9 +253,9 @@ function search(icons, list) {
 			// the named icons first, then icons tagged with the word, then
 			// variants such as shopping-cart-x
 			if (icon.name === term) score += 1000 + weight;
-			else if (icon.tags.indexOf(' ' + term + ' ') >= 0) score += 10 * weight;
+			else if (icon.tags.indexOf(` ${term} `) >= 0) score += 10 * weight;
 			else if (icon.parts.indexOf(term) >= 0) score += 8 * weight;
-			else if (icon.name.indexOf(term + '-') === 0) score += 3 * weight;
+			else if (icon.name.indexOf(`${term}-`) === 0) score += 3 * weight;
 			else if (term.length >= 4 && (icon.name.indexOf(term) >= 0 || icon.tags.indexOf(term) >= 0)) score += 1;
 		});
 		if (score) scored.push({ icon: icon, score: score });
@@ -281,6 +281,7 @@ function svgOf(paths) {
 }
 
 /* opens the picker below anchor; onPick(paths, name) */
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing code, not restructured in #112
 function open(anchor, initial, onPick) {
 	const existing = anchor.parentNode.querySelector('.cfg-picker');
 	if (existing) {
@@ -357,7 +358,7 @@ function open(anchor, initial, onPick) {
 		const list = terms(input.value);
 		results = list.length ? search(icons, list) : [];
 		info.textContent = !list.length
-			? 'Type a word to search ' + icons.length + ' icons.'
+			? `Type a word to search ${icons.length} icons.`
 			: results.length
 				? results.length +
 					(results.length === 1 ? ' icon' : ' icons') +
@@ -386,7 +387,7 @@ function open(anchor, initial, onPick) {
 			run();
 		},
 		(e) => {
-			info.textContent = 'The icons could not be loaded (' + e.message + ').';
+			info.textContent = `The icons could not be loaded (${e.message}).`;
 		},
 	);
 	input.focus();

@@ -8,7 +8,7 @@
 	try {
 		var theme = localStorage.getItem('ol-config-theme');
 		if (theme === 'light' || theme === 'dark') document.documentElement.setAttribute('data-theme', theme);
-	} catch (e) {}
+	} catch {}
 
 	if (window.MarkdownPages) {
 		// The Markdown is wrapped for readable diffs; a line break is not a <br>.
