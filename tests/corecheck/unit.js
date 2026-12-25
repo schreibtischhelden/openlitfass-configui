@@ -6,7 +6,7 @@
 import * as CORE from '../../site/assets/corecheck.js';
 import { logChoices, SERVE_LIMITS as serveLimits } from '../../site/assets/kinds/instance/fields.js';
 import { LATEST } from '../../site/assets/migrations.js';
-import { HoursError, parseHours } from '../../site/assets/openinghours.js';
+import { HoursError, hoursProblem, parseHours } from '../../site/assets/openinghours.js';
 import * as WS from '../../site/assets/workspace.js';
 import { eq, ok, test } from '../sourcetest/harness.js';
 
@@ -279,4 +279,10 @@ test('loaded instance: sources with a preset are checked with the presets of the
 		'sources/a.json makes openLitfass skip this source: the preset “widget” needs the parameter host.',
 		'sources/b.json makes openLitfass skip this source: unknown preset “gone”.',
 	]);
+});
+
+test('corecheck: why opening hours cannot be read, nothing if they can', () => {
+	eq(hoursProblem('Mo-Fr 10:00-18:00; Dec 24-26 off; PH off'), '');
+	eq(hoursProblem('Su[1] 10:00-12:00'), '“Su[1] 10:00-12:00”: the n-th weekday of a month (Su[1]) is not supported');
+	eq(hoursProblem(' '), 'no rules');
 });

@@ -276,6 +276,7 @@ export function entries(field, ctx, scope, parts) {
 			return parts.control.find(at.rest, open);
 		},
 		refresh: (file) => parts.control.refresh?.(file),
+		render: editor.render,
 		pending: () => draft.begun,
 		// an entry that is not finished is not part of the file
 		broken: () => [],
