@@ -1,10 +1,9 @@
 /* openLitfass config: the start page: without an instance the ways to load
    one; with one its overview: name, a waiting update, what needs
-   attention, what can be done with it and its files. */
+   attention and what can be done with it. */
 import { downloadZip } from '../downloads.js';
 import { button, el } from '../elements.js';
 import * as WS from '../workspace.js';
-import { fileTable } from './filetable.js';
 import { loadRepo } from './loading.js';
 import { migrationPanel } from './migrationpanel.js';
 import { problemNodes } from './problemlist.js';
@@ -71,11 +70,7 @@ function instanceNodes(ws) {
 	const plan = WS.migration();
 	const nodes = head(paths, origin);
 	if (plan) nodes.push(migrationPanel(ws, plan));
-	return nodes.concat(
-		problemNodes(ws, !!plan),
-		instanceActions(ws, origin, !!plan && !WS.formatKept()),
-		fileTable(ws, paths),
-	);
+	return nodes.concat(problemNodes(ws, !!plan), instanceActions(ws, origin, !!plan && !WS.formatKept()));
 }
 
 /* puts the focus back where it was, if the page was built again under it */

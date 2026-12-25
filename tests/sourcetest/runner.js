@@ -27,6 +27,7 @@ import '../kinds/unit.js';
 import '../pages/unit.js';
 import '../result/unit.js';
 import '../tokens/tokens.js';
+import '../tree/unit.js';
 
 const lines = [];
 let failed = 0;
