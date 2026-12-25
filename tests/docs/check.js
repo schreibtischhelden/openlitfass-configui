@@ -1,8 +1,8 @@
 /* The field reference of the docs held to the schema: the keys in the tables
-   named in list.js, and for a migrated kind also `required`, the default and
-   the OL_ variable where a table has a column for them. Returns the problems
-   as texts. A pending entry is a difference that is known and accepted until
-   the docs follow; it is a problem once they have. Pure functions. */
+   named in list.js, and `required`, the default and the OL_ variable where a
+   table has a column for them. Returns the problems as texts. A pending entry
+   is a difference that is known and accepted until the docs follow; it is a
+   problem once they have. Pure functions. */
 import { resolve } from '../../site/assets/schema/resolve.js';
 import { tables } from './tables.js';
 
@@ -47,7 +47,7 @@ function entries(field, found) {
 function index({ kind, node, additions }) {
 	const found = objects(node, '', new Map());
 	const paths = new Set([...found].flatMap(([path, keys]) => keys.map((name) => join(path, name))));
-	const fields = additions.migrated ? entries(resolve(kind, node, additions).root, new Map()) : new Map();
+	const fields = entries(resolve(kind, node, additions).root, new Map());
 	return { objects: found, paths, fields };
 }
 

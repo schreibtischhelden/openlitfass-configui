@@ -3,7 +3,6 @@
 
 /** @type {import('../resolve.js').Additions} */
 export const holidays = {
-	migrated: true,
 	file: 'holidays.json',
 	sections: [{ id: 'lists', open: true }],
 	root: {

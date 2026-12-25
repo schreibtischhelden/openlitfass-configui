@@ -666,7 +666,7 @@ main form button[type="submit"]:hover {
 	margin-top: var(--space-2);
 }
 
-/* list of entries below an entry form */
+/* tables of results, and the note of an empty list */
 
 .cfg-list {
 	overflow-x: auto;
@@ -678,18 +678,9 @@ main form button[type="submit"]:hover {
 .cfg-list td {
 	vertical-align: middle;
 }
-.cfg-row-actions {
-	white-space: nowrap;
-	text-align: right;
-}
 .cfg-empty {
 	color: var(--text-muted);
 	font-style: italic;
-}
-.cfg-wrap {
-	display: inline-block;
-	min-width: 12rem;
-	overflow-wrap: anywhere;
 }
 
 .cfg-icon {
@@ -1138,11 +1129,6 @@ main form button[type="submit"]:hover {
 	color: var(--text-muted);
 }
 .cfg-muted {
-	color: var(--text-muted);
-}
-.cfg-icon-tools {
-	margin: var(--space-1) 0 var(--space-2);
-	font-size: var(--text-sm);
 	color: var(--text-muted);
 }
 .cfg-bar-label select {
@@ -2015,6 +2001,7 @@ main .cfg-section > summary > h2 {
 }
 .cfg-icon-tools {
 	margin: var(--space-2) 0 0;
+	font-size: var(--text-sm);
 	color: var(--text-muted);
 }
 .cfg-choices {

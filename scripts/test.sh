@@ -4,10 +4,8 @@
 # tests. These run the cases of tests/sourcetest/cases.json through the
 # core's Go code (tests/sourcetest/parity_test.go, copied into the
 # checkout for the run) and check that the test mode gives the same events.
-# The same run collects the fields of the core's config structs
-# (tests/fields) and checks that the forms offer each of them, and checks
-# the migrated instances of tests/migrations/cases.json with the core. The
-# check of a loaded instance (site/assets/corecheck.js) is held to the core
+# The same run checks the migrated instances of tests/migrations/cases.json
+# with the core. The check of a loaded instance (site/assets/corecheck.js) is held to the core
 # too: its verdicts to the core's loaders (tests/corecheck), its field list,
 # the generated part of the schema (site/assets/schema/core/), to the core's
 # structs (scripts/schema.sh, tests/schema).
@@ -38,8 +36,6 @@ out=tests/sourcetest/out
 rm -rf "$out"
 mkdir -p "$out"
 
-# The parity tests also check the instance.json form (tests/instance) and
-# the fields of all forms (tests/fields).
 # Windows paths for Docker and file:// URLs in Git Bash
 winpath() { (cd "$1" && (pwd -W 2>/dev/null || pwd)); }
 
@@ -78,24 +74,14 @@ if [ -n "${1:-}" ]; then
   cp tests/instance/parity_test.go "$harness2"
   harness7="$core/backend/internal/settings/zz_configui_compose_test.go"
   cp tests/compose/parity_test.go "$harness7"
-  # walk_test.go is used by two packages: the types are partly unexported
-  harness3="$core/backend/internal/sources/zz_configui_fields_test.go"
-  harness4="$core/backend/internal/sources/zz_configui_walk_test.go"
-  harness5="$core/backend/internal/categories/zz_configui_fields_test.go"
-  harness6="$core/backend/internal/categories/zz_configui_walk_test.go"
   harness8="$core/backend/internal/instance/zz_configui_migrations_test.go"
   # the check of a loaded instance (tests/corecheck)
   harness9="$core/backend/internal/sources/zz_configui_corecheck_test.go"
   harness10="$core/backend/internal/sources/zz_configui_limits_test.go"
-  trap 'rm -f "$harness10" "$harness" "$harness2" "$harness3" "$harness4" "$harness5" "$harness6" "$harness7" "$harness8" "$harness9"' EXIT
+  trap 'rm -f "$harness10" "$harness" "$harness2" "$harness7" "$harness8" "$harness9"' EXIT
   cp tests/corecheck/verdict_test.go "$harness9"
   cp tests/migrations/parity_test.go "$harness8"
   cp tests/sourcetest/limits_test.go "$harness10"
-  cp tests/fields/sources_test.go "$harness3"
-  cp tests/fields/walk_test.go "$harness4"
-  cp tests/fields/categories_test.go "$harness5"
-  sed 's/^package sources$/package categories/' tests/fields/walk_test.go > "$harness6"
-  printf 'window.CORE_FIELDS = {};\n' > "$out/fields.js"
   # the limits of instance.json in the schema, for the core's code
   dump tests/instance limits.html 2> "$out/chrome.log" | sed -n 's/.*<pre id="limits">\(.*\)<\/pre>.*/\1/p' > "$out/limits.json"
   # the limits of the source files as well
@@ -103,26 +89,23 @@ if [ -n "${1:-}" ]; then
   run="go test -count=1 -run ^TestConfigUIParity ./internal/sources/"
   run2="go test -count=1 -run ^TestConfigUIInstanceParity ./internal/settings/"
   run4="go test -count=1 -run ^TestConfigUIComposeParity\$ ./internal/settings/"
-  run3="go test -count=1 -run ^TestConfigUIFields\$ ./internal/sources/ ./internal/categories/"
   run5="go test -count=1 -run ^TestConfigUIMigrations\$ ./internal/instance/"
   run6="go test -count=1 -run ^TestConfigUICoreCheck\$ ./internal/sources/"
   if command -v go >/dev/null 2>&1; then
     (cd "$core/backend" && CONFIGUI_SOURCE_LIMITS="$root/$out/source-limits.json" CONFIGUI_CASES="$root/tests/sourcetest/cases.json" CONFIGUI_EXPECTED="$root/$out/expected.json" $run)
     (cd "$core/backend" && CONFIGUI_LIMITS="$root/$out/limits.json" CONFIGUI_LANGUAGES="$root/tests/instance/languages.json" $run2)
     (cd "$core/backend" && CONFIGUI_VARIABLES="$root/tests/compose/variables.json" $run4)
-    (cd "$core/backend" && CONFIGUI_FIELDS="$root/$out/fields.js" $run3)
     (cd "$core/backend" && CONFIGUI_MIGRATIONS="$root/tests/migrations/cases.json" $run5)
     (cd "$core/backend" && CONFIGUI_CORECHECK="$root/tests/corecheck/cases.json" $run6)
   else
     version=$(sed -n 's/^go \([0-9]*\.[0-9]*\).*/\1/p' "$core/backend/go.mod")
     MSYS_NO_PATHCONV=1 docker run --rm \
       -v "$(winpath "$core/backend"):/core" -v "$(winpath "$root/tests/sourcetest"):/tests" -v "$(winpath "$root/tests/instance"):/instance" -v "$(winpath "$root/tests/migrations"):/migrations" -v "$(winpath "$root/tests/compose"):/compose" -v "$(winpath "$root/tests/corecheck"):/corecheck" -w /core \
-      -e CONFIGUI_FIELDS=/tests/out/fields.js \
       -e CONFIGUI_SOURCE_LIMITS=/tests/out/source-limits.json -e CONFIGUI_CASES=/tests/cases.json -e CONFIGUI_EXPECTED=/tests/out/expected.json -e CONFIGUI_LIMITS=/tests/out/limits.json -e CONFIGUI_LANGUAGES=/instance/languages.json \
       -e CONFIGUI_MIGRATIONS=/migrations/cases.json \
       -e CONFIGUI_VARIABLES=/compose/variables.json \
       -e CONFIGUI_CORECHECK=/corecheck/cases.json \
-      "golang:$version" sh -c "$run && $run2 && $run3 && $run4 && $run5 && $run6"
+      "golang:$version" sh -c "$run && $run2 && $run4 && $run5 && $run6"
   fi
   { printf 'window.PARITY_CASES = '; cat tests/sourcetest/cases.json; printf ';\n'; } > "$out/cases.js"
   { printf 'window.PARITY_EXPECTED = '; cat "$out/expected.json"; printf ';\n'; } > "$out/expected.js"
@@ -163,15 +146,6 @@ if [ -n "${1:-}" ]; then
     done
     printf '`;\n'
   } > "$out/tokens.js"
-  # the pages, whose :::form blocks name the inputs
-  {
-    printf 'window.CONFIG_PAGES = {};\n'
-    for page in site/pages/*.md; do
-      printf 'window.CONFIG_PAGES["%s"] = `' "$(basename "$page" .md)"
-      sed -e 's/\\/\\\\/g' -e 's/`/\\`/g' -e 's/\$/\\$/g' "$page"
-      printf '`;\n'
-    done
-  } > "$out/pages.js"
 fi
 
 # the pages of a docs checkout, for the check of their field reference

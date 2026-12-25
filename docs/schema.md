@@ -2,9 +2,8 @@
 
 The schema describes every key of the JSON files of an instance once: its
 type, its form control, its limits and its texts. The check of a loaded
-instance (`site/assets/corecheck.js`) reads the keys and types from it. The
-forms are built from it, one kind of file after the other: a kind whose page has
-moved over is marked `migrated: true`.
+instance (`site/assets/corecheck.js`) reads the keys and types from it, and the
+forms are built from it.
 
 There are six kinds of file: `categories`, `holidays`, `inbox`, `instance`,
 `places` and `source`.
@@ -31,7 +30,8 @@ scripts/schema.sh ../openlitfass
 
 writes `schema/core/<version>.js` from the working tree of a core checkout,
 which must be at `main`. Do this when `scripts/test.sh ../openlitfass` reports
-that the generated part differs, then add an entry and a label for each new key.
+that the generated part differs, then go on with
+[A new field of the core](#a-new-field-of-the-core).
 
 ```sh
 scripts/schema.sh -o /tmp/schema.js ../openlitfass v0.15.0
@@ -41,11 +41,27 @@ generates from a tag, branch or commit; `-o` writes to another file. A core
 from before 0.16.0 has no format version, its file is called `none.js`. The
 script needs Go or Docker and leaves the core checkout unchanged.
 
+## A new field of the core
+
+1. Run `scripts/schema.sh ../openlitfass`. The generated part gains the key;
+   `scripts/check.sh ../openlitfass` now fails with `<path>: no entry`.
+2. Add its entry to `site/assets/schema/fields/<kind>.js`, at the place where the
+   form shows it. For a key without an input, write `input: false` with `why`.
+3. Add its `label`, and a `hint` where one prevents an error, to
+   `site/assets/texts/en/<kind>.js`.
+4. Add what one field cannot say to `kinds/<kind>/rules.js`. If the core refuses
+   values, add the rule to `corecheck.js` and a case to
+   `tests/corecheck/cases.json`.
+5. Run `scripts/test.sh ../openlitfass ../openlitfass-docs`. If the docs do not
+   name the key yet, add it to `PENDING` in `tests/docs/list.js`.
+
+A key the core drops leaves the generated part in step 1; the test then names the
+entry to remove.
+
 ## The additions of a kind
 
 ```js
 export const categories = {
-	migrated: true,
 	file: 'categories.json',
 	keyOrder: ['fallback', 'categories'],
 	sections: [{ id: 'categories', open: true }, { id: 'fallback', open: true }],
@@ -68,7 +84,6 @@ export const categories = {
 
 | Property | Meaning |
 |---|---|
-| `migrated` | whether the page of this kind is built from the schema; only then is the kind checked for completeness |
 | `file` | the path of the file, or a function that makes it from the content |
 | `sections` | the sections of the page in their order: `id`, `open` (starts open), `when` |
 | `fields` | one entry per key, in display order |
@@ -123,7 +138,7 @@ finds misspelt properties.
 ## The resolved schema
 
 `resolve(kind, CORE_SCHEMA[kind], additions)` returns
-`{ kind, migrated, file, sections, root, ignored }`. `root` describes the file
+`{ kind, file, sections, root, ignored }`. `root` describes the file
 itself. For a file with fixed keys its control is `object` and the keys are in
 `root.fields`. An `item` is a description too, with the control `object` and its
 `sections`. A description has the properties of its entry, with these
@@ -173,15 +188,17 @@ its form and back. It works on the resolved schema of any kind.
 ```js
 const values = toForm(schema, loaded); // loaded: the parsed file, or undefined for a new one
 const { file, leftOut } = toFile(schema, values, loaded);
-const paths = unknown(schema, loaded); // ['area.zoom', 'steps[1].wait']
+const keys = unknown(CORE_SCHEMA.source, loaded); // [{ path: 'area.zom', near: 'zoom' }]
 ```
 
 | Function | Returns |
 |---|---|
 | `toForm(schema, obj)` | the values of the keys with an input; a key the file does not have is missing |
 | `toFile(schema, values, loaded)` | `file`: the content to save; `leftOut`: the paths of the keys of the loaded file that a condition hides |
-| `unknown(schema, obj)` | the paths of the keys the schema does not know, also below keys without an input |
+| `unknown(node, obj)` | the keys the generated part does not know, also below keys without an input: `path`, and `near`, the known key of the same object that the name resembles, or `''` |
 | `applies(when, own, file)` | whether all conditions of a field or section hold; `own` (the object it is in) and `file` are `{ fields, values }` |
+
+`corecheck.js` words what `unknown` finds, for the form and for the start page.
 
 None of them changes its arguments. A page that shows and hides fields uses
 `applies`, so that it hides what `toFile` leaves out.
@@ -238,26 +255,45 @@ which its file does not name.
 hints, controls, conditions and the message at each field. A page adds what the
 schema cannot say. `kinds/categories/page.js` is the example to copy.
 
-### Move a page over
+### The files of a page
 
-1. In `schema/fields/<kind>.js`, add `migrated: true`, the sections and an entry
-   for each key. Put the labels and hints into `texts/en/<kind>.js`.
-2. In `site/pages/<kind>.md`, replace the `:::form` blocks with
-   `<div data-cfg-form></div>`. The mounts `data-cfg-import` and
-   `data-cfg-output` stay.
-3. Reduce `kinds/<kind>/rules.js` to the checks that need more than one field.
-4. Export the page spec from `kinds/<kind>/page.js`:
+- `site/pages/<kind>.md` holds the texts and the mounts: `data-cfg-import`,
+  `data-cfg-form` for the form and `data-cfg-output`.
+- `kinds/<kind>/page.js` exports the page spec:
 
-   ```js
-   const spec = schemaPage({ kind: 'categories', rules: categoriesRules });
-   export { spec };
-   ```
+  ```js
+  const spec = schemaPage({ kind: 'categories', rules: categoriesRules });
+  export { spec };
+  ```
 
-5. Delete `kinds/<kind>/fields.js` and its line in `kinds/forms.js`. The test in
-   `tests/fields/` skips a migrated kind.
+- `kinds/<kind>/rules.js` holds the checks that need more than one field.
+
+The pages without a file of the core (Docker Compose, legal pages, colours) are
+not built from the schema.
 
 A text that belongs to a section is its `.intro`, not a text of the Markdown
 page.
+
+### Special cases at a glance
+
+What goes beyond a plain input, and where it is set:
+
+| Name | Set in | For |
+|---|---|---|
+| `format` | [entry](#an-entry) | the date, time or URL input of the browser |
+| `raw` | entry | a text whose spaces at the ends count |
+| `commas` | entry, with `lines` | a short list on one line |
+| `anyCase` | entry, with `choices` | values the core takes in any case |
+| `zeroUnset` | entry, with `min` | a number for which the core reads 0 as "not set" |
+| `keep: 'file'` | entry, with `input: false` | a value only the core writes |
+| `members` | entry, as `control` | an object of which a file has a few of many keys |
+| `filled` | condition in `when` | a field that depends on whether another has a value |
+| `keep: true` | condition in `when` | a hidden value that stays, such as the override of a preset |
+| `given` | [option of `schemaPage`](#options-of-schemapage) | a value a condition takes for a key the file does not name |
+| `fixed` | option of `schemaPage` | the value of a key without an input |
+| `ofName` | [problem](#problems) | a message about the name of an entry of a map |
+| `group` | problem | a message about several fields of one object |
+| `render`, `always` | [column of a list](#lists-and-maps) | the content of a column, and one that every row shows |
 
 ### Options of `schemaPage`
 
@@ -272,7 +308,7 @@ page.
 | `fixed(loaded)` | values of keys without an input, such as `schemaVersion`; `loaded` is the content of the loaded file, `{}` or `undefined` for a new one |
 | `given(values)` | values conditions take for keys the file has none for; they are not written |
 | `ready(ctx)` | called once, when the form is in the page and still empty |
-| any other | goes into the page spec as it is: `folder`, `file`, `drop`, `changed`, `imported`, `meta`, `restore`, `cleared` (`pagestate.js`) |
+| any other | goes into the page spec as it is: `folder`, `file`, `changed`, `imported`, `meta`, `restore`, `cleared` (`pagestate.js`) |
 
 `ctx.version` is the version of the schema, see
 [Which version is used](#which-version-is-used). `ctx.form` is the form:
@@ -490,7 +526,7 @@ format and `<new>` the one the core asks for:
 
 ## Tests
 
-`tests/schema/` checks, for every migrated kind, that each key has an entry
+`tests/schema/` checks, for every kind, that each key has an entry
 with an input or a reason, that no entry lacks its key in the core, that
 controls fit the types, that labels, sections and widgets exist and that every
 text of a section belongs to one. With a core checkout,
@@ -508,9 +544,8 @@ conditions and when a message is shown.
 
 `tests/schema/values.js` checks each rule of loading and saving. With a core
 checkout, every config file of the core's `example-instance/` must also come out
-unchanged: with an input for every key and, for a migrated kind, with its schema.
+unchanged: with an input for every key and with the schema of its kind.
 
 With a docs checkout as second argument, `scripts/test.sh` also checks the
 field reference of docs.openlitfass.org against the schema (`tests/docs/`, see
-[the README](../README.md#the-field-reference-of-the-docs)). A kind marked
-`migrated` is checked for `required`, the defaults and the variables too.
+[the README](../README.md#the-field-reference-of-the-docs)).

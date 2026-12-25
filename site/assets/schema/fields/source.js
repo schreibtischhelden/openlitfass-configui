@@ -49,7 +49,6 @@ const matches = {
 
 /** @type {import('../resolve.js').Additions} */
 export const source = {
-	migrated: true,
 	keyOrder: [
 		'name',
 		'label',

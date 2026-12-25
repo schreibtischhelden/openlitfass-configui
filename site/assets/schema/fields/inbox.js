@@ -12,7 +12,6 @@ const withWeekdays = { key: 'weekdays', filled: /** @type {const} */ (true) };
 
 /** @type {import('../resolve.js').Additions} */
 export const inbox = {
-	migrated: true,
 	keyOrder: [
 		'title',
 		'date',
@@ -95,7 +94,7 @@ export const inbox = {
 				until: { control: 'text', pattern: DAY_OR_MONTH_DAY, when: withWeekdays },
 				dates: { control: 'lines', commas: true },
 				except: { control: 'lines', commas: true },
-				daysAhead: { control: 'number', min: 1, default: 60 },
+				daysAhead: { control: 'number', min: 1, zeroUnset: true, default: 60 },
 			},
 		},
 

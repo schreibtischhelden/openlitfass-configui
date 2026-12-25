@@ -30,7 +30,6 @@ const rule = {
 
 /** @type {import('../../site/assets/schema/resolve.js').Additions} */
 export const additions = {
-	migrated: true,
 	file: (obj) => `fixtures/${obj.name}.json`,
 	keyOrder: ['name', 'type'],
 	sections: [

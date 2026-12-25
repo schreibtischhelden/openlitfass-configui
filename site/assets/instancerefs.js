@@ -2,7 +2,6 @@
    has, from the loaded instance or from the drafts of their pages, and the
    files that refer to them. */
 import { draftOf } from './drafts.js';
-import { datalist } from './formfields.js';
 import { categoryNamesOf, filesUsing, missingRefs, placeKeysOf } from './missingrefs.js';
 import { t } from './texts/t.js';
 import * as WS from './workspace.js';
@@ -38,14 +37,6 @@ function knownDayLists() {
 	if (draft && Object.keys(WS.dayLists(draft)).length)
 		return { names: Object.keys(WS.dayLists(draft)), from: 'your holidays.json draft' };
 	return null;
-}
-
-/* datalists for the category and place fields of sources and inbox events */
-function instanceDatalists() {
-	const cats = knownCategories();
-	const places = knownPlaces();
-	datalist('cfg-instance-categories', cats ? cats.names : []);
-	datalist('cfg-instance-places', places ? places.names : []);
 }
 
 /* refs: [{ where, value }] -> problems against the known categories/places */
@@ -123,13 +114,4 @@ function removeNote(refs, value, consequence) {
 	return files.length ? `It is used in: ${files.join(', ')}. ${consequence}` : '';
 }
 
-export {
-	instanceDatalists,
-	knownCategories,
-	knownDayLists,
-	knownPlaces,
-	refProblems,
-	removeNote,
-	renameElsewhere,
-	usageColumn,
-};
+export { knownCategories, knownDayLists, knownPlaces, refProblems, removeNote, renameElsewhere, usageColumn };

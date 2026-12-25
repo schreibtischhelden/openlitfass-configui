@@ -7,7 +7,7 @@ import { resolve } from '../../site/assets/schema/resolve.js';
 import { eq, test } from '../sourcetest/harness.js';
 
 const field = (more) => ({ path: 'x', type: 's', textKeys: ['fixture.x'], when: [], control: 'text', ...more });
-const schemaOf = (nodes, fields, more) => resolve('fixture', { o: nodes }, { migrated: true, fields, ...more });
+const schemaOf = (nodes, fields, more) => resolve('fixture', { o: nodes }, { fields, ...more });
 const found = (schema, obj) => checkFile(schema, obj).map(({ path, text }) => `${path}: ${text}`);
 
 test('form paths: the longest name that fits counts', () => {

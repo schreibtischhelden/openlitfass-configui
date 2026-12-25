@@ -3,7 +3,6 @@
 
 /** @type {import('../resolve.js').Additions} */
 export const categories = {
-	migrated: true,
 	file: 'categories.json',
 	keyOrder: ['fallback', 'categories'],
 	sections: [

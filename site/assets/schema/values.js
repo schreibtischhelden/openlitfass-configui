@@ -3,6 +3,8 @@
    docs/schema.md, "Values". Pure functions, no DOM; arguments are never
    changed. */
 
+import { keyFor, nearest } from './names.js';
+
 /** @typedef {import('./resolve.js').Schema} Schema */
 /** @typedef {import('./resolve.js').Field} Field */
 /** @typedef {import('./resolve.js').Section} Section */
@@ -57,14 +59,6 @@ function isSame(a, b) {
 	if (typeof a !== 'object' || !a || !b) return false;
 	const keys = Object.keys(a);
 	return keys.length === Object.keys(b).length && keys.every((key) => has(b, key) && isSame(a[key], b[key]));
-}
-
-/* the key a name in a file stands for: the exact one or, as the core reads
-   it, the same in another case */
-function keyFor(keys, name) {
-	if (has(keys, name)) return name;
-	const lower = name.toLowerCase();
-	return Object.keys(keys).find((key) => key.toLowerCase() === lower);
 }
 
 /**
@@ -297,26 +291,24 @@ export function toFile({ root, sections }, values, loaded, given) {
 
 /* ---------- keys the schema does not know ---------- */
 
-function unknownIn(node, value, path) {
-	const keys = node?.o || node?.c;
-	if (node?.l && Array.isArray(value)) return value.flatMap((v, i) => unknownIn(node.l, v, `${path}[${i}]`));
+/**
+ * The keys that a node of the generated part does not know, such as
+ * `places[2].adress`, also below keys without an input.
+ *
+ * @param {any} node
+ * @param {any} value The content of the file.
+ * @param {string} [path]
+ * @returns {{ path: string, near: string }[]} `near`: the known key of the same object that the name resembles, or ''
+ */
+export function unknown(node, value, path = '') {
+	if (node?.l && Array.isArray(value)) return value.flatMap((v, i) => unknown(node.l, v, `${path}[${i}]`));
 	if (!isObject(value)) return [];
-	if (node?.m) return Object.entries(value).flatMap(([name, v]) => unknownIn(node.m, v, join(path, name)));
+	if (node?.m) return Object.entries(value).flatMap(([name, v]) => unknown(node.m, v, join(path, name)));
+	const keys = node?.o || node?.c;
 	if (!keys) return [];
 	return Object.entries(value).flatMap(([name, v]) => {
 		const key = keyFor(keys, name);
-		return key === undefined ? [join(path, name)] : unknownIn(keys[key], v, join(path, name));
+		if (key !== undefined) return unknown(keys[key], v, join(path, name));
+		return [{ path: join(path, name), near: nearest(name, Object.keys(keys)) }];
 	});
-}
-
-/**
- * The paths of the keys the schema does not know, such as
- * `places[2].adress`, also below keys without an input.
- *
- * @param {Schema} schema
- * @param {any} obj The content of the file.
- * @returns {string[]}
- */
-export function unknown({ root }, obj) {
-	return unknownIn(root.type, obj, '');
 }

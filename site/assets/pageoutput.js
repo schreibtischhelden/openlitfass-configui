@@ -58,10 +58,9 @@ function attachOutput(shell) {
 	const mount = shell.main.querySelector('[data-cfg-output]');
 	shell.result = resultBar(mount, {
 		download: () => download(shell),
-		reveal: () => shell.spec.reveal?.(shell.ctx),
+		reveal: () => shell.spec.reveal(shell.ctx),
 		preview: [el('pre', { tabindex: '0', 'aria-label': 'JSON' }, [shell.code])],
 		previewLabel: 'Show JSON',
-		note: shell.spec.note,
 		actions: [['Copy', () => copy(shell)]],
 	});
 	shell.status = shell.result.message;

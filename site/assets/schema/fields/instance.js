@@ -7,7 +7,6 @@ const DAY_SECONDS = 24 * 60 * 60;
 
 /** @type {import('../resolve.js').Additions} */
 export const instance = {
-	migrated: true,
 	file: 'instance.json',
 	keyOrder: [
 		'schemaVersion',

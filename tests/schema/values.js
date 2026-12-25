@@ -15,7 +15,6 @@ const kindOf = (keys, more) =>
 		'small',
 		{ o: Object.fromEntries(Object.entries(keys).map(([name, [type]]) => [name, type])) },
 		{
-			migrated: true,
 			fields: Object.fromEntries(Object.entries(keys).map(([name, [, entry]]) => [name, entry])),
 			...more,
 		},
@@ -26,7 +25,6 @@ const byName = resolve(
 	'by-name',
 	{ m: { o: { icon: 's', area: { o: { lat: 'f' } } } } },
 	{
-		migrated: true,
 		root: {
 			control: 'map',
 			value: {
@@ -290,7 +288,7 @@ test('values: a key in another case is the same key, as in the core', () => {
 	const loaded = { ...REQUIRED, Tags: ['a'], AREA: { Lat: 1 } };
 	eq(toForm(fixture, loaded).area, { lat: 1 });
 	eq(edit(fixture, loaded, nothing), { ...REQUIRED, tags: ['a'], area: { lat: 1 } });
-	eq(unknown(fixture, loaded), []);
+	eq(unknown(fixture.root.type, loaded), []);
 });
 
 /* ---------- toFile: lists and maps ---------- */
@@ -334,7 +332,10 @@ test('values: a file that is a map keeps its unknown keys and drops what the use
 	});
 	eq(file, { a: { icon: 'x', n: 1, area: { lat: 3, zoom: 2 } }, c: { icon: 'z' } });
 	eq(toFile(byName, []).file, {});
-	eq(unknown(byName, loaded), ['a.n', 'a.area.zoom']);
+	eq(
+		unknown(byName.root.type, loaded).map(({ path }) => path),
+		['a.n', 'a.area.zoom'],
+	);
 });
 
 /* ---------- toFile: short form, order ---------- */
@@ -380,8 +381,21 @@ test('values: the unknown paths, also below keys without an input', () => {
 		status: { when: 1 },
 		tags: 'no list',
 	};
-	eq(unknown(fixture, obj), ['nme', 'area.zoom', 'steps[1].wait', 'extract.b.css', 'status.when']);
-	eq([unknown(fixture, REQUIRED), unknown(fixture, null)], [[], []]);
+	const { type } = fixture.root;
+	eq(
+		unknown(type, obj).map(({ path }) => path),
+		['nme', 'area.zoom', 'steps[1].wait', 'extract.b.css', 'status.when'],
+	);
+	eq([unknown(type, REQUIRED), unknown(type, null)], [[], []]);
+});
+
+test('values: an unknown key comes with the key of the same object it resembles', () => {
+	const node = { o: { name: 's', area: { o: { lat: 'f', radiusKm: 'f' } } } };
+	eq(unknown(node, { nmae: 'x', area: { radius_km: 1, name: 'y' } }), [
+		{ path: 'nmae', near: 'name' },
+		{ path: 'area.radius_km', near: 'radiusKm' },
+		{ path: 'area.name', near: '' },
+	]);
 });
 
 /* ---------- the example instance of the core ---------- */
@@ -394,7 +408,7 @@ function kindOfPath(path) {
 	return Object.hasOwn(ADDITIONS, kind) ? kind : undefined;
 }
 
-/* an entry with an input for every key, for kinds that have none yet */
+/* an entry with an input for every key */
 function entryFor(type) {
 	const keys = type.o || type.c;
 	if (keys) return { control: 'object', fields: entriesFor(keys), ...(type.c?.selector && { short: 'selector' }) };
@@ -417,15 +431,13 @@ if (window.CORE_EXAMPLES) {
 
 	examples.forEach(({ path, obj, kind }) => {
 		test(`values: ${path} is unchanged with an input for every key`, () => {
-			eqSaved(resolve(kind, CURRENT_SCHEMA[kind], { migrated: true, root: entryFor(CURRENT_SCHEMA[kind]) }), obj);
+			eqSaved(resolve(kind, CURRENT_SCHEMA[kind], { root: entryFor(CURRENT_SCHEMA[kind]) }), obj);
 		});
 	});
 
-	const migrated = examples.filter(({ kind }) => ADDITIONS[kind]?.migrated);
-	migrated.forEach(({ path, obj, kind }) => {
+	examples.forEach(({ path, obj, kind }) => {
 		test(`values: ${path} is unchanged with its schema`, () => {
 			eqSaved(resolve(kind, CURRENT_SCHEMA[kind], ADDITIONS[kind]), obj);
 		});
 	});
-	if (!migrated.length) test('values: no kind with an example file is migrated yet, no real schema to check', () => {});
 }

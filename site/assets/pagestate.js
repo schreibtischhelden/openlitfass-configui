@@ -4,14 +4,14 @@
 import { keepBinding, keepDraft } from './drafts.js';
 import { field, getValue } from './formfields.js';
 import { fileHref } from './menu/treemodel.js';
-import { extraKeys, fileNameProblems, fileText, unknownFieldProblems, withExtras } from './pagefile.js';
+import { fileNameProblems, fileText } from './pagefile.js';
 import { fileState } from './resulttext.js';
 import { fileStem } from './strings.js';
 import * as WS from './workspace.js';
 
-/* the object of the file as the forms give it */
+/* the object of the file as the form gives it */
 function current(shell) {
-	return withExtras(shell.spec.build(shell.ctx), shell.ctx.extras);
+	return shell.spec.build(shell.ctx);
 }
 
 function fileName(shell, obj) {
@@ -24,13 +24,9 @@ function filePath(shell, obj) {
 	return (shell.spec.folder || '') + fileName(shell, obj);
 }
 
-/* fills the forms from the object of a file */
+/* fills the form from the object of a file */
 function load(shell, obj) {
-	const { main, spec, ctx } = shell;
-	main.querySelectorAll('form').forEach((form) => form.reset());
-	ctx.extras = extraKeys(obj, spec.keys ? spec.keys(obj) : [], spec.drop);
-	spec.load(ctx, obj);
-	main.querySelectorAll('form').forEach((form) => form.dispatchEvent(new CustomEvent('cfg:filled')));
+	shell.spec.load(shell.ctx, obj);
 }
 
 /* ctx.bound: the path of the file in the loaded instance that this page
@@ -112,7 +108,7 @@ function saveToInstance(shell, obj) {
 		WS.move(ctx.bound, target);
 		bind(shell, target);
 	}
-	WS.save(ctx.bound, obj, shell.spec.drop);
+	WS.save(ctx.bound, obj);
 	return '';
 }
 
@@ -123,14 +119,13 @@ function show(shell, obj) {
 	const text = fileText(obj);
 	shell.code.textContent = text;
 	if (spec.changed) spec.changed(obj, ctx);
-	const found = spec.validate ? spec.validate(obj, ctx) : [];
-	const problems = spec.checksFields ? found : found.concat(unknownFieldProblems(shell.page, obj, WS.schemaCore()));
+	const problems = spec.validate(obj, ctx);
 	const taken = saveToInstance(shell, obj);
 	if (taken) problems.unshift({ text: taken, field: field(main, 'file_name') });
 	const untouched = !ctx.touched && !ctx.bound && text === shell.emptyText;
 	shell.result.update({
 		problems: problems,
-		notes: spec.notes ? spec.notes(ctx) : [],
+		notes: spec.notes(ctx),
 		file: filePath(shell, obj),
 		state: fileState({ instance: !!WS.active(), saved: !!ctx.bound && !taken }),
 		untouched: untouched,

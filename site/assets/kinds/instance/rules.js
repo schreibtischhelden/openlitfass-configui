@@ -36,7 +36,7 @@ function formatProblems(obj, schema) {
 		return [`Enter “schemaVersion” in the file as a version such as “${MIGRATIONS.LATEST}”.`];
 	if (now.state === 'outdated' && MIGRATIONS.schemaId(now.version) !== schema)
 		return [
-			`Load the whole instance on the start page to migrate it: openLitfass ${MIGRATIONS.LATEST} and later do not start with a file in the format of ${now.version}.`,
+			`Load the whole instance on the start page to migrate it: openLitfass ${MIGRATIONS.LATEST} and later log an error on every run with a file in the format of ${now.version}.`,
 		];
 	return [];
 }

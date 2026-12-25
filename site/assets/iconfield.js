@@ -1,7 +1,6 @@
 /* openLitfass config: an icon textarea with the icon picker and a live
    preview. */
 import { button, el } from './elements.js';
-import { field, getValue } from './formfields.js';
 import { parseIcon } from './iconpaths.js';
 import * as ICON_PICKER from './iconpicker.js';
 
@@ -61,15 +60,4 @@ function iconTools(area, searchFor) {
 	return { elements: [tools, preview], update };
 }
 
-/* the icon tools below the icon field of a :::form block */
-function iconField(root, name, labelName) {
-	const area = field(root, name);
-	if (!area) return;
-	const { elements, update } = iconTools(area, () => getValue(root, labelName));
-	const after = area.nextElementSibling?.classList.contains('cfg-hint') ? area.nextElementSibling : area;
-	after.after(...elements);
-	area.form.addEventListener('reset', () => setTimeout(update));
-	area.form.addEventListener('cfg:filled', update);
-}
-
-export { iconField, iconPreview, iconTools };
+export { iconPreview, iconTools };

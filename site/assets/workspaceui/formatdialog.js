@@ -11,7 +11,7 @@ function content(plan) {
 	return [
 		el('h2', { id: 'cfg-format-head', text: `Update the format of ${name ? `“${name}”` : 'this instance'}?` }),
 		el('p', {
-			text: `The instance has an older format: ${schemaFor(plan.from).label}. openLitfass ${plan.to} does not start with it.`,
+			text: `The instance has an older format: ${schemaFor(plan.from).label}. openLitfass ${plan.to} still runs with it, but logs an error on every run.`,
 		}),
 		el('ul', {}, [
 			point('Update:', `changes the files in this browser only. They then need openLitfass ${plan.to} or newer.`),

@@ -13,7 +13,8 @@
 import { parseDay, validDate } from './days.js';
 import { HoursError, parseHours } from './openinghours.js';
 import { instance } from './schema/fields/instance.js';
-import { choiceFor } from './schema/values.js';
+import { keyFor } from './schema/names.js';
+import { choiceFor, unknown } from './schema/values.js';
 import { CURRENT_SCHEMA } from './schema/versions.js';
 
 const isObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -33,43 +34,6 @@ const TYPE_NAMES = {
 	f: 'a number',
 };
 
-/* the field a JSON key decodes into: the exact name or, as in
-   encoding/json, the same name in another case */
-function fieldOf(fields, key) {
-	if (has(fields, key)) return key;
-	const lower = key.toLowerCase();
-	return Object.keys(fields).find((name) => name.toLowerCase() === lower) || null;
-}
-
-function distance(a, b) {
-	let row = Array.from({ length: b.length + 1 }, (_, i) => i);
-	for (let i = 1; i <= a.length; i++) {
-		const next = [i];
-		for (let j = 1; j <= b.length; j++)
-			next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-		row = next;
-	}
-	return row[b.length];
-}
-
-/* the known name a mistyped one most likely stands for, or '' */
-function nearest(key, names) {
-	const plain = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
-	const want = plain(key);
-	const same = names.find((name) => plain(name) === want);
-	if (same) return same;
-	let best = '';
-	let bestDistance = Math.min(3, Math.ceil(want.length / 3) + 1);
-	names.forEach((name) => {
-		const d = distance(want, plain(name));
-		if (d < bestDistance) {
-			best = name;
-			bestDistance = d;
-		}
-	});
-	return best;
-}
-
 const join = (path, key) => (path ? `${path}.${key}` : key);
 
 /* what a plain type of the schema accepts */
@@ -82,8 +46,9 @@ const TYPE_CHECKS = {
 };
 const note = (out, path, text) => out.push({ path, text });
 
-/* a { c: fields } or { o: fields } node; o takes objects only, c is a type
-   that decodes itself and also takes a short form, e.g. a text */
+/* the types of the known fields of a { c: fields } or { o: fields } node; o
+   takes objects only, c is a type that decodes itself and also takes a short
+   form, e.g. a text */
 function walkFields(node, value, path, out) {
 	if (!isObject(value)) {
 		if (node.o) note(out, path, `${q(path)} must be an object`);
@@ -91,13 +56,8 @@ function walkFields(node, value, path, out) {
 	}
 	const fields = node.o || node.c;
 	Object.keys(value).forEach((key) => {
-		const name = fieldOf(fields, key);
-		if (name) {
-			walk(fields[name], value[key], join(path, key), out);
-			return;
-		}
-		const near = nearest(key, Object.keys(fields));
-		note(out, join(path, key), `unknown field ${q(join(path, key))}${near ? ` (did you mean ${q(near)}?)` : ''}`);
+		const name = keyFor(fields, key);
+		if (name) walk(fields[name], value[key], join(path, key), out);
 	});
 }
 
@@ -117,13 +77,18 @@ function walk(node, value, path, out) {
 }
 
 /* the fields of obj, a file of the given kind, that the core does not
-   know or cannot decode, each with its JSON path. What the day lists of
+   know (unknown() of assets/schema/values.js) or cannot decode, each with its
+   JSON path. What the day lists of
    holidays.json say is checked by assets/daylists.js. schema: the
    generated part of the version of the format to check against (load() of
    assets/schema/versions.js) */
 function fieldIssues(kind, obj, schema = CURRENT_SCHEMA) {
-	const out = [];
-	if (has(EFFECTS, kind) && isObject(obj)) walk(schema[kind], obj, '', out);
+	if (!has(EFFECTS, kind) || !isObject(obj)) return [];
+	const out = unknown(schema[kind], obj).map(({ path, near }) => ({
+		path,
+		text: `unknown field ${q(path)}${near ? ` (did you mean ${q(near)}?)` : ''}`,
+	}));
+	walk(schema[kind], obj, '', out);
 	return out;
 }
 

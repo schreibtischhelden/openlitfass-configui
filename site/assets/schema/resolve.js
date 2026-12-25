@@ -77,7 +77,6 @@
  * not an object with fixed keys.
  *
  * @typedef {object} Additions
- * @property {boolean} migrated
  * @property {string | ((obj: any) => string)} [file]
  * @property {SectionEntry[]} [sections]
  * @property {string[]} [keyOrder]
@@ -109,7 +108,6 @@
  *
  * @typedef {object} Schema
  * @property {string} kind
- * @property {boolean} migrated
  * @property {string | ((obj: any) => string)} [file]
  * @property {Section[]} sections
  * @property {Field} root
@@ -278,7 +276,7 @@ function isGone({ id }, fields, node) {
  * @returns {Schema}
  */
 export function resolve(kind, node, additions, overrides) {
-	const { migrated, file, sections, keyOrder, root } = additions;
+	const { file, sections, keyOrder, root } = additions;
 	const fields = overrides ? overrideKeys(additions.fields, overrides) : additions.fields;
 	/** @type {Set<string>} */
 	const ignored = new Set();
@@ -286,7 +284,6 @@ export function resolve(kind, node, additions, overrides) {
 	const entry = root ?? (keysOf(node) ? { control: 'object', fields, keyOrder } : undefined);
 	return {
 		kind,
-		migrated,
 		file,
 		sections: describeSections(
 			(sections || []).filter((section) => !isGone(section, fields, node)),

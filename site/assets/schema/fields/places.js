@@ -29,7 +29,6 @@ const origin = {
 
 /** @type {import('../resolve.js').Additions} */
 export const places = {
-	migrated: true,
 	file: 'places.json',
 	sections: [
 		{ id: 'types', open: true },
