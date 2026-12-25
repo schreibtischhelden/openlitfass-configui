@@ -14,9 +14,9 @@ import { entryName, labelOf, problemText, quoted } from './wording.js';
 /**
  * A problem of the file. `path` is the JSON path of the value, such as
  * `places[2].url`. One that `blocks` keeps an entry of a list from being
- * saved in the form.
+ * saved in the form. With `ofName`, it is about the name of an entry of a map.
  *
- * @typedef {{ path: string, text: string, blocks?: boolean }} Problem
+ * @typedef {{ path: string, text: string, blocks?: boolean, ofName?: boolean }} Problem
  */
 
 const isObject = (value) => !!value && typeof value === 'object' && !Array.isArray(value);

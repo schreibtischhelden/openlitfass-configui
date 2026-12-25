@@ -2,8 +2,7 @@
 
 The schema describes every key of the JSON files of an instance once: its
 type, its form control, its limits and its texts. The check of a loaded
-instance (`site/assets/corecheck.js`) reads the keys and types from it, except
-for `holidays`, which it does not check yet. The
+instance (`site/assets/corecheck.js`) reads the keys and types from it. The
 forms are built from it, one kind of file after the other: a kind whose page has
 moved over is marked `migrated: true`.
 
@@ -87,6 +86,7 @@ export const categories = {
 | `min`, `max`, `maxLength`, `pattern`, `step` | limits |
 | `format` | with `control: 'text'`: `date`, `time` or `url` for the matching input of the browser |
 | `raw` | spaces at the ends of a text are kept |
+| `commas` | with `control: 'lines'`: shown comma-separated; a comma ends an entry, as a new line does |
 | `default` | the default of the core; shown, not written to a new file |
 | `choices` | allowed values of `select` and `choices` |
 | `suggest` | suggestions: `categories`, `places`, `dayLists` or `timezones` |
@@ -320,6 +320,8 @@ of the file and returns the rest:
 map: `sets.berlin.zoom`. The message is shown at that field, in the row of its
 entry and in the list of problems, which leads to the field. With `blocks: true`
 an entry cannot be saved to its list; the checks of the schema always block.
+With `ofName: true` the message is about the name of an entry of a map and is
+shown at that input.
 
 An untouched form shows no messages. A field shows its message once the user has
 left it, a loaded file and an opened entry show theirs at once.
