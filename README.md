@@ -252,16 +252,15 @@ row, each with its reason.
 - Not checked: keys described in prose, such as `{ "lat": …, "lng": … }`,
   objects without a table, and whether a sentence is right.
 
-The workflow `docs.yml` runs it against the `main` branch of the docs. It is
+The pages are those of the version in preparation, else of the latest released
+one (`site/versions.json` of the docs). The workflow `docs.yml` runs it against
+the `main` branch of the docs. It is
 not required for merging: a new field of the core must not block the config UI
 until the docs name it.
 
-A difference that waits for the docs of a core release goes into `PENDING` in
+A difference that waits for the docs goes into `PENDING` in
 `tests/docs/list.js`: it passes, and the test names it, until the docs have it;
 then the check fails and the entry is removed.
-
-When openlitfass-docs PR 121 is merged: empty the pending list in `tests/docs/`
-the same hour ([#156](https://github.com/schreibtischhelden/openlitfass-configui/issues/156)).
 
 ## Migrations
 

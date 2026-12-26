@@ -24,7 +24,7 @@ const problems = (from, to, additions = F.additions, pending = {}) =>
 const pendingNames = Object.entries(PENDING).flatMap(([kind, keys]) =>
 	Object.keys(keys).map((path) => `${kind}.${path}`),
 );
-const notice = pendingNames.length ? ` (pending until openlitfass-docs PR 121: ${pendingNames.join(', ')})` : '';
+const notice = pendingNames.length ? ` (pending in the docs: ${pendingNames.join(', ')})` : '';
 
 test('docs: a page that fits the schema has no problems', () => {
 	eq(problems('', ''), []);

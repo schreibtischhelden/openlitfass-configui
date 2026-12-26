@@ -11,7 +11,7 @@ import { tables } from './tables.js';
  *
  * @typedef {object} Spec
  * @property {string} kind
- * @property {string} page The file in site/pages/, without ".md".
+ * @property {string} page The file in the pages/ folder of a docs version, without ".md".
  * @property {string} heading The heading above the table, without backticks.
  * @property {string} [column] The column with the keys, "Field" if not given.
  * @property {RegExp} [pattern] Takes the key out of a cell of that column; group 1.

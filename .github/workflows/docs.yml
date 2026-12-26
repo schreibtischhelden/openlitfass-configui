@@ -4,8 +4,9 @@ name: Docs check
 # UI (tests/docs, see the README). Not a required check: a new field of the
 # core must not block the config UI until the docs are merged.
 #
-# What waits for openlitfass-docs#121 (the docs for core 0.16.0, merged at its
-# release) is listed as PENDING in tests/docs/list.js.
+# It reads the docs of the version in preparation, else of the latest one
+# (site/versions.json). What they do not have yet is PENDING in
+# tests/docs/list.js.
 on:
   push:
     branches: [main]
