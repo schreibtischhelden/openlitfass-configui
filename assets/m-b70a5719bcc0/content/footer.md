@@ -1,0 +1,1 @@
+[openLitfass](https://openlitfass.org) · [How it works](?page=how-it-works) · [Documentation](https://docs.openlitfass.org) · [Source code](https://github.com/schreibtischhelden/openlitfass-configui) · MIT Licence
