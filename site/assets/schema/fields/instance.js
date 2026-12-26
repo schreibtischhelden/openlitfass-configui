@@ -129,7 +129,7 @@ export const instance = {
 		mapMinZoom: { section: 'map', control: 'number', min: 0, max: MAP_ZOOM },
 		mapMaxZoom: { section: 'map', control: 'number', min: 0, max: MAP_ZOOM, default: 17 },
 		// the number of an OpenStreetMap relation, 0 is none
-		mapBorder: { section: 'map', control: 'number', min: 0, max: 2147483647, default: 0 },
+		mapBorder: { section: 'map', control: 'number', min: 0, max: 2147483647 },
 
 		userAgentContact: { section: 'fetching', control: 'custom', widget: 'contact', env: 'OL_USER_AGENT_CONTACT' },
 		fetchIntervalMinutes: {

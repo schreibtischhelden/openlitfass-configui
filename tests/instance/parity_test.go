@@ -83,7 +83,6 @@ var configUIPlain = map[string]any{
 	"showVersion": instance.Config{}.ShowVersion,
 	"fuzzyMerge":  instance.Config{}.FuzzyMerge,
 	"mapMaxZoom":  highestZoom(instance.Config{}),
-	"mapBorder":   instance.Config{}.MapBorder,
 }
 
 func highestZoom(c instance.Config) int {
