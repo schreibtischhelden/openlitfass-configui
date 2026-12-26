@@ -5,7 +5,7 @@ Source of the config UI at <https://config.openlitfass.org> for
 self-hosted static events calendar: forms that build an instance's
 configuration files in the browser.
 
-Like the [documentation](https://github.com/schreibtischhelden/openlitfass-docs),
+Like the [documentation](https://github.com/openlitfass/openlitfass-docs),
 this repository holds only the content. The pages are Markdown, rendered in
 the browser by
 [markdown-pages.js](https://github.com/schreibtischhelden/markdown-pages.js);
