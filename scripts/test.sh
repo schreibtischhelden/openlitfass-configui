@@ -156,13 +156,23 @@ fi
 # the pages of a docs checkout, for the check of their field reference
 # (tests/docs)
 if [ -n "${2:-}" ]; then
-  if [ ! -d "$2/site/pages" ]; then
+  # the docs keep a folder per version: take the one in preparation, else the
+  # latest released one (site/versions.json)
+  version=
+  for key in preparation latest; do
+    if [ -z "$version" ] && [ -f "$2/site/versions.json" ]; then
+      version=$(sed -n "s/.*\"$key\": *\"\([0-9.]*\)\".*/\1/p" "$2/site/versions.json")
+    fi
+  done
+  pages=$2/site/v$version/pages
+  if [ -z "$version" ] || [ ! -d "$pages" ]; then
     echo "test.sh: $2 is not an openlitfass-docs checkout" >&2
     exit 1
   fi
+  echo "test.sh: checking the docs of version $version"
   {
     printf 'window.DOCS_PAGES = {};\n'
-    for page in "$2"/site/pages/*.md; do
+    for page in "$pages"/*.md; do
       printf 'window.DOCS_PAGES["%s"] = `' "$(basename "$page" .md)"
       sed -e 's/\\/\\\\/g' -e 's/`/\\`/g' -e 's/\$/\\$/g' "$page"
       printf '`;\n'

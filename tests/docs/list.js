@@ -71,31 +71,8 @@ export const EXCEPTIONS = {
 	},
 };
 
-/* Pending: documented with core 0.16.0 (openlitfass-docs PR 121). That pull
-   request is merged at the release; until then the main branch of the docs
-   describes 0.15. null: the key has no row yet. A text: the docs still give
-   this default. The check fails as soon as the docs have caught up: empty
-   the group then. */
+/* Pending: keys that the docs of the version in preparation do not have yet.
+   null: the key has no row yet. A text: the docs still give this default. The
+   check fails as soon as the docs have caught up: remove the entry then. */
 /** @type {Record<string, Record<string, string | null>>} */
-export const PENDING = {
-	instance: {
-		language: 'de',
-		languages: null,
-		contentLanguage: null,
-		schemaVersion: null,
-		mapTiles: null,
-		mapArea: null,
-		mapMinZoom: null,
-		mapMaxZoom: null,
-	},
-	source: {
-		hours: null,
-		language: null,
-		'mapping.dateRange': null,
-		'mapping.endDate': null,
-		'mapping.hours': null,
-		translations: null,
-	},
-	places: { 'places.*.translations': null },
-	inbox: { language: null },
-};
+export const PENDING = {};
