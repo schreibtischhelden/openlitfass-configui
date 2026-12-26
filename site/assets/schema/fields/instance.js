@@ -19,6 +19,7 @@ export const instance = {
 		'name',
 		'title',
 		'description',
+		'translations',
 		'baseUrl',
 		'userAgentContact',
 		'timezone',
@@ -71,6 +72,16 @@ export const instance = {
 		shortName: { section: 'texts', control: 'text' },
 		description: { section: 'texts', control: 'textarea' },
 		about: { section: 'texts', control: 'textarea' },
+		// title and description in further languages
+		translations: {
+			section: 'texts',
+			control: 'map',
+			key: { control: 'select', choices: ['de', 'en'] },
+			value: {
+				control: 'object',
+				fields: { title: { control: 'text' }, description: { control: 'textarea' } },
+			},
+		},
 
 		baseUrl: { section: 'address', control: 'text', format: 'url' },
 		timezone: { section: 'address', control: 'text', suggest: 'timezones', default: 'Europe/Berlin' },

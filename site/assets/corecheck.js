@@ -168,7 +168,7 @@ function instanceProblems(obj) {
 	const language = str(obj.language);
 	if (language && !LANGUAGE_TAG.test(language)) p.push(found('language', 'pattern'));
 	if (!isTagOrEmpty(obj.contentLanguage)) p.push(found('contentLanguage', 'pattern'));
-	p.push(...languagesProblems(obj));
+	p.push(...languagesProblems(obj), ...languageProblems(obj.translations));
 	INT_RANGES.forEach(([key, { min, max, zeroUnset }]) => {
 		const v = obj[key];
 		if (!Number.isInteger(v) || (zeroUnset && v === 0)) return;
