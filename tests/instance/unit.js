@@ -45,7 +45,8 @@ const coreProblems = (file) => CORE.file('instance.json', { name: 'Kiez', ...fil
 test('instance: every number has limits and a default, every checkbox a default', () => {
 	const incomplete = Object.entries(instance.fields).filter(
 		([key, { control, min, max, default: byDefault }]) =>
-			(control === 'number' && [min, max, ['mapMinZoom', 'mapBorder'].includes(key) ? 0 : byDefault].includes(undefined)) ||
+			(control === 'number' &&
+				[min, max, ['mapMinZoom', 'mapBorder'].includes(key) ? 0 : byDefault].includes(undefined)) ||
 			(control === 'checkbox' && byDefault === undefined),
 	);
 	eq(
