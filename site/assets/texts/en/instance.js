@@ -59,8 +59,7 @@ export const instance = {
 	'instance.about.hint': 'Text of the About page; plain text, blank lines separate paragraphs.',
 
 	'instance.translations.label': 'Title and description in other languages',
-	'instance.translations.hint':
-		'Pages in such a language use them; an empty text is the one above.',
+	'instance.translations.hint': 'Pages in such a language use them; an empty text is the one above.',
 	'instance.translations.add': 'Add language',
 	'instance.translations.empty': 'No other language yet.',
 	'instance.translations.key.label': 'Text language',
