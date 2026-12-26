@@ -65,7 +65,7 @@ export const instance = {
 	'instance.timezone.hint': 'IANA time zone of all event times.',
 	'instance.language.label': 'Language',
 	'instance.language.hint':
-		'Default language of the interface, such as de or en; the addresses follow it (termine/ or events/).',
+		'Default language of the interface, such as de or en. Its pages have no language in their address.',
 	'instance.language.error.pattern': 'Enter “Language” as a language tag such as en, de or de-AT.',
 	'instance.languages.label': 'Further languages',
 	'instance.languages.hint':
@@ -97,7 +97,7 @@ export const instance = {
 
 	'instance.staticPages.label': 'Static pages',
 	'instance.staticPages.hint':
-		'Renders termine/ (a page per event and a list of all events) and pre-renders today’s events into the start page, for search engines, link previews and visitors without JavaScript.',
+		'Renders a page per event, month and place and pre-renders today’s events into the calendar, for search engines, link previews and visitors without JavaScript.',
 	'instance.sitemap.label': 'Sitemap',
 	'instance.sitemap.hint': 'Writes sitemap.xml and robots.txt; needs the base URL.',
 	'instance.embed.label': 'Embed',
