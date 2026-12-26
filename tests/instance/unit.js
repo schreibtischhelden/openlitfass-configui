@@ -45,14 +45,15 @@ const coreProblems = (file) => CORE.file('instance.json', { name: 'Kiez', ...fil
 test('instance: every number has limits and a default, every checkbox a default', () => {
 	const incomplete = Object.entries(instance.fields).filter(
 		([key, { control, min, max, default: byDefault }]) =>
-			(control === 'number' && [min, max, key === 'mapMinZoom' ? 0 : byDefault].includes(undefined)) ||
+			(control === 'number' &&
+				[min, max, ['mapMinZoom', 'mapBorder'].includes(key) ? 0 : byDefault].includes(undefined)) ||
 			(control === 'checkbox' && byDefault === undefined),
 	);
 	eq(
 		incomplete.map(([key]) => key),
 		[],
 	);
-	eq(numbers.length, 17);
+	eq(numbers.length, 18);
 });
 
 test('instance: the form and the check of a loaded instance take the limits and nothing outside them', async () => {

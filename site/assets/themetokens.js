@@ -72,6 +72,8 @@ const DEFAULTS = {
 		'--color-shadow': 'rgb(0 0 0 / 0.18)',
 		'--color-shadow-strong': 'rgb(0 0 0 / 0.4)',
 		'--color-map-pin-outline': '#ffffff',
+		'--color-map-border': '#5b21b6',
+		'--color-map-border-halo': '#ffffff',
 	},
 	dark: {
 		'--bg-page': 'var(--color-primary-900)',
@@ -148,6 +150,8 @@ const ROLES = [
 			{ token: '--color-search-hover' },
 			{ token: '--color-hover' },
 			{ token: '--color-map-pin-outline' },
+			{ token: '--color-map-border' },
+			{ token: '--color-map-border-halo' },
 			{ token: '--color-backdrop' },
 			{ token: '--color-shadow' },
 			{ token: '--color-shadow-strong' },
@@ -221,6 +225,7 @@ const PAIRS = [
 	{ fg: '--accent-primary', on: ['--color-bg', '--color-surface'], min: COMPONENT },
 	{ fg: '--focus-ring', on: ['--color-bg', '--color-surface'], min: COMPONENT },
 	{ fg: '--color-map-pin-outline', on: ['--accent-primary', '--color-accent-500'], min: COMPONENT },
+	{ fg: '--color-map-border', on: ['--color-map-border-halo'], min: COMPONENT },
 	// WCAG asks nothing of a disabled control; it should stay visible all the same
 	{ fg: '--color-disabled', on: ['--color-bg', '--color-surface'], min: COMPONENT },
 ];

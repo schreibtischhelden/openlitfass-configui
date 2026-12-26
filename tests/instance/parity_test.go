@@ -95,6 +95,7 @@ func highestZoom(c instance.Config) int {
 var configUILoaded = map[string]func(instance.Config) *int{
 	"mapMinZoom": func(c instance.Config) *int { return c.MapMinZoom },
 	"mapMaxZoom": func(c instance.Config) *int { return c.MapMaxZoom },
+	"mapBorder":  func(c instance.Config) *int { return &c.MapBorder },
 }
 
 // numberIn returns the value the core has for the number key of doc, a file

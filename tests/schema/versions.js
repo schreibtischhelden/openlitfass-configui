@@ -38,6 +38,7 @@ test('versions: “none” lacks the keys added since 0.15.x, and “de” is it
 		'contentLanguage',
 		'languages',
 		'mapArea',
+		'mapBorder',
 		'mapMaxZoom',
 		'mapMinZoom',
 		'mapTiles',
