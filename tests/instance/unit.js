@@ -52,7 +52,7 @@ test('instance: every number has limits and a default, every checkbox a default'
 		incomplete.map(([key]) => key),
 		[],
 	);
-	eq(numbers.length, 17);
+	eq(numbers.length, 18);
 });
 
 test('instance: the form and the check of a loaded instance take the limits and nothing outside them', async () => {

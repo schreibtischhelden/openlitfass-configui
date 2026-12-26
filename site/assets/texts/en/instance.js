@@ -135,6 +135,9 @@ export const instance = {
 	'instance.mapMinZoom.hint': 'How far the maps zoom out; 12 with map tiles of your own, else 0.',
 	'instance.mapMaxZoom.label': 'Highest zoom level',
 	'instance.mapMaxZoom.hint': 'How far the maps zoom in; each level more takes about four times as many tiles.',
+	'instance.mapBorder.label': 'Border of a place',
+	'instance.mapBorder.hint':
+		'Number of an OpenStreetMap relation, such as 408308 for Berlin-Weißensee: the maps show its border. Needs map tiles of your own and the workflow Render map.',
 
 	'instance.userAgentContact.label': 'User-Agent contact',
 	'instance.userAgentContact.hint':

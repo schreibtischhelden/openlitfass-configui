@@ -79,6 +79,8 @@ export const theme = {
 	'theme.--color-search-hover.label': 'Clear button of the search, pointed at',
 	'theme.--color-hover.label': 'Header buttons, pointed at',
 	'theme.--color-map-pin-outline.label': 'Outline of map pins',
+	'theme.--color-map-border.label': 'Border of a place on the map',
+	'theme.--color-map-border-halo.label': 'Light line below that border',
 	'theme.--color-backdrop.label': 'Shade behind dialogs',
 	'theme.--color-shadow.label': 'Shadow',
 	'theme.--color-shadow-strong.label': 'Strong shadow',
