@@ -55,6 +55,13 @@ export const places = {
 	'places.places.*.url.example': 'https://buehne.example/',
 	'places.places.*.url.error.pattern': 'Enter the “Website” with http:// or https:// and without a user name.',
 
+	'places.places.*.features.label': 'Features',
+	'places.places.*.features.hint': 'What holds for the place as such; its events get it too.',
+	'places.places.*.features.choice.free': 'Free',
+	'places.places.*.features.choice.family': 'Family-friendly',
+	'places.places.*.features.choice.ticket': 'Ticket required',
+	'places.places.*.features.choice.registration': 'Registration required',
+
 	'places.places.*.section.hours.title': 'Opening hours',
 	'places.places.*.section.hours.empty': 'As a text and for the week with “open now”',
 	'places.places.*.openingHours.label': 'Opening hours',

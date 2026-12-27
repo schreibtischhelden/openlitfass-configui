@@ -235,6 +235,7 @@ function categoriesProblems(obj) {
 
 const PLACE_ID = /^[a-z0-9][a-z0-9-]{0,80}$/;
 const ORIGIN_FIELDS = ['address', 'description', 'hours', 'openingHours', 'season', 'url'];
+const PLACE_FEATURES = ['free', 'family', 'ticket', 'registration'];
 const MAX_ORIGIN_NAME = 100;
 /* a detail is called by the label of its choice */
 const ORIGIN_LABEL = (key) => t(`places.places.*.origin.key.choice.${key}`);
@@ -301,6 +302,12 @@ const languageProblems = (translations) =>
 		.filter((language) => !CONTENT_LANGUAGE.test(language))
 		.map((value) => found(`translations.${value}`, 'language', { value }));
 
+/* the features of a place the core does not know */
+const featureProblems = (features) =>
+	arr(features)
+		.filter((value) => isString(value) && !PLACE_FEATURES.includes(value))
+		.map((value) => found('features', 'choice', { value }));
+
 /* what is wrong with one place apart from its id and refs; the paths are
    below the place */
 function placeProblems(place, types, hasHolidays) {
@@ -310,6 +317,7 @@ function placeProblems(place, types, hasHolidays) {
 	p.push(typeProblem(str(place.type), types), ...originProblems(place));
 	p.push(hoursProblem(str(place.hours), hasHolidays));
 	p.push(...languageProblems(place.translations));
+	p.push(...featureProblems(place.features));
 	return p.filter(Boolean);
 }
 
