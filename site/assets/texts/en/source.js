@@ -242,7 +242,7 @@ const types = {
 const filters = {
 	'source.daysAhead.label': 'Days ahead',
 	'source.daysAhead.hint':
-		'Keep only events up to this many days ahead (request window of wcs, expansion of iCalendar recurrences).',
+		'Keep only events up to this many days ahead (request window of wcs, expansion of iCalendar recurrences); overrides the days ahead of the instance.',
 	'source.daysAhead.example': '60',
 	'source.place.label': 'Place',
 	'source.place.hint': 'Link every event to this place of places.json (id or ref); for sources with a single venue.',

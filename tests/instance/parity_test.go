@@ -54,6 +54,7 @@ var configUIValues = map[string]func(settings.Settings) any{
 	"fetchIntervalMinutes":       func(s settings.Settings) any { return inMinutes(s.FetchInterval.Value) },
 	"fetchTimeoutMinutes":        func(s settings.Settings) any { return inMinutes(s.FetchTimeout.Value) },
 	"maxEventsPerSource":         func(s settings.Settings) any { return s.MaxEvents.Value },
+	"daysAhead":                  func(s settings.Settings) any { return s.DaysAhead.Value },
 	"httpCache":                  func(s settings.Settings) any { return s.HTTPCache.Value },
 	"httpCacheMaxMB":             func(s settings.Settings) any { return s.HTTPCacheMaxMB.Value },
 	"allowPrivateAddresses":      func(s settings.Settings) any { return s.AllowPrivate.Value },
@@ -174,7 +175,9 @@ func defaultProblems(t *testing.T, e configUIEntry) []string {
 		t.Fatal(err)
 	}
 	got := value(s)
-	if e.Default == nil && got == "" || same(got, e.Default) {
+	// without a default in the schema the core has none either: "", or 0 for a
+	// number that reads 0 as not set
+	if e.Default == nil && (got == "" || e.ZeroUnset && got == 0) || same(got, e.Default) {
 		return nil
 	}
 	return []string{fmt.Sprintf("the core's default is %v, the schema says %v", got, e.Default)}
@@ -200,7 +203,7 @@ func limitProblems(t *testing.T, e configUIEntry) []string {
 	below := *e.Min - 1
 	if e.ZeroUnset && below == 0 {
 		got, err := numberIn(t, e.Key, 0)
-		if err != nil || !same(got, e.Default) {
+		if err != nil || !same(got, e.Default) && !(e.Default == nil && got == 0) {
 			p = append(p, fmt.Sprintf("0 does not count as not set: %v", err))
 		}
 		below = -1

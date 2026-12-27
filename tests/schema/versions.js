@@ -36,6 +36,7 @@ test('versions: “none” lacks the keys added since 0.15.x, and “de” is it
 	const added = (kind) => keys(current.schema(kind)).filter((key) => !keys(none.schema(kind)).includes(key));
 	eq(added('instance').sort(), [
 		'contentLanguage',
+		'daysAhead',
 		'languages',
 		'mapArea',
 		'mapBorder',
