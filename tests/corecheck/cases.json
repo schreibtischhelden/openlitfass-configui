@@ -22,6 +22,7 @@
 				"maxEventsPerSource": 1000000,
 				"httpCacheMaxMB": 1048576,
 				"maxConnections": 0,
+				"daysAhead": 0,
 				"maxConnectionsPerClient": 0,
 				"headerTimeoutSeconds": 86400,
 				"minRateBytesPerSecond": 1,
@@ -357,6 +358,18 @@
 		"file": "instance.json",
 		"want": "rejected",
 		"files": { "instance.json": { "schemaVersion": "{schemaVersion}", "name": "Kiez", "maxConnectionsPerClient": -1 } }
+	},
+	{
+		"name": "instance: negative days ahead",
+		"file": "instance.json",
+		"want": "rejected",
+		"files": { "instance.json": { "schemaVersion": "{schemaVersion}", "name": "Kiez", "daysAhead": -1 } }
+	},
+	{
+		"name": "instance: days ahead above the limit",
+		"file": "instance.json",
+		"want": "rejected",
+		"files": { "instance.json": { "schemaVersion": "{schemaVersion}", "name": "Kiez", "daysAhead": 3654 } }
 	},
 	{
 		"name": "instance: header timeout of zero",

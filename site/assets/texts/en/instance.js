@@ -149,6 +149,9 @@ export const instance = {
 	'instance.maxEventsPerSource.label': 'Max events per source',
 	'instance.maxEventsPerSource.hint':
 		'Most events one source may contribute per fetch run; those with the earliest dates are kept.',
+	'instance.daysAhead.label': 'Days ahead',
+	'instance.daysAhead.hint':
+		'Keep only events up to this many days ahead, in every source without days ahead of its own; empty sets no limit.',
 	'instance.httpCache.label': 'HTTP cache',
 	'instance.httpCache.hint':
 		'Keeps source responses and asks only for changes; turn it off only if a source misbehaves.',
