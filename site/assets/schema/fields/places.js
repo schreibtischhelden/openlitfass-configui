@@ -90,6 +90,7 @@ export const places = {
 					lat: { section: 'basics', control: 'number', min: -90, max: 90 },
 					lon: { section: 'basics', control: 'number', min: -180, max: 180 },
 					url: { section: 'basics', control: 'text', format: 'url', pattern: WEB_ADDRESS },
+					features: { section: 'basics', control: 'choices', choices: ['free', 'family', 'ticket', 'registration'] },
 					openingHours: { section: 'hours', control: 'text' },
 					season: { section: 'hours', control: 'text' },
 					hours: { section: 'hours', control: 'hours' },

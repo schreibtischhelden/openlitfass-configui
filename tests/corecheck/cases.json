@@ -623,6 +623,30 @@
 		}
 	},
 	{
+		"name": "places: features of a place",
+		"file": "places.json",
+		"want": "ok",
+		"files": {
+			"places.json": {
+				"types": [{ "name": "Park", "icon": ["M0 0"] }],
+				"places": [
+					{ "id": "park", "name": "Park", "type": "Park", "features": ["free", "family", "ticket", "registration"] }
+				]
+			}
+		}
+	},
+	{
+		"name": "places: an unknown feature",
+		"file": "places.json",
+		"want": "rejected",
+		"files": {
+			"places.json": {
+				"types": [{ "name": "Park", "icon": ["M0 0"] }],
+				"places": [{ "id": "park", "name": "Park", "type": "Park", "features": ["gratis"] }]
+			}
+		}
+	},
+	{
 		"name": "places: mistyped field",
 		"file": "places.json",
 		"want": "rejected",
