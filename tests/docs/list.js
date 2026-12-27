@@ -75,6 +75,4 @@ export const EXCEPTIONS = {
    null: the key has no row yet. A text: the docs still give this default. The
    check fails as soon as the docs have caught up: remove the entry then. */
 /** @type {Record<string, Record<string, string | null>>} */
-export const PENDING = {
-	instance: { daysAhead: null },
-};
+export const PENDING = {};
