@@ -56,6 +56,8 @@ var configUIValues = map[string]func(settings.Settings) any{
 	"maxEventsPerSource":         func(s settings.Settings) any { return s.MaxEvents.Value },
 	"daysAhead":                  func(s settings.Settings) any { return s.DaysAhead.Value },
 	"defaultDuration":            func(s settings.Settings) any { return s.DefaultDuration.Value },
+	"durationStep": func(s settings.Settings) any { return s.DurationStep.Value },
+	"durationExtra": func(s settings.Settings) any { return s.DurationExtra.Value },
 	"showEstimatedEnd":           func(s settings.Settings) any { return s.ShowEstimatedEnd.Value },
 	"httpCache":                  func(s settings.Settings) any { return s.HTTPCache.Value },
 	"httpCacheMaxMB":             func(s settings.Settings) any { return s.HTTPCacheMaxMB.Value },

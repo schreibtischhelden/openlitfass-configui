@@ -248,6 +248,12 @@ const filters = {
 	'source.defaultDuration.hint':
 		'How long an event without an end time is taken to last; overrides the default duration of the instance.',
 	'source.defaultDuration.example': '120',
+	'source.durationStep.label': 'Rounding of the duration (minutes)',
+	'source.durationStep.hint': 'Round up to full steps of this many minutes; 0 does not round. Empty: as the instance.',
+	'source.durationStep.example': '15',
+	'source.durationExtra.label': 'Extra minutes',
+	'source.durationExtra.hint': 'Added before rounding to durations read from this source. Empty: as the instance.',
+	'source.durationExtra.example': '10',
 	'source.showEstimatedEnd.label': 'Show the estimated end',
 	'source.showEstimatedEnd.hint': 'Show the start plus the duration as the end time of events without one.',
 	'source.showEstimatedEnd.unset': 'As the instance',
