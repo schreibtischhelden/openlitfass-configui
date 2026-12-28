@@ -142,6 +142,7 @@ export const source = {
 		'maxRequests',
 		'requestDelaySeconds',
 		'daysAhead',
+		'defaultDuration',
 		'categories',
 		'categorySeparator',
 		'categoryFilter',
@@ -262,6 +263,7 @@ export const source = {
 		translations,
 
 		daysAhead: { section: 'filters', control: 'number', min: 1, zeroUnset: true },
+		defaultDuration: { section: 'filters', control: 'number', min: 1, max: 1440, zeroUnset: true },
 		place: { section: 'filters', control: 'text', suggest: 'places' },
 		area: {
 			section: 'filters',

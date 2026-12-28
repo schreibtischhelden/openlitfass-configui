@@ -47,6 +47,7 @@ export const instance = {
 		'fetchTimeoutMinutes',
 		'maxEventsPerSource',
 		'daysAhead',
+		'defaultDuration',
 		'maxConnections',
 		'maxConnectionsPerClient',
 		'httpCache',
@@ -167,6 +168,14 @@ export const instance = {
 			max: 3653,
 			zeroUnset: true,
 			env: 'OL_DAYS_AHEAD',
+		},
+		defaultDuration: {
+			section: 'fetching',
+			control: 'number',
+			min: 1,
+			max: 1440,
+			zeroUnset: true,
+			env: 'OL_DEFAULT_DURATION',
 		},
 		httpCache: { section: 'fetching', control: 'checkbox', default: true, env: 'OL_HTTP_CACHE' },
 		httpCacheMaxMB: {

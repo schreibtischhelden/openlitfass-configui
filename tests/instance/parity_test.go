@@ -55,6 +55,7 @@ var configUIValues = map[string]func(settings.Settings) any{
 	"fetchTimeoutMinutes":        func(s settings.Settings) any { return inMinutes(s.FetchTimeout.Value) },
 	"maxEventsPerSource":         func(s settings.Settings) any { return s.MaxEvents.Value },
 	"daysAhead":                  func(s settings.Settings) any { return s.DaysAhead.Value },
+	"defaultDuration":            func(s settings.Settings) any { return s.DefaultDuration.Value },
 	"httpCache":                  func(s settings.Settings) any { return s.HTTPCache.Value },
 	"httpCacheMaxMB":             func(s settings.Settings) any { return s.HTTPCacheMaxMB.Value },
 	"allowPrivateAddresses":      func(s settings.Settings) any { return s.AllowPrivate.Value },

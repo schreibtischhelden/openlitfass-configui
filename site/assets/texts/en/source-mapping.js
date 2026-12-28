@@ -42,6 +42,8 @@ export const sourceMapping = {
 	'source.mapping.flag.equals.hint': 'Texts that count as true, separated by |.',
 	'source.mapping.flag.equals.example': 'cancelled|canceled',
 
+	'source.mapping.duration.hint':
+		'How long the event lasts, such as 108, 108 min, 1:48 or PT1H48M; used only without an end time, to tell whether it runs.',
 	'source.mapping.dateRange.hint':
 		'Reads both days of an event over several days from one value, such as 5. Dezember 2026 – 15. Januar 2027 (or a single date), and sets the date over start and date.',
 	'source.mapping.endDate.hint':

@@ -37,6 +37,7 @@ test('versions: “none” lacks the keys added since 0.15.x, and “de” is it
 	eq(added('instance').sort(), [
 		'contentLanguage',
 		'daysAhead',
+		'defaultDuration',
 		'languages',
 		'mapArea',
 		'mapBorder',
@@ -46,13 +47,13 @@ test('versions: “none” lacks the keys added since 0.15.x, and “de” is it
 		'schemaVersion',
 		'translations',
 	]);
-	eq(added('source').sort(), ['hours', 'language', 'translations']);
+	eq(added('source').sort(), ['defaultDuration', 'hours', 'language', 'translations']);
 	const targets = (loaded) => Object.keys(loaded.core.source.o.mapping.o);
 	eq(
 		targets(current)
 			.filter((key) => !targets(none).includes(key))
 			.sort(),
-		['dateRange', 'endDate', 'hours'],
+		['dateRange', 'duration', 'endDate', 'hours'],
 	);
 	eq(none.schema('instance').root.fields.language.default, 'de');
 	eq(current.schema('instance').root.fields.language.default, 'en');

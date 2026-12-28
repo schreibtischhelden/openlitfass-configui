@@ -1,5 +1,18 @@
 [
 	{
+		"name": "json: the duration of an event without an end",
+		"config": {
+			"type": "json",
+			"mapping": {
+				"title": { "path": "title" },
+				"date": { "path": "date" },
+				"startTime": { "path": "time" },
+				"duration": { "path": "length" }
+			}
+		},
+		"sample": "[{\"title\":\"Minutes\",\"date\":\"2031-04-01\",\"time\":\"20:00\",\"length\":108},{\"title\":\"Clock\",\"date\":\"2031-04-02\",\"time\":\"20:00\",\"length\":\"1:48\"},{\"title\":\"ISO\",\"date\":\"2031-04-03\",\"time\":\"20:00\",\"length\":\"PT1H48M\"},{\"title\":\"Unreadable\",\"date\":\"2031-04-04\",\"time\":\"20:00\",\"length\":\"long\"}]"
+	},
+	{
 		"name": "html: advance and door prices, a door price of 0 is not given (peteredel.de)",
 		"config": {
 			"type": "html",
