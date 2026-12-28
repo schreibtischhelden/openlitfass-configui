@@ -244,6 +244,15 @@ const filters = {
 	'source.daysAhead.hint':
 		'Keep only events up to this many days ahead (request window of wcs, expansion of iCalendar recurrences); overrides the days ahead of the instance.',
 	'source.daysAhead.example': '60',
+	'source.defaultDuration.label': 'Default duration (minutes)',
+	'source.defaultDuration.hint':
+		'How long an event without an end time is taken to last; overrides the default duration of the instance.',
+	'source.defaultDuration.example': '120',
+	'source.showEstimatedEnd.label': 'Show the estimated end',
+	'source.showEstimatedEnd.hint': 'Show the start plus the duration as the end time of events without one.',
+	'source.showEstimatedEnd.unset': 'As the instance',
+	'source.showEstimatedEnd.choice.true': 'On',
+	'source.showEstimatedEnd.choice.false': 'Off',
 	'source.place.label': 'Place',
 	'source.place.hint': 'Link every event to this place of places.json (id or ref); for sources with a single venue.',
 	'source.place.example': 'beispiel-buehne',

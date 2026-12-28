@@ -33,6 +33,7 @@ function coreJSON(e) {
 	out.date = e.date;
 	out.startTime = e.startTime;
 	out.endTime = e.endTime;
+	if (e.assumedDuration) out.assumedDuration = e.assumedDuration;
 	out.location = { name: e.location.name };
 	if (e.location.address) out.location.address = e.location.address;
 	if (e.location.lat !== undefined) {

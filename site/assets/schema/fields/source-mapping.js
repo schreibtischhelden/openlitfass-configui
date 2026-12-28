@@ -70,6 +70,7 @@ export const mappingFields = {
 	date: value,
 	startTime: value,
 	endTime: value,
+	duration: value,
 	dateRange: value,
 	endDate: time,
 	hours: value,

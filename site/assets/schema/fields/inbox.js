@@ -102,6 +102,8 @@ export const inbox = {
 		},
 
 		id: { input: false, why: 'ignored: the id comes from the file name' },
+		assumedDuration: setByCore,
+		showEstimatedEnd: setByCore,
 		lastSeen: { input: false, why: 'ignored by the core' },
 		source: setByCore,
 		sources: setByCore,

@@ -152,6 +152,12 @@ export const instance = {
 	'instance.daysAhead.label': 'Days ahead',
 	'instance.daysAhead.hint':
 		'Keep only events up to this many days ahead, in every source without days ahead of its own; empty sets no limit.',
+	'instance.defaultDuration.label': 'Default duration (minutes)',
+	'instance.defaultDuration.hint':
+		'How long an event without an end time is taken to last, to tell whether it runs or has ended; no end time is shown. Empty sets none.',
+	'instance.showEstimatedEnd.label': 'Show the estimated end',
+	'instance.showEstimatedEnd.hint':
+		'Show the start plus the duration as the end time of events without one; off, the duration only tells whether an event runs.',
 	'instance.httpCache.label': 'HTTP cache',
 	'instance.httpCache.hint':
 		'Keeps source responses and asks only for changes; turn it off only if a source misbehaves.',

@@ -88,7 +88,7 @@ const expand = (field, value) => (field.short && typeof value === 'string' ? { [
  * The choice a value of the file stands for, undefined for none. With
  * `anyCase` the core takes it in any case and with spaces around it.
  *
- * @param {{ choices?: (string | number)[], anyCase?: boolean }} field
+ * @param {{ choices?: (string | number | boolean)[], anyCase?: boolean }} field
  * @param {any} value
  */
 export function choiceFor({ choices = [], anyCase }, value) {

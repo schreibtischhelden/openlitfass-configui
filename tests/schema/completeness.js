@@ -12,7 +12,8 @@ const FITS = {
 	textarea: isText,
 	number: (type) => ['i', 'u', 'f'].includes(type),
 	checkbox: (type) => type === 'b',
-	select: isText,
+	// text, or on, off and unset
+	select: (type) => isText(type) || type === 'b',
 	choices: (type) => listOf(type, ['s']),
 	lines: (type) => listOf(type, ['s', 'i', 'u']),
 	icon: (type) => listOf(type, ['s']),

@@ -4,6 +4,7 @@ import { trimSpace } from '../strings.js';
 import { cleanMultiline, cleanText, safeURL } from '../textclean/text.js';
 import { localParts } from '../time/zone.js';
 import { parseDateRange, validDate } from './daterange.js';
+import { parseDuration } from './duration.js';
 import { resolvePrice } from './price.js';
 import { resolveBool, resolveCoords, resolveString, resolveTime } from './rules.js';
 
@@ -95,6 +96,14 @@ function mapTime(ev, { item, m, ctx, str, notes }) {
 	}
 }
 
+function mapDuration(ev, str, notes) {
+	const text = cleanText(str('duration'));
+	if (!text) return;
+	const minutes = parseDuration(text);
+	if (minutes) ev.assumedDuration = minutes;
+	else notes.push(`duration: “${text}” cannot be read and is ignored.`);
+}
+
 /* mapping.BuildEvent */
 function buildEvent(item, m, ctx) {
 	m = m || {};
@@ -107,6 +116,7 @@ function buildEvent(item, m, ctx) {
 	mapAttributes(ev, item, m);
 	ev.sourceId = str('sourceId');
 	mapTime(ev, { item, m, ctx, str, notes });
+	mapDuration(ev, str, notes);
 	const range = str('dateRange');
 	if (range) {
 		const r = parseDateRange(range, ctx);
