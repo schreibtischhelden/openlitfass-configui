@@ -38,7 +38,7 @@
  * @property {boolean} [commas]
  * @property {number | 'any'} [step]
  * @property {string | number | boolean | string[]} [default]
- * @property {(string | number)[]} [choices]
+ * @property {(string | number | boolean)[]} [choices]
  * @property {boolean} [anyCase]
  * @property {'categories' | 'places' | 'dayLists' | 'placeTypes' | 'timezones' | 'stepVariables'} [suggest]
  * @property {string} [env]

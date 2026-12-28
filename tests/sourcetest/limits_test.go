@@ -8,6 +8,7 @@ package sources
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"os"
@@ -21,7 +22,7 @@ type configUILimit struct {
 	Min       *float64 `json:"min"`
 	Max       *float64 `json:"max"`
 	Default   any      `json:"default"`
-	Choices   []string `json:"choices"`
+	Choices   []any    `json:"choices"` // texts, or true and false
 	ZeroUnset bool     `json:"zeroUnset"`
 }
 
@@ -87,7 +88,7 @@ func TestConfigUIParitySourceChoices(t *testing.T) {
 			t.Errorf("%s: no choices", path)
 		}
 		for _, field := range limits[path].Choices {
-			if _, ok, err := compileMatchRule("test", path, field, "x", l); !ok || err != nil {
+			if _, ok, err := compileMatchRule("test", path, fmt.Sprint(field), "x", l); !ok || err != nil {
 				t.Errorf("%s: the core does not match on %q", path, field)
 			}
 		}
@@ -96,7 +97,7 @@ func TestConfigUIParitySourceChoices(t *testing.T) {
 		t.Error("type: no choices")
 	}
 	for _, typ := range limits["type"].Choices {
-		if newTypedSource(config.Source{Type: typ, URL: "https://example.test/", ItemSelector: "li"}, Run{}) == nil {
+		if newTypedSource(config.Source{Type: fmt.Sprint(typ), URL: "https://example.test/", ItemSelector: "li"}, Run{}) == nil {
 			t.Errorf("type %q: the core does not know it", typ)
 		}
 	}

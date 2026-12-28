@@ -45,9 +45,10 @@ test('versions: “none” lacks the keys added since 0.15.x, and “de” is it
 		'mapMinZoom',
 		'mapTiles',
 		'schemaVersion',
+		'showEstimatedEnd',
 		'translations',
 	]);
-	eq(added('source').sort(), ['defaultDuration', 'hours', 'language', 'translations']);
+	eq(added('source').sort(), ['defaultDuration', 'hours', 'language', 'showEstimatedEnd', 'translations']);
 	const targets = (loaded) => Object.keys(loaded.core.source.o.mapping.o);
 	eq(
 		targets(current)

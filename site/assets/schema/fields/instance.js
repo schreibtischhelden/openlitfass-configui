@@ -48,6 +48,7 @@ export const instance = {
 		'maxEventsPerSource',
 		'daysAhead',
 		'defaultDuration',
+		'showEstimatedEnd',
 		'maxConnections',
 		'maxConnectionsPerClient',
 		'httpCache',
@@ -177,6 +178,7 @@ export const instance = {
 			zeroUnset: true,
 			env: 'OL_DEFAULT_DURATION',
 		},
+		showEstimatedEnd: { section: 'fetching', control: 'checkbox', default: false, env: 'OL_SHOW_ESTIMATED_END' },
 		httpCache: { section: 'fetching', control: 'checkbox', default: true, env: 'OL_HTTP_CACHE' },
 		httpCacheMaxMB: {
 			section: 'fetching',

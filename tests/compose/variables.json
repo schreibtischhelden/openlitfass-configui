@@ -35,6 +35,7 @@
 		"OL_MAX_EVENTS_PER_SOURCE": "instance.json maxEventsPerSource",
 		"OL_DAYS_AHEAD": "instance.json daysAhead",
 		"OL_DEFAULT_DURATION": "instance.json defaultDuration",
+		"OL_SHOW_ESTIMATED_END": "instance.json showEstimatedEnd",
 		"OL_PUBLIC_HEALTHZ": "instance.json publicHealthz",
 		"OL_METRICS": "instance.json metrics",
 		"OL_DETAILED_STATUS": "instance.json detailedStatus",
