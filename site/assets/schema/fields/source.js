@@ -266,7 +266,7 @@ export const source = {
 		daysAhead: { section: 'filters', control: 'number', min: 1, zeroUnset: true },
 		defaultDuration: { section: 'filters', control: 'number', min: 1, max: 1440, zeroUnset: true },
 		// on, off or as the instance says: an explicit false is written
-		showEstimatedEnd: { section: 'filters', control: 'select', choices: [true, false], default: '' },
+		showEstimatedEnd: { section: 'filters', control: 'select', choices: [true, false] },
 		place: { section: 'filters', control: 'text', suggest: 'places' },
 		area: {
 			section: 'filters',
