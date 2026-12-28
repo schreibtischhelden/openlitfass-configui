@@ -155,6 +155,10 @@ export const instance = {
 	'instance.defaultDuration.label': 'Default duration (minutes)',
 	'instance.defaultDuration.hint':
 		'How long an event without an end time is taken to last, to tell whether it runs or has ended; no end time is shown. Empty sets none.',
+	'instance.durationStep.label': 'Rounding of the duration (minutes)',
+	'instance.durationStep.hint': 'Durations are rounded up to full steps of this many minutes; 0 does not round.',
+	'instance.durationExtra.label': 'Extra minutes',
+	'instance.durationExtra.hint': 'Added before rounding to durations read from a source, for example for advertising.',
 	'instance.showEstimatedEnd.label': 'Show the estimated end',
 	'instance.showEstimatedEnd.hint':
 		'Show the start plus the duration as the end time of events without one; off, the duration only tells whether an event runs.',

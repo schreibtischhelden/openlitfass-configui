@@ -38,6 +38,8 @@ test('versions: “none” lacks the keys added since 0.15.x, and “de” is it
 		'contentLanguage',
 		'daysAhead',
 		'defaultDuration',
+		'durationExtra',
+		'durationStep',
 		'languages',
 		'mapArea',
 		'mapBorder',
@@ -48,7 +50,15 @@ test('versions: “none” lacks the keys added since 0.15.x, and “de” is it
 		'showEstimatedEnd',
 		'translations',
 	]);
-	eq(added('source').sort(), ['defaultDuration', 'hours', 'language', 'showEstimatedEnd', 'translations']);
+	eq(added('source').sort(), [
+		'defaultDuration',
+		'durationExtra',
+		'durationStep',
+		'hours',
+		'language',
+		'showEstimatedEnd',
+		'translations',
+	]);
 	const targets = (loaded) => Object.keys(loaded.core.source.o.mapping.o);
 	eq(
 		targets(current)

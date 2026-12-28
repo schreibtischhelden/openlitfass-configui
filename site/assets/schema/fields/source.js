@@ -143,6 +143,8 @@ export const source = {
 		'requestDelaySeconds',
 		'daysAhead',
 		'defaultDuration',
+		'durationStep',
+		'durationExtra',
 		'showEstimatedEnd',
 		'categories',
 		'categorySeparator',
@@ -265,6 +267,8 @@ export const source = {
 
 		daysAhead: { section: 'filters', control: 'number', min: 1, zeroUnset: true },
 		defaultDuration: { section: 'filters', control: 'number', min: 1, max: 1440, zeroUnset: true },
+		durationStep: { section: 'filters', control: 'number', min: 0, max: 240 },
+		durationExtra: { section: 'filters', control: 'number', min: 0, max: 240 },
 		// on, off or as the instance says: an explicit false is written
 		showEstimatedEnd: { section: 'filters', control: 'select', choices: [true, false] },
 		place: { section: 'filters', control: 'text', suggest: 'places' },
