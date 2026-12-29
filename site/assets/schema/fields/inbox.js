@@ -74,8 +74,7 @@ export const inbox = {
 			control: 'custom',
 			widget: 'price',
 			fields: {
-				// an event without a price is free; with this default, false is always written
-				free: { control: 'checkbox', default: true },
+				free: { control: 'checkbox' },
 				amount: { control: 'number', min: 0, step: 0.01 },
 				advance: { control: 'number', min: 0, step: 0.01 },
 				door: { control: 'number', min: 0, step: 0.01 },

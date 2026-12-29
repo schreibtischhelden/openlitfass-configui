@@ -106,7 +106,7 @@ test('inbox: values of another type do not stop the check', () => {
 
 test('inbox: the choice a price stands for', () => {
 	const prices = [undefined, null, { free: true }, { free: true, amount: 5 }, { free: false }, {}, { amount: 5 }];
-	eq(prices.map(priceChoice), ['free', 'free', 'free', 'free', 'unknown', 'unknown', 'paid']);
+	eq(prices.map(priceChoice), ['unknown', 'unknown', 'free', 'free', 'unknown', 'unknown', 'paid']);
 });
 
 /** @type {any[]} */
@@ -129,17 +129,17 @@ PRICES.forEach((price) => {
 test('inbox: the price follows the choice and the amounts', () =>
 	withEvent(EVENT, (form) => {
 		const amounts = form.find('price.amount').closest('.cfg-fields');
-		ok(amounts.hidden, 'the amounts of a free event are shown');
+		ok(amounts.hidden, 'the amounts of a new event are shown');
 		radio(form, 'paid').click();
 		ok(!amounts.hidden, 'the amounts are hidden');
 		eq(form.problems()[0].text, 'Price: Enter an amount, an advance or a door price, or choose “unknown”.');
 		ok(form.problems()[0].field === form.find('price.amount'), 'the problem does not lead to the amount');
 		type(form.find('price.advance'), '11.34');
-		eq([fileOf(form).price, form.problems()], [{ free: false, advance: 11.34 }, []]);
+		eq([fileOf(form).price, form.problems()], [{ advance: 11.34 }, []]);
 		radio(form, 'unknown').click();
-		eq(fileOf(form).price, { free: false });
-		radio(form, 'free').click();
 		eq(fileOf(form), EVENT);
+		radio(form, 'free').click();
+		eq(fileOf(form), { ...EVENT, price: { free: true } });
 	}));
 
 test('inbox: a price below 0 is reported at the price', () =>
