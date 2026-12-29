@@ -59,6 +59,13 @@ function requestWarnings(cfg, warnings) {
 	}
 }
 
+/* a source without a daysAhead of its own takes that of the instance, as in
+   the core (sources.All) */
+function withInstanceDays(cfg, daysAhead) {
+	if (cfg.daysAhead || !(Number.isInteger(daysAhead) && daysAhead > 0)) return cfg;
+	return { ...cfg, daysAhead: daysAhead };
+}
+
 /* the rows of a source whose items the mapping reads */
 function mappedRows(items, cfg, ctx) {
 	return items.map((item) => {
@@ -113,7 +120,8 @@ function timeZone(tz, warnings) {
 /* Runs cfg (a source file's content) against sample. opts: tz (IANA
    zone, default Europe/Berlin), now (ms), presets ({ name: preset }),
    window ({ from, to } in ms: drop iCal dates outside, as the core does;
-   default: keep them and say so).
+   default: keep them and say so), daysAhead (that of instance.json, for a
+   source without one).
 
    Returns { type, columns, rows: [{ item, event, notes, kept, dropped }],
    error, warnings }: item is what the mapping reads (the extracted values
@@ -125,7 +133,7 @@ function run(cfg, sample, opts) {
 	const tz = timeZone(opts.tz, result.warnings);
 	const ctx = { tz: tz, now: opts.now === undefined ? Date.now() : opts.now };
 	try {
-		cfg = sourceConfig(cfg, opts.presets);
+		cfg = withInstanceDays(sourceConfig(cfg, opts.presets), opts.daysAhead);
 		result.type = cfg.type || '';
 		checkRegexes(cfg);
 		requestWarnings(cfg, result.warnings);

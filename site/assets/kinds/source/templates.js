@@ -1,13 +1,13 @@
 /* openLitfass config: the source page: an example per source type. */
 
-// the example instance's templates (sources/*.example.json)
+// the example instance's templates (sources/*.example.json), without
+// "daysAhead": a new source takes that of the instance
 const SOURCE_TEMPLATES = {
 	ical: {
 		label: 'Beispiel-Bühne',
 		homepage: 'https://buehne.example',
 		type: 'ical',
 		url: 'https://buehne.example/events.ics',
-		daysAhead: 120,
 		organizer: 'Beispiel-Bühne',
 		locationDefault: 'Beispiel-Bühne, Musterstraße 5',
 		categoryMap: { Konzert: 'Kultur', Theater: 'Kultur' },
@@ -34,7 +34,6 @@ const SOURCE_TEMPLATES = {
 		type: 'json',
 		url: 'https://api.musterstadt.example/api/events',
 		itemsPath: 'data.items',
-		daysAhead: 60,
 		mapping: {
 			sourceId: { path: 'id' },
 			title: { path: 'name' },
@@ -77,14 +76,12 @@ const SOURCE_TEMPLATES = {
 			start: { template: '{day} {month} {year} {start}', format: '2 Jan 2006 15:04|2 Jan 2006' },
 			end: { template: '{day} {month} {year} {end}', format: '2 Jan 2006 15:04' },
 		},
-		daysAhead: 60,
 	},
 	wcs: {
 		label: 'Beispiel-Familienzentrum',
 		homepage: 'https://familienzentrum.example',
 		type: 'wcs',
 		url: 'https://familienzentrum.example',
-		daysAhead: 30,
 		organizer: 'Beispiel-Familienzentrum',
 		locationDefault: 'Beispiel-Familienzentrum, Musterstraße 1',
 		wcsTypeIds: [1, 2, 3],
@@ -96,7 +93,6 @@ const SOURCE_TEMPLATES = {
 		type: 'openlitfass',
 		url: 'https://nachbarstadt.example',
 		priority: -1,
-		daysAhead: 60,
 		area: { lat: 51.16, lng: 10.45, radiusKm: 2 },
 	},
 };

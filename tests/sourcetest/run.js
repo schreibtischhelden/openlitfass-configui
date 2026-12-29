@@ -20,6 +20,17 @@ test('run: past events and daysAhead are reported as dropped', () => {
 	);
 });
 
+test('run: a source without daysAhead takes that of the instance', () => {
+	// Arrange
+	const cfg = { type: 'json', mapping: { title: { path: 't' }, date: { path: 'd' } } };
+	const sample = JSON.stringify([{ t: 'later', d: '2031-04-01' }]);
+	const opts = { now: Date.UTC(2031, 2, 1, 12), daysAhead: 10 };
+	const dropped = (more) => ST.run({ ...cfg, ...more }, sample, opts).rows[0].dropped;
+	// Act and assert: a value of its own wins
+	eq(dropped({}), 'after daysAhead (2031-03-11)');
+	eq(dropped({ daysAhead: 60 }), '');
+});
+
 test('run: a regex that is invalid in Go fails the source, like the core (core #227)', () => {
 	// Arrange
 	const bad = [
