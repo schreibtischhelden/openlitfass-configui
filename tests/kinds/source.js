@@ -393,3 +393,10 @@ test('source: its own language is not among the other ones', () => {
 	eq(rulesOf({ ...file, translations: { de: {} } }), []);
 	eq(rulesOf({ ...file, language: 'English' }), []);
 });
+
+test('source: no example sets daysAhead, so a new source takes that of the instance', () => {
+	eq(
+		Object.keys(SOURCE_TEMPLATES).filter((name) => 'daysAhead' in SOURCE_TEMPLATES[name]),
+		[],
+	);
+});

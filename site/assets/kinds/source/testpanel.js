@@ -77,6 +77,7 @@ function render(panel) {
 	const instance = WS.get('instance.json') || {};
 	const result = SOURCE_TEST.run(config, panel.area.value, {
 		tz: instance.timezone || undefined,
+		daysAhead: instance.daysAhead,
 		presets: presets.byName,
 	});
 	panel.output.append(...resultNodes(result));
