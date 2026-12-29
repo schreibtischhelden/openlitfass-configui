@@ -42,7 +42,7 @@ const price = {
 	fields: {
 		amountPath: { control: 'text' },
 		freePath: { control: 'text' },
-		unknownIfMissing: { control: 'checkbox' },
+		unknownIfMissing: { control: 'checkbox', default: true },
 		amountRegex: { control: 'text' },
 		advancePath: { control: 'text' },
 		advanceRegex: { control: 'text' },

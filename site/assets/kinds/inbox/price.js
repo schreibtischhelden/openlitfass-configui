@@ -6,10 +6,10 @@ import { choiceLabel, problemText } from '../../form/wording.js';
 const CHOICES = ['free', 'paid', 'unknown'];
 const AMOUNTS = ['amount', 'advance', 'door'];
 
-/* which choice a price of a file is; an event without one is free */
+/* which choice a price of a file is; an event without one is unknown */
 export function priceChoice(price) {
-	if (!price || price.free === true) return 'free';
-	return AMOUNTS.some((key) => typeof price[key] === 'number') ? 'paid' : 'unknown';
+	if (price?.free === true) return 'free';
+	return AMOUNTS.some((key) => typeof price?.[key] === 'number') ? 'paid' : 'unknown';
 }
 
 /** @type {import('../../form/form.js').WidgetFactory} */
@@ -30,9 +30,9 @@ export function priceWidget({ price: field }, { make }) {
 		radios.map(({ label }) => label),
 	);
 	let given;
-	let shown = 'free';
+	let shown = 'unknown';
 
-	const chosen = () => radios.find(({ input }) => input.checked)?.input.value ?? 'free';
+	const chosen = () => radios.find(({ input }) => input.checked)?.input.value ?? 'unknown';
 	const typed = () =>
 		amounts.map(({ key, control }) => [key, control.get()]).filter(([, value]) => value !== undefined);
 	const showAmounts = () => {
@@ -42,7 +42,7 @@ export function priceWidget({ price: field }, { make }) {
 		chosen() === shown && (shown !== 'paid' || amounts.every(({ key, control }) => control.get() === given?.[key]));
 	const read = () => {
 		if (isUntouched()) return given;
-		if (chosen() === 'free') return undefined;
+		if (chosen() === 'free') return { free: true };
 		return { free: false, ...(chosen() === 'paid' ? Object.fromEntries(typed()) : {}) };
 	};
 	const amountAt = (rest) => amounts.find(({ key }) => rest === `${field.path}.${key}`)?.control.find('') ?? null;

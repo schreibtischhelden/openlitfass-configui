@@ -1,9 +1,9 @@
 /* mapping/price.go: the price of an event. */
 import { goRegexp } from '../regexp/regexp.js';
-import { goSpecialFloat, parseGoFloat } from '../strconv.js';
+import { goSpecialFloat } from '../strconv.js';
 import { trimSpace } from '../strings.js';
 import { JSONNumber } from './jsonutil.js';
-import { getBool, getFloat, getPath, getString } from './path.js';
+import { getBool, getPath, getString } from './path.js';
 import { regexNote, regexValue } from './rules.js';
 
 /* mapping.PriceRule.resolve: freePath takes precedence over every amount;
@@ -18,20 +18,14 @@ function resolvePrice(item, r, notes) {
 
 /* mapping.PriceRule.resolveAmount: the price without a kind */
 function resolveAmountPrice(item, r, notes) {
-	const unknown = { free: false, amount: null };
-	if (r.amountRegex && r.amountPath) {
-		const rx = goRegexp(r.amountRegex);
-		if (rx.error) {
-			notes.push(regexNote('price', 'amount regex', rx));
-			return unknown;
-		}
-		const v = regexValue(rx, getString(item, r.amountPath));
-		if (v === '') return r.unknownIfMissing ? unknown : { free: true, amount: null };
-		return amountPrice(parseGoFloat(v.replace(',', '.')));
-	}
-	if (r.unknownIfMissing && r.amountPath && getString(item, r.amountPath) === '') return unknown;
-	if (!r.amountPath) return { free: true, amount: null };
-	return amountPrice(getFloat(item, r.amountPath));
+	const amount = labelledAmount(item, r.amountPath, r.amountRegex, 'amount', notes);
+	if (amount === undefined) return missingPrice(r);
+	return amountPrice(amount === null ? Number.NaN : amount);
+}
+
+/* mapping.PriceRule.missing: unknown, unless unknownIfMissing is false */
+function missingPrice(r) {
+	return { free: r.unknownIfMissing === false, amount: null };
 }
 
 /* mapping.amountPrice: 0 is free, a non-finite number is no amount (unknown) */
@@ -50,8 +44,8 @@ function resolveLabelledPrice(item, r, notes) {
 	if (door > 0) p.door = door;
 	if (p.advance !== undefined || p.door !== undefined) return p;
 	if (adv === 0 || door === 0) return { free: true, amount: null };
-	if (r.unknownIfMissing || adv === null || door === null) return { free: false, amount: null };
-	return { free: true, amount: null };
+	if (adv === null || door === null) return { free: false, amount: null };
+	return missingPrice(r);
 }
 
 /* mapping.labelledAmount; undefined = not found, null = a non-finite

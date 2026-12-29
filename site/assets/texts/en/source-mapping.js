@@ -53,13 +53,13 @@ export const sourceMapping = {
 
 	'source.mapping.price.error.required': 'Enter a path to the price, or tick “Price unknown if no price is found”.',
 	'source.mapping.price.amountPath.label': 'Amount path',
-	'source.mapping.price.amountPath.hint': 'Path to the amount in euros, also as text; 0 or missing = free.',
+	'source.mapping.price.amountPath.hint': 'Path to the amount in euros, also as text; 0 = free.',
 	'source.mapping.price.amountPath.example': 'price.amount',
 	'source.mapping.price.freePath.label': 'Free path',
 	'source.mapping.price.freePath.hint': 'Path to an explicit Boolean “free”, which takes precedence.',
 	'source.mapping.price.unknownIfMissing.label': 'Price unknown if no price is found',
 	'source.mapping.price.unknownIfMissing.hint':
-		'A missing price (amount, or advance and door) means “price unknown” instead of free.',
+		'On: a missing price means “price unknown”, and none is shown. Off: it means free; without any path, all events of the source are free.',
 	'source.mapping.price.amountRegex.label': 'Amount regex',
 	'source.mapping.price.amountRegex.hint':
 		'Extract the amount from free text at the amount path; “frei” counts as free.',

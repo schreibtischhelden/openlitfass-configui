@@ -1,5 +1,22 @@
 [
 	{
+		"name": "json: without a price mapping the price is unknown",
+		"config": { "type": "json", "mapping": { "title": { "path": "t" }, "date": { "path": "d" } } },
+		"sample": "[{\"t\":\"a\",\"d\":\"2031-06-01\",\"p\":5}]"
+	},
+	{
+		"name": "json: unknownIfMissing false reads a missing price as free",
+		"config": {
+			"type": "json",
+			"mapping": {
+				"title": { "path": "t" },
+				"date": { "path": "d" },
+				"price": { "amountPath": "p", "unknownIfMissing": false }
+			}
+		},
+		"sample": "[{\"t\":\"fehlt\",\"d\":\"2031-06-01\"},{\"t\":\"Text\",\"d\":\"2031-06-02\",\"p\":\"Spende\"},{\"t\":\"Betrag\",\"d\":\"2031-06-03\",\"p\":5}]"
+	},
+	{
 		"name": "json: the duration of an event without an end",
 		"config": {
 			"type": "json",
