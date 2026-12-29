@@ -33,15 +33,29 @@ function forget() {
 	forgetBinding(PAGE);
 }
 
-/* loads LOADED like a file the user picks */
+/* resolves once `root` shows `text` */
+function shows(root, text) {
+	return new Promise((done) => {
+		const look = () => {
+			if (!root.textContent.includes(text)) return;
+			observer.disconnect();
+			done(undefined);
+		};
+		const observer = new MutationObserver(look);
+		observer.observe(root, { childList: true, characterData: true, subtree: true });
+		look();
+	});
+}
+
+/* loads LOADED like a file the user picks; reading it takes real time, which
+   the virtual time of the test browser does not follow: no time limit here */
 async function pick(main) {
 	const input = /** @type {HTMLInputElement} */ (main.querySelector('input[type="file"]'));
 	const picked = new DataTransfer();
 	picked.items.add(new File([LOADED], 'categories.json', { type: 'application/json' }));
 	input.files = picked.files;
 	input.dispatchEvent(new Event('change'));
-	const status = () => main.textContent.includes('Loaded categories.json');
-	for (let i = 0; i < 50 && !status(); i++) await new Promise((done) => setTimeout(done, 10));
+	await shows(main, 'Loaded categories.json');
 	await settle();
 }
 
